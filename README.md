@@ -1230,7 +1230,7 @@ macOS, `sips`; see [tests/fixtures/README.md](tests/fixtures/README.md).
 
 To release: update `CHANGELOG.md` and the version in `Cargo.toml`, run the checks,
 merge to `main`, run `cargo publish`, then tag `vX.Y.Z` and publish a GitHub release,
-which runs CI on Linux, macOS and Windows, the MSRV, the WebAssembly build, and FFmpeg
+which runs CI on Linux, the MSRV, the WebAssembly build, and FFmpeg
 and FreeType interoperability.
 
 ## License
