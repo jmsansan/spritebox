@@ -119,6 +119,13 @@ the sprites `koi_swim.1` to `koi_swim.8` and a looping animation `koi_swim`.
   sideways, from a row. **`bob=FAR`** moves it all up and down.
 - **`swing PART DEGREES [LATER]`** turns a part each way around where it is held: the
   thick end of a tube, the base of a fin. `LATER` is a delay, in degrees of the cycle.
+- **`swing A,B,C DEGREES`** turns several parts together around where the first is held:
+  a whole leg. **`bend B,C DEGREES [LATER]`** turns only one way, as a knee does; written
+  after the swing that carries it, it follows it.
+- **`feet=A,B`** keeps the lowest of those parts on the ground, so that the body rises and
+  falls over its steps. **`mirror=yes`** walks the other way under the same light: a
+  front and a back make four directions.
+- **`bob=FAR,TIMES`** bobs more than once in a cycle.
 - **`move PART X,Y [LATER]`** drifts a part or a block of pixels.
 - **`show PART FROM-TO`** and **`hide PART FROM-TO`**, by frame: blinks.
 
@@ -146,6 +153,15 @@ iso written before, its origin there: furniture in a room.
 
 With `frames=N [ticks=N]` an iso is an animation: `NAME.*` in it is the frame of a motion,
 or of another animated iso, for each of its own, as in `put hearth fireplace.* at=0,20,0`.
+
+- **`during=A-B`** has an item there only in those frames. **`to=X,Y,Z`** takes it from
+  `at=` to there meanwhile; for a walk without sliding feet, make it as long as the steps.
+- **`slope NAME at= size=WxDxH side=left|right ramp=|slope=`** is an awning over a wall.
+- **`night NAME steps=N [lights=X,Y,Z,REACH/...]`** darkens what is written before it by
+  `N` shades, less near each light, and never lighter than by day. Keys that are in no
+  ramp keep their color: use them for lit glass.
+- A `box` that is only a band around a wall needs `top=` a transparent sprite, or its top
+  covers what is behind.
 
 `ridge=` is `x`, `y` or `point`. A `column` of `r=8,0` is a cone.
 

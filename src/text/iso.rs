@@ -26,6 +26,8 @@ struct Item<'a> {
     tone: i32,
     /// The key drawn around it over what is behind.
     edge: Option<Token<'a>>,
+    /// Whether it is there in the frame being read.
+    shown: bool,
 }
 
 enum ItemKind<'a> {
@@ -56,6 +58,17 @@ enum ItemKind<'a> {
     /// Another iso sprite, its origin at the item's place.
     Put(Chain<'a>, (f64, f64)),
     Sprite(Chain<'a>),
+    /// An awning, over a wall on the right or the left.
+    Slope {
+        size: Vec3,
+        right: bool,
+        cover: CoverDef<'a>,
+    },
+    /// Darkens what is drawn by some steps, but for lights: places and reaches.
+    Night {
+        steps: i32,
+        lights: Vec<(Vec3, f64)>,
+    },
 }
 
 #[derive(Clone)]
@@ -91,6 +104,7 @@ impl<'a> IsoDef<'a> {
                 ItemKind::Roof { slope, end, .. } => {
                     chains.extend([slope, end].into_iter().filter_map(cover));
                 }
+                ItemKind::Slope { cover: c, .. } => chains.extend(cover(c)),
                 ItemKind::Sprite(chain) | ItemKind::Put(chain, _) => chains.push(chain),
                 _ => {}
             }
@@ -156,20 +170,25 @@ impl<'a> Parser<'a, '_> {
             return Err(name.end_error("An iso needs solids or sprites under it".into()));
         }
         let mut names = Vec::new();
-        for frame in 0..if moving {
+        let count = if moving {
             super::figure::frames(node)
         } else {
             1
-        } {
+        };
+        self.iso_frames = count;
+        for frame in 0..count {
             self.iso_frame = frame;
-            let mut items = Vec::new();
+            let (mut items, mut ok) = (Vec::new(), true);
             for child in &node.children {
                 match self.iso_item(child) {
+                    Ok(item) if !item.shown => {}
                     Ok(item) => items.push(item),
-                    Err(e) => self.errors.push(e),
+                    Err(e) => {
+                        self.errors.push(e);
+                        ok = false;
+                    }
                 }
             }
-            let ok = items.len() == node.children.len();
             let made = if moving {
                 self.generated(Token {
                     text: name.text,
@@ -256,7 +275,11 @@ impl<'a> Parser<'a, '_> {
                 )
             })
         };
-        let at = split3(need("at")?, ',', "at=X,Y,Z")?;
+        let at = if keyword.text == "night" {
+            [0.0; 3]
+        } else {
+            split3(need("at")?, ',', "at=X,Y,Z")?
+        };
         let volume = |t: Token<'a>| {
             let v = split3(t, 'x', "size=WxDxH")?;
             if v.iter().any(|n| *n <= 0.0) {
@@ -300,6 +323,51 @@ impl<'a> Parser<'a, '_> {
                     slope,
                     end,
                 }
+            }
+            "slope" => {
+                let size = volume(need("size")?)?;
+                let side = need("side")?;
+                let right = match side.text {
+                    "left" => false,
+                    "right" => true,
+                    _ => return Err(side.error(ErrorCode::Syntax, "A side is `left` or `right`")),
+                };
+                let ramp = header.option("ramp");
+                ItemKind::Slope {
+                    size,
+                    right,
+                    cover: self.cover(&mut header, "slope", ramp, name)?,
+                }
+            }
+            "night" => {
+                let steps = whole_number(need("steps")?, 1, 8)? as i32;
+                let mut lights = Vec::new();
+                if let Some(t) = header.option("lights") {
+                    let mut start = 0;
+                    for text in t.text.split('/') {
+                        let light = Token {
+                            text,
+                            pos: t.at(start),
+                        };
+                        start += text.chars().count() + 1;
+                        let Some((place, reach)) = text.rsplit_once(',') else {
+                            return Err(light.error(ErrorCode::Syntax, "Expected `X,Y,Z,REACH`"));
+                        };
+                        let reach = radii(Token {
+                            text: reach,
+                            pos: light.at(place.chars().count() + 1),
+                        })?;
+                        let place = Token {
+                            text: place,
+                            ..light
+                        };
+                        lights.push((split3(place, ',', "X,Y,Z,REACH")?, reach.0));
+                    }
+                    if lights.len() > 64 {
+                        return Err(t.error(ErrorCode::LimitExceeded, "More than 64 lights"));
+                    }
+                }
+                ItemKind::Night { steps, lights }
             }
             "column" => {
                 let r = need("r")?;
@@ -351,7 +419,7 @@ impl<'a> Parser<'a, '_> {
                     ErrorCode::Syntax,
                     format!(
                         "Unknown iso line `{other}`; expected `box`, `roof`, `column`, `ball`, \
-                         `shadow`, `glow`, `put` or `sprite`"
+                         `slope`, `shadow`, `glow`, `night`, `put` or `sprite`"
                     ),
                 ));
             }
@@ -367,15 +435,36 @@ impl<'a> Parser<'a, '_> {
             }
         };
         let edge = header.option("edge");
+        // From one frame to another, all along when it does not say.
+        let last = self.iso_frames as i64;
+        let (first, until) = match header.option("during") {
+            None => (1, last),
+            Some(t) => {
+                let (a, b) = t.text.split_once('-').unwrap_or((t.text, t.text));
+                let a = whole_number(Token { text: a, ..t }, 1, last)?;
+                (a, whole_number(Token { text: b, ..t }, a, last)?)
+            }
+        };
+        let now = self.iso_frame as i64 + 1;
+        let at = match header.option("to") {
+            None => at,
+            Some(t) => {
+                let to = split3(t, ',', "to=X,Y,Z")?;
+                let gone = (now - first) as f64 / (until - first + 1) as f64;
+                let part = gone.clamp(0.0, 1.0);
+                [0, 1, 2].map(|i| at[i] + (to[i] - at[i]) * part)
+            }
+        };
         header.finish(
             keyword.text,
-            "`at=`, its size, its materials, `tone=` or `edge=`",
+            "`at=`, its size, its materials, `tone=`, `edge=`, `to=` or `during=`",
         )?;
         Ok(Item {
             kind,
             at,
             tone,
             edge,
+            shown: (first..=until).contains(&now),
         })
     }
 
@@ -413,7 +502,9 @@ impl<'a> Parser<'a, '_> {
             sum + area
                 * match item.kind {
                     ItemKind::Column { height, .. } => height as u64 / 4 + 1,
-                    _ => 5,
+                    ItemKind::Sprite(_) | ItemKind::Put(..) | ItemKind::Shadow { .. } => 1,
+                    ItemKind::Night { ref lights, .. } => 2 + lights.len() as u64 / 2,
+                    _ => 3,
                 }
         });
         if !self.charge(name, work) {
@@ -480,6 +571,15 @@ impl<'a> Parser<'a, '_> {
                     let (slope, end) = (cover(slope)?, cover(end)?);
                     scene.roof(item.at, *size, *kind, &slope, &end, item.tone);
                 }
+                ItemKind::Slope {
+                    size,
+                    right,
+                    cover: c,
+                } => {
+                    let c = cover(c)?;
+                    scene.slope(item.at, *size, *right, &c, item.tone);
+                }
+                ItemKind::Night { steps, lights } => scene.night(*steps, lights),
                 ItemKind::Column { r, height, ramp: t } => {
                     scene.column(item.at, *r, *height, ramp(*t)?, item.tone);
                 }

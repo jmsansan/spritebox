@@ -66,4 +66,8 @@ palette atelier
   5  #e8ac6c
   6  #f8d192
   7  #fff0c0
+  8  #ffcf6b   ; lit glass: in no ramp, so that night does not reach it
+  9  #fff2c0
+  Y  #f2994a
+  Z  #35508c
   ramp honey 234567

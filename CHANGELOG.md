@@ -6,6 +6,8 @@
 - `tube`, `blob` and `fin` parts, with scales, bellies, stripes and spots that follow
   their shape, inner edges and light sent back from around.
 - `motion`: figures that bend, swing, drift and blink, drawn again for each frame.
+- Walks: `swing` for several parts, `bend`, `feet=` and `mirror=`.
+- `night` with lights, `slope`, and `to=` and `during=` for people who come and go.
 - Animated `iso`, with `put`, `glow` and `edge=`; tilemaps in screens.
 - `max_scene_work` is 256 Mi by default.
 - `examples/atelier`: creatures, an animated room, an island and an interface.

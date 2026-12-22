@@ -169,6 +169,7 @@ pub(crate) fn parse(
         widgets: Vec::new(),
         figure_work: 0,
         iso_frame: 0,
+        iso_frames: 1,
         cut: Vec::new(),
         extra_definitions: 0,
         definitions_seen: 0,
@@ -290,6 +291,8 @@ struct Parser<'a, 'l> {
     figure_work: u64,
     /// The frame of an animated iso that is being read.
     iso_frame: usize,
+    /// How many it has.
+    iso_frames: usize,
     /// Poses and their pieces that reach off the canvas; see [`Sources`].
     cut: Vec<(String, String)>,
     extra_definitions: usize,

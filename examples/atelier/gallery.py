@@ -20,6 +20,11 @@ jobs += [("gif", "room", "room.gif", "--sprite", "room", "--scale", "4")]
 jobs += [("gif", "tiles", n + ".gif", "--sprite", n, "--scale", "3") for n in land]
 jobs += [("render", "ui", n + ".png", "--screen", n, "--scale", "3") for n in ("decorate", "catch")]
 jobs += [("render", "tiles", "isle_view.png", "--screen", "isle_view", "--scale", "4")]
+walks = [(f"{p}_{d}", f"{p.capitalize()}, {w}") for p in ("leo", "mara", "tomas")
+         for d, w in (("se", "right, near"), ("sw", "left, near"), ("ne", "right, far"), ("nw", "left, far"))]
+jobs += [("gif", "people", n + ".gif", "--sprite", n, "--scale", "3") for n, _ in walks]
+jobs += [("gif", "street", "town.gif", "--sprite", "town", "--scale", "3")]
+jobs += [("gif", "street", n + ".gif", "--sprite", n, "--scale", "3") for n in ("van", "cat_idle", "street_lamp", "postbox", "table_set")]
 jobs += [("sheet", "creatures", "creatures.png")]
 
 
@@ -53,6 +58,9 @@ img{{image-rendering:pixelated;max-width:100%;height:auto;vertical-align:bottom}
 figcaption{{text-align:center;padding-top:.25rem}}.night{{background:#1c2350;padding:1rem;text-align:center}}
 .sheet{{overflow:auto;background:#fffaf0;padding:1rem}}.sheet img{{max-width:none}}</style>
 <h1>spritebox atelier</h1>
+<h2>A corner of the town at night</h2><div class="night">{img("town.gif", "A cafe at night, with people passing by")}</div>
+<h2>Walking in four directions</h2>{cards(walks)}
+<h2>On the street</h2>{cards(same(["van", "cat_idle", "street_lamp", "postbox", "table_set"]))}
 <h2>Creatures</h2>{cards(moving)}
 <h2>Isometric room</h2><div class="night">{img("room.gif", "An isometric room at night")}</div>
 <h2>Interface</h2><p>{img("decorate.png", "Decorating the room")}</p><p>{img("catch.png", "A new catch")}</p>

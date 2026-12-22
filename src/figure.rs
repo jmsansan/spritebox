@@ -139,6 +139,19 @@ impl Shape {
         shape
     }
 
+    /// Its lowest point.
+    pub fn lowest(&self) -> f64 {
+        let most = |points: &[Point]| points.iter().map(|p| p.1).fold(f64::MIN, f64::max);
+        match self {
+            Shape::Ellipse { at, r } => at.1 + r.1,
+            Shape::Capsule { from, to, r } => (from.1 + r.0).max(to.1 + r.1),
+            Shape::Tube(points) => points.iter().map(|(p, r)| p.1 + r).fold(f64::MIN, f64::max),
+            Shape::Polygon { points, .. } | Shape::Blob(points) => most(points),
+            Shape::Fin { base, tips, .. } => most(base).max(most(tips)),
+            Shape::Line { from, to } => from.1.max(to.1) as f64 + 1.0,
+        }
+    }
+
     /// Where a part is held when it swings: the thicker end of a tube, the start of a line or a capsule,
     /// the middle of a fin's base, or the middle.
     pub fn pivot(&self) -> Point {
@@ -267,6 +280,8 @@ pub(crate) struct Bend {
     pub sway: Option<(f64, f64, f64)>,
     /// Up and down as a whole.
     pub bob: f64,
+    /// How many times it does so in a cycle.
+    pub times: f64,
     /// How much of its cycle has gone, in degrees.
     pub phase: f64,
     /// The figure's size.
@@ -284,7 +299,8 @@ impl Bend {
         };
         (
             p.0 + wave(self.sway, p.1, self.size.1),
-            p.1 + wave(self.rise, p.0, self.size.0) + self.bob * crate::rig::sin_cos(self.phase).0,
+            p.1 + wave(self.rise, p.0, self.size.0)
+                + self.bob * crate::rig::sin_cos(self.phase * self.times).0,
         )
     }
 }

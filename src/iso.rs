@@ -86,8 +86,12 @@ impl Scene<'_> {
         let low = ys.iter().fold(f64::MAX, |m, &y| m.min(y)).floor().max(0.0) as i64;
         let high = ys.iter().fold(f64::MIN, |m, &y| m.max(y)).ceil();
         let high = high.min(self.grid.height as f64) as i64;
+        let xs = corners.map(|(u, v)| o.0 + a.0 * u + b.0 * v);
+        let left = xs.iter().fold(f64::MAX, |m, &x| m.min(x)).floor().max(0.0) as i64;
+        let right = xs.iter().fold(f64::MIN, |m, &x| m.max(x)).ceil();
+        let right = right.min(self.grid.width as f64) as i64;
         for y in low..high {
-            for x in 0..self.grid.width as i64 {
+            for x in left..right {
                 let (dx, dy) = (x as f64 + 0.5 - o.0, y as f64 + 0.5 - o.1);
                 let u = (dx * b.1 - dy * b.0) / det;
                 let v = (dy * a.0 - dx * a.1) / det;
@@ -245,6 +249,59 @@ impl Scene<'_> {
             let e = [0.0, -1.0, 0.0];
             let m = along(d, lx);
             self.face(from, e, b, (d, lx), slope, RIGHT_SLOPE, tone, m, eave(lx));
+        }
+    }
+
+    /// An awning: a slope from the far top edge of its volume down to the near low
+    /// one, over a wall on the left or the right.
+    pub fn slope(&mut self, at: Vec3, size: Vec3, right: bool, cover: &Cover, tone: i32) {
+        let ([x, y, z], [w, d, h]) = (at, size);
+        let out = if right { w } else { d };
+        let long = (out * out + h * h).sqrt();
+        let all = |_: f64, _: f64| true;
+        let edge = move |_: f64, v: f64| v >= long - 1.0;
+        let (step, drop) = (out / long, -h / long);
+        if right {
+            let (from, e) = ([x, y + d, z + h], [0.0, -1.0, 0.0]);
+            let b = [step, 0.0, drop];
+            self.face(from, e, b, (d, long), cover, RIGHT_SLOPE, tone, all, edge);
+        } else {
+            let (from, e) = ([x, y, z + h], [1.0, 0.0, 0.0]);
+            let b = [0.0, step, drop];
+            self.face(from, e, b, (w, long), cover, LEFT_SLOPE, tone, all, edge);
+        }
+    }
+
+    /// Darkens everything drawn by `steps`, less the nearer it is to a light: its
+    /// place and how far it reaches. Keys outside ramps shine as they are.
+    pub fn night(&mut self, steps: i32, lights: &[(Vec3, f64)]) {
+        // An ordered pattern, so that light fades in dots rather than rings.
+        const DOTS: [[f64; 4]; 4] = [
+            [0.0, 0.5, 0.125, 0.625],
+            [0.75, 0.25, 0.875, 0.375],
+            [0.1875, 0.6875, 0.0625, 0.5625],
+            [0.9375, 0.4375, 0.8125, 0.3125],
+        ];
+        let lights: Vec<_> = lights
+            .iter()
+            .map(|&(at, r)| (self.project(at), r * std::f64::consts::SQRT_2))
+            .collect();
+        for y in 0..self.grid.height as i64 {
+            for x in 0..self.grid.width as i64 {
+                let key = self.grid.get(x, y);
+                if key == EMPTY {
+                    continue;
+                }
+                let gain = lights.iter().fold(0.0, |sum, ((cx, cy), r)| {
+                    let u = (x as f64 + 0.5 - cx) / r;
+                    let v = (y as f64 + 0.5 - cy) / (r * 0.62);
+                    sum + (1.0 - (u * u + v * v).sqrt()).max(0.0)
+                });
+                let dot = DOTS[(y % 4) as usize][(x % 4) as usize];
+                let lit = (gain * (steps as f64 + 2.0) + dot * 0.6).floor() as i32;
+                let shift = lit.min(steps) - steps;
+                self.grid.set(x, y, self.palette.shifted(key, shift));
+            }
         }
     }
 

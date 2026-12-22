@@ -24,13 +24,52 @@ pub(crate) struct Motion<'a> {
     pub figure: Rc<FigureDef<'a>>,
     frames: u32,
     bend: Bend,
-    /// Parts by place, how many degrees they swing each way, and how much later than
-    /// the rest, in degrees of the cycle.
-    swings: Vec<(usize, f64, f64)>,
+    /// What turns, in order: later ones are carried by those before.
+    swings: Vec<Swing>,
+    /// Parts by place that stand: the lowest of them stays where the lowest was.
+    feet: Vec<usize>,
+    /// Seen the other way round, but lit from the same side.
+    mirror: bool,
     /// Parts and blocks of pixels, how far they go each way, and how much later.
     moves: Vec<(Token<'a>, Point, f64)>,
     /// Parts and blocks of pixels, and the frames, from 1, that they are shown in.
     shows: Vec<(Token<'a>, bool, u32, u32)>,
+}
+
+struct Swing {
+    /// Parts by place, turned together around where the first is held.
+    parts: Vec<usize>,
+    degrees: f64,
+    /// How much later than the rest, in degrees of the cycle.
+    later: f64,
+    /// Only one way, as a knee does.
+    bend: bool,
+}
+
+impl Motion<'_> {
+    /// The turns of each swing at a moment: around where, and how far.
+    fn turns(&self, phase: f64) -> Vec<(Point, f64)> {
+        let mut turns: Vec<(Point, f64)> = Vec::new();
+        for swing in &self.swings {
+            let first = swing.parts[0];
+            let held = self.figure.parts[first].shape.pivot();
+            let held = self.carried(first, &turns, held);
+            let mut part = crate::rig::sin_cos(phase - swing.later).0;
+            if swing.bend {
+                part = part.max(0.0);
+            }
+            turns.push((held, swing.degrees * part));
+        }
+        turns
+    }
+
+    /// A point of a part, after the first `turns`.
+    fn carried(&self, part: usize, turns: &[(Point, f64)], p: Point) -> Point {
+        let swings = self.swings.iter().zip(turns);
+        swings
+            .filter(|(s, _)| s.parts.contains(&part))
+            .fold(p, |p, (_, &(held, angle))| figure::turn(p, held, angle))
+    }
 }
 
 /// How many frames a motion has; 8 when it does not say, or not well.
@@ -307,13 +346,40 @@ impl<'a> Parser<'a, '_> {
             }
         };
         let (rise, sway) = (wave("rise")?, wave("sway")?);
-        let bob = header.option("bob").map(number).transpose()?;
+        let bob = match header.option("bob") {
+            None => (0.0, 1.0),
+            Some(t) if t.text.contains(',') => point(t)?,
+            Some(t) => (number(t)?, 1.0),
+        };
+        let feet = header.option("feet");
+        let mirror = header.option("mirror").map(yes_no).transpose()?;
+        if let Some(extra) = node.children.get(256) {
+            return Err(extra
+                .line
+                .first()
+                .error(ErrorCode::LimitExceeded, "More than 256 lines in a motion"));
+        }
         let lint = header.option("lint");
         header.finish(
             "motion",
-            "`frames=`, `ticks=`, `rise=`, `sway=`, `bob=` or `lint=`",
+            "`frames=`, `ticks=`, `rise=`, `sway=`, `bob=`, `feet=`, `mirror=` or `lint=`",
         )?;
         self.lint_option(crate::lint::Kind::Animation, name, lint)?;
+        let group = |t: Token<'a>| -> Parsed<Vec<usize>> {
+            t.text
+                .split(',')
+                .map(|one| {
+                    let place = figure.parts.iter().position(|p| p.name.text == one);
+                    place.ok_or_else(|| {
+                        t.error(
+                            ErrorCode::UnknownName,
+                            format!("Figure `{}` has no part `{one}`", of.text),
+                        )
+                    })
+                })
+                .collect()
+        };
+        let feet = feet.map_or(Ok(Vec::new()), group)?;
         let (mut swings, mut moves, mut shows) = (Vec::new(), Vec::new(), Vec::new());
         for child in &node.children {
             let tokens = &child.line.tokens;
@@ -324,8 +390,8 @@ impl<'a> Parser<'a, '_> {
                     "Expected `swing PART DEGREES [LATER]`, `move PART X,Y [LATER]`, `hide PART FROM-TO` or `show PART FROM-TO`",
                 ));
             };
-            let place = figure.parts.iter().position(|p| p.name.text == part.text);
-            let known = place.is_some() || figure.pixels.iter().any(|p| p.name.text == part.text);
+            let known = figure.parts.iter().any(|p| p.name.text == part.text)
+                || figure.pixels.iter().any(|p| p.name.text == part.text);
             let unknown = || {
                 part.error(
                     ErrorCode::UnknownName,
@@ -333,9 +399,14 @@ impl<'a> Parser<'a, '_> {
                 )
             };
             match first.text {
-                "swing" => {
+                "swing" | "bend" => {
                     let later = tokens.get(3).map_or(Ok(0.0), |&t| number(t))?;
-                    swings.push((place.ok_or_else(unknown)?, number(value)?, later));
+                    swings.push(Swing {
+                        parts: group(part)?,
+                        degrees: number(value)?,
+                        later,
+                        bend: first.text == "bend",
+                    });
                 }
                 "move" if known => {
                     let later = tokens.get(3).map_or(Ok(0.0), |&t| number(t))?;
@@ -362,7 +433,7 @@ impl<'a> Parser<'a, '_> {
                     return Err(first.error(
                         ErrorCode::Syntax,
                         format!(
-                            "Unknown motion line `{other}`; expected `swing`, `move`, `hide` or `show`"
+                            "Unknown motion line `{other}`; expected `swing`, `bend`, `move`, `hide` or `show`"
                         ),
                     ));
                 }
@@ -375,11 +446,14 @@ impl<'a> Parser<'a, '_> {
             bend: Bend {
                 rise,
                 sway,
-                bob: bob.unwrap_or(0.0),
+                bob: bob.0,
+                times: bob.1,
                 phase: 0.0,
                 size,
             },
             swings,
+            feet,
+            mirror: mirror.unwrap_or(false),
             moves,
             shows,
         });
@@ -449,6 +523,20 @@ impl<'a> Parser<'a, '_> {
             });
             line.unwrap_or(!hidden)
         };
+        let turns = motion.map_or(Vec::new(), |(m, _)| m.turns(bend.phase));
+        // What keeps the lowest foot on the ground.
+        let down = motion.map_or(0.0, |(m, _)| {
+            let lowest =
+                |f: &dyn Fn(usize) -> f64| m.feet.iter().map(|&i| f(i)).fold(f64::MIN, f64::max);
+            let still = lowest(&|i| def.parts[i].shape.lowest());
+            let now = lowest(&|i| {
+                let shape = &def.parts[i].shape;
+                shape.map(|q| m.carried(i, &turns, q)).lowest()
+            });
+            if m.feet.is_empty() { 0.0 } else { still - now }
+        });
+        let mirror = motion.is_some_and(|(m, _)| m.mirror);
+        let middle = def.width as f64 / 2.0;
         // How far a part or a block has gone from its place.
         let gone = |name: Token| {
             let moves = motion.iter().flat_map(|(m, _)| &m.moves);
@@ -506,13 +594,9 @@ impl<'a> Parser<'a, '_> {
                 };
                 let mut shape = p.shape.clone();
                 if let Some((m, _)) = motion {
-                    for &(_, far, later) in m.swings.iter().filter(|s| s.0 == id) {
-                        let around = shape.pivot();
-                        let angle = far * crate::rig::sin_cos(bend.phase - later).0;
-                        shape = shape.map(|q| figure::turn(q, around, angle));
-                    }
+                    shape = shape.map(|q| m.carried(id, &turns, q));
                     let by = gone(p.name);
-                    shape = shape.map(|q| bend.point((q.0 + by.0, q.1 + by.1)));
+                    shape = shape.map(|q| bend.point((q.0 + by.0, q.1 + by.1 + down)));
                 }
                 Ok(Part {
                     shape,
@@ -534,13 +618,23 @@ impl<'a> Parser<'a, '_> {
                 Ok(part) => {
                     work += part.shape.cost(def.width, def.height)
                         * if p.mirror.is_some() { 2 } else { 1 };
+                    let seen = |shape: Shape| {
+                        if mirror {
+                            shape.mirrored(middle)
+                        } else {
+                            shape
+                        }
+                    };
                     if let Some(axis) = p.mirror {
                         parts.push(Part {
-                            shape: part.shape.mirrored(axis),
+                            shape: seen(part.shape.mirrored(axis)),
                             ..part.clone()
                         });
                     }
-                    parts.push(part);
+                    parts.push(Part {
+                        shape: seen(part.shape.clone()),
+                        ..part
+                    });
                 }
                 Err(e) => errors.push(e),
             }
@@ -549,7 +643,7 @@ impl<'a> Parser<'a, '_> {
         let mut top = vec![EMPTY; width * height];
         for block in def.pixels.iter().filter(|b| shown(b.name, b.hidden)) {
             let at = gone(block.name);
-            let at = (at.0 + block.at.0 as f64, at.1 + block.at.1 as f64);
+            let at = (at.0 + block.at.0 as f64, at.1 + block.at.1 as f64 + down);
             let at = bend.point((at.0 + 0.5, at.1 + 0.5));
             let at = (at.0.floor() as i64, at.1.floor() as i64);
             for (dy, row) in block.rows.iter().enumerate() {
@@ -563,6 +657,8 @@ impl<'a> Parser<'a, '_> {
                         break;
                     };
                     let (x, y) = (at.0 + dx as i64, at.1 + dy as i64);
+                    let x = if mirror { width as i64 - 1 - x } else { x };
+                    let (x, y) = (x, y);
                     if color.a > 0
                         && (0..width as i64).contains(&x)
                         && (0..height as i64).contains(&y)
