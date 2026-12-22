@@ -8,6 +8,8 @@
 - `shade(n)` modifier: every key moved along its ramp.
 - `spritebox look`, `sheet` (with Aseprite JSON) and `gif`; `Document::look`, `sheet`
   and `gif`.
+- `spritebox critique` and `Document::critique`: form, contrast, light and motion.
+- `spritebox guide` prints `docs/agents.md`, how an assistant should draw.
 - `examples/quest`: a knight, monsters, an isometric village and its interface.
 
 ## 0.6.0

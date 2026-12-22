@@ -193,6 +193,7 @@ mod atlas;
 mod background;
 mod background_builder;
 mod background_export;
+mod critique;
 mod document;
 mod effects;
 mod error;
@@ -234,6 +235,7 @@ pub use background_export::{
     BackgroundExport, BackgroundExportOptions, BackgroundFlatExport, BackgroundLayerExport,
     BackgroundMode,
 };
+pub use critique::{Critique, Measures, Note, NoteCode, Weight};
 pub use document::{Animation, Document, Frame, Group, check, check_with_loader};
 pub use effects::{Fill, Shadow};
 pub use error::{Error, ErrorCode, Position, Result};

@@ -266,7 +266,7 @@ sprite v_leg 4x6
   .mm.
   nnml
   nnnl
-rig villager 32x42 outline=k
+rig villager 32x42 outline=k feet=leg_a,leg_b ground=38
   piece leg_b v_leg:shade(-1) pivot=2,0 at=18,31
   piece arm_b v_arm:shade(-1) pivot=2,1 at=21,22 on=body
   piece leg_a v_leg pivot=2,0 at=14,31.5 edge=k
@@ -274,43 +274,52 @@ rig villager 32x42 outline=k
   piece head v_head pivot=5,10 at=16,23 on=body edge=k
   piece arm_a v_arm pivot=2,1 at=11,23 on=body edge=k
   pose stand
+  ; Toward the viewer, a step is a foot further down or up the ground.
   pose a
-    all move=0,0
     body move=0,1
     leg_a move=-1,-2
     leg_b move=1,1
-    arm_a turn=-24
-    arm_b turn=26
-  pose pass
+    arm_a turn=-28
+    arm_b turn=28
+  pose a_pass
+    leg_a move=0,-3
+    arm_a turn=-10
+    arm_b turn=10
   pose b
     body move=0,1
     leg_a move=-1,1
     leg_b move=1,-2
-    arm_a turn=26
-    arm_b turn=-24
-  pose back
-    head use=v_head_back
+    arm_a turn=28
+    arm_b turn=-28
+  pose b_pass
+    leg_b move=0,-3
+    arm_a turn=10
+    arm_b turn=-10
   pose back_a from=a
+    head use=v_head_back
+  pose back_a_pass from=a_pass
     head use=v_head_back
   pose back_b from=b
     head use=v_head_back
+  pose back_b_pass from=b_pass
+    head use=v_head_back
 animation walk_se loop
   villager.a 8
-  villager.stand 8
+  villager.a_pass 8
   villager.b 8
-  villager.stand 8
+  villager.b_pass 8
 animation walk_sw loop
   villager.a:flip_x 8
-  villager.stand:flip_x 8
+  villager.a_pass:flip_x 8
   villager.b:flip_x 8
-  villager.stand:flip_x 8
+  villager.b_pass:flip_x 8
 animation walk_ne loop
   villager.back_a:flip_x 8
-  villager.back:flip_x 8
+  villager.back_a_pass:flip_x 8
   villager.back_b:flip_x 8
-  villager.back:flip_x 8
+  villager.back_b_pass:flip_x 8
 animation walk_nw loop
   villager.back_a 8
-  villager.back 8
+  villager.back_a_pass 8
   villager.back_b 8
-  villager.back 8
+  villager.back_b_pass 8

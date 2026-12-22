@@ -17,6 +17,9 @@ pub(crate) struct RigDef<'a> {
     palette: Option<Token<'a>>,
     /// The key drawn around the whole figure.
     outline: Option<Token<'a>>,
+    /// The pieces that stand on the ground, and where it is.
+    feet: Vec<usize>,
+    ground: f64,
     pieces: Vec<Piece<'a>>,
     poses: Vec<Pose<'a>>,
 }
@@ -124,7 +127,25 @@ impl<'a> Parser<'a, '_> {
         let (width, height) = size(size_token, self.limits.max_sprite_side)?;
         let palette = header.option("palette");
         let outline = header.option("outline");
-        header.finish("rig", "`palette=` or `outline=`")?;
+        let feet = header.option("feet");
+        let ground = header.option("ground");
+        header.finish("rig", "`palette=`, `outline=`, `feet=` or `ground=`")?;
+        let (feet, ground) = match (feet, ground) {
+            (None, None) => (None, 0.0),
+            (Some(f), Some(g)) => {
+                let y = number(g)?;
+                if y.fract() != 0.0 {
+                    return Err(g.error(ErrorCode::InvalidArgument, "The ground is a whole row"));
+                }
+                (Some(f), y)
+            }
+            (Some(t), None) | (None, Some(t)) => {
+                return Err(t.error(
+                    ErrorCode::Syntax,
+                    "`feet=PIECE,...` and `ground=Y` go together",
+                ));
+            }
+        };
         let mut pieces: Vec<Piece> = Vec::new();
         let mut on: Vec<Option<Token>> = Vec::new();
         for child in node.children.iter().filter(|c| c.keyword() == "piece") {
@@ -145,6 +166,16 @@ impl<'a> Parser<'a, '_> {
                     )
                 })?);
             }
+        }
+        let mut standing = Vec::new();
+        for (t, text) in feet
+            .iter()
+            .flat_map(|t| t.text.split(',').map(move |n| (t, n)))
+        {
+            let found = pieces.iter().position(|p| p.name.text == text);
+            standing.push(found.ok_or_else(|| {
+                t.error(ErrorCode::UnknownName, format!("Unknown piece `{text}`"))
+            })?);
         }
         for i in 0..pieces.len() {
             let (mut at, mut steps) = (pieces[i].on, 0);
@@ -186,6 +217,8 @@ impl<'a> Parser<'a, '_> {
             height,
             palette,
             outline,
+            feet: standing,
+            ground,
             pieces,
             poses,
         });
@@ -384,7 +417,7 @@ impl<'a> Parser<'a, '_> {
         let area = rig.width as u64 * rig.height as u64;
         // A turned piece is also enlarged eight times each way.
         let work = drawings.iter().fold(0u64, |sum, s| {
-            sum.saturating_add(area + 80 * s.width as u64 * s.height as u64)
+            sum.saturating_add(2 * area + 160 * s.width as u64 * s.height as u64)
         });
         if !self.charge(name, work) {
             return None;
@@ -415,27 +448,46 @@ impl<'a> Parser<'a, '_> {
             }
         };
         let pose = &rig.poses[index];
-        let mut canvas = Grid::new(rig.width, rig.height);
-        for (i, piece) in rig.pieces.iter().enumerate() {
-            let change = &pose.changes[i];
-            if change.hide {
-                continue;
-            }
-            let base = match &change.drawing {
-                Some((chain, _)) => chain.base,
-                None => piece.chain.base,
-            };
-            let grid = match flatten(&drawings[i], palette, base) {
-                Ok(grid) => grid,
+        let mut grids = Vec::new();
+        for (i, chain) in rig.chains(index).into_iter().enumerate() {
+            match flatten(&drawings[i], palette, chain.base) {
+                Ok(grid) => grids.push(grid),
                 Err(e) => {
                     self.errors.push(e);
                     return None;
                 }
-            };
-            let pivot = change.drawing.as_ref().map_or(piece.pivot, |(_, p)| *p);
-            let mut drawn = Grid::new(rig.width, rig.height);
-            place(&mut drawn, &grid, pivot, stand(rig, pose, i));
-            if let Some(edge) = edges[i] {
+            }
+        }
+        let drawn = |i: usize, down: f64| {
+            let mut out = Grid::new(rig.width, rig.height);
+            let change = &pose.changes[i];
+            if !change.hide {
+                let pivot = change
+                    .drawing
+                    .as_ref()
+                    .map_or(rig.pieces[i].pivot, |(_, p)| *p);
+                let mut stand = stand(rig, pose, i);
+                stand.at.1 += down;
+                place(&mut out, &grids[i], pivot, stand);
+            }
+            out
+        };
+        // The lowest foot stands on the ground; `all move=` then lifts the rig off it.
+        let lowest = rig.feet.iter().filter_map(|&i| {
+            let grid = drawn(i, -pose.shift.1);
+            let last = grid.keys.iter().rposition(|&k| k != EMPTY)?;
+            Some(last as f64 / rig.width as f64)
+        });
+        let down = lowest
+            .map(|y| rig.ground - y.floor() - 1.0)
+            .fold(None, |least: Option<f64>, d| {
+                Some(least.map_or(d, |l| l.min(d)))
+            })
+            .unwrap_or(0.0);
+        let mut canvas = Grid::new(rig.width, rig.height);
+        for (i, edge) in edges.iter().enumerate() {
+            let mut drawn = drawn(i, down);
+            if let Some(edge) = *edge {
                 let bare = drawn.clone();
                 drawn.outline(edge);
                 // Only over what is behind: the rig's own outline does the rest.

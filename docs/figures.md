@@ -38,6 +38,10 @@ animation walk
   `use=SPRITE [pivot=X,Y]` and `hide=yes|no` of a piece; `all move=X,Y` moves the rig.
 - Pose `P` of rig `R` is the sprite `R.P`.
 
+- **`feet=PIECE,... ground=Y`** on the rig keeps the lowest of those pieces standing on
+  row `Y` in every pose, so that feet do not float or sink. `all move=0,-8` then lifts
+  the rig off the ground, for a jump.
+
 Turned pieces are enlarged with Scale2x before they are sampled, so they keep their
 colors and their lines; quarter turns and moves are exact.
 

@@ -29,6 +29,11 @@ Usage:
   spritebox look <file> --out <look.png> [--sprite <name>]... [--scale <n>] [--json]
       Draw sprites close, to judge them: at 1x, then enlarged on dark, on light,
       as a silhouette and in greys. An animation is drawn frame by frame.
+  spritebox critique <file> [--strict] [--json]
+      Judge what lint does not: form, contrast, one light, and motion. Notes are
+      `fix` or `consider`; --strict exits 1 when there is any `fix`.
+  spritebox guide
+      Print how to draw with spritebox, for an assistant to read first.
   spritebox sheet <file> --out <sheet.png> [--sprite <name>]... [--json]
       Lay out animations on a grid, one a row, with a .json beside it in
       Aseprite's format (default: every animation).
@@ -106,6 +111,10 @@ fn main() -> ExitCode {
         println!("spritebox {}", env!("CARGO_PKG_VERSION"));
         return ExitCode::SUCCESS;
     }
+    if args.first().is_some_and(|a| a == "guide") {
+        print!("{}", include_str!("../docs/agents.md"));
+        return ExitCode::SUCCESS;
+    }
     let options = match parse_args(&args) {
         Ok(options) => options,
         Err(message) => {
@@ -126,7 +135,11 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     let mut scale_given = false;
     let mut preview = false;
     let command = iter.next().ok_or("missing command")?.clone();
-    if !["check", "lint", "render", "look", "sheet", "gif", "font"].contains(&command.as_str()) {
+    if ![
+        "check", "lint", "critique", "render", "look", "sheet", "gif", "font",
+    ]
+    .contains(&command.as_str())
+    {
         return Err(format!("unknown command `{command}`"));
     }
     let mut file = None;
@@ -260,7 +273,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     if command == "font" && out.is_none() {
         return Err("font needs --out <font.ttf>".into());
     }
-    if (command == "check" || command == "lint") && out.is_some() {
+    if ["check", "lint", "critique"].contains(&command.as_str()) && out.is_some() {
         return Err(format!(
             "{command} writes no files; --out is for render and font"
         ));
@@ -270,7 +283,12 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--lint marks the preview of render; to list warnings, use the lint command".into(),
         );
     }
-    if command != "lint" && (strict || !allow.is_empty() || !deny.is_empty()) {
+    if command == "critique" && (!allow.is_empty() || !deny.is_empty()) {
+        return Err("--allow and --deny are for the lint command".into());
+    }
+    if !["lint", "critique"].contains(&command.as_str())
+        && (strict || !allow.is_empty() || !deny.is_empty())
+    {
         return Err("--strict, --allow and --deny are for the lint command".into());
     }
     if command != "render" && atlas != AtlasOptions::default() {
@@ -342,6 +360,9 @@ fn run(options: &Options) -> ExitCode {
             Ok(doc) => doc,
             Err(e) => return report(options, &[e], &[], EXIT_INVALID),
         };
+    }
+    if options.command == "critique" {
+        return report_critique(options, &document.critique());
     }
     if options.command == "lint" {
         let lint = document.lint_with(
@@ -677,6 +698,66 @@ struct Diagnostic<'d> {
 /// Prints lint's warnings and returns `status`.
 fn report_lint(options: &Options, lint: &Lint, status: u8) -> ExitCode {
     print(options, &[], &lint.warnings, lint.omitted(), &[], status)
+}
+
+/// Prints a critique's notes, what matters most first.
+fn report_critique(options: &Options, critique: &spritebox::Critique) -> ExitCode {
+    let fixes = critique
+        .notes
+        .iter()
+        .filter(|n| n.code.weight() == spritebox::Weight::Fix)
+        .count();
+    let failed = options.strict && fixes > 0;
+    let main = if options.file == "-" {
+        "<stdin>"
+    } else {
+        options.file.as_str()
+    };
+    if options.json {
+        let notes: Vec<String> = critique
+            .notes
+            .iter()
+            .map(|n| {
+                let at = n.position.map_or(String::new(), |p| {
+                    format!(",\"line\":{},\"column\":{}", p.line, p.column)
+                });
+                format!(
+                    "{{\"code\":{},\"weight\":{},\"subject\":{},\"file\":{}{at},\"message\":{}}}",
+                    quote(n.code.as_str()),
+                    quote(n.code.weight().as_str()),
+                    quote(&n.subject),
+                    quote(&diagnostic_file(options, &n.file, main)),
+                    quote(&n.message)
+                )
+            })
+            .collect();
+        println!(
+            "{{\"version\":1,\"file\":{},\"ok\":{},\"judged\":{},\"notes\":[{}]}}",
+            quote(main),
+            !failed,
+            critique.measures.len(),
+            notes.join(",")
+        );
+    } else {
+        for n in &critique.notes {
+            let at = diagnostic_file(options, &n.file, main);
+            let at = n
+                .position
+                .map_or(at.clone(), |p| format!("{at}:{}:{}", p.line, p.column));
+            println!(
+                "{at}: {}[{}]: {}",
+                n.code.weight().as_str(),
+                n.code,
+                n.message
+            );
+        }
+        println!(
+            "{main}: {} sprites judged, {fixes} to fix, {} to consider",
+            critique.measures.len(),
+            critique.notes.len() - fixes
+        );
+    }
+    ExitCode::from(if failed { EXIT_INVALID } else { 0 })
 }
 
 /// Prints errors and written files, and returns `status`.

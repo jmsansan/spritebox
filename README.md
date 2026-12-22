@@ -395,6 +395,7 @@ along its ramp.
 
 ```sh
 spritebox look art.spritebox --sprite knight_walk --out look.png   # close, to judge it
+spritebox critique art.spritebox   # form, contrast, one light, motion; see docs/agents.md
 spritebox sheet art.spritebox --out knight.png    # a row per animation, Aseprite JSON
 spritebox gif art.spritebox --sprite knight_walk --scale 4 --out walk.gif
 ```
