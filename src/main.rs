@@ -26,6 +26,14 @@ Usage:
       and preview.png to <dir>.
   spritebox render <file> --screen <name> --out <screen.png> [--scale <n>] [--theme <name>]
       Render one screen to PNG, with integer scale (default 1).
+  spritebox look <file> --out <look.png> [--sprite <name>]... [--scale <n>] [--json]
+      Draw sprites close, to judge them: at 1x, then enlarged on dark, on light,
+      as a silhouette and in greys. An animation is drawn frame by frame.
+  spritebox sheet <file> --out <sheet.png> [--sprite <name>]... [--json]
+      Lay out animations on a grid, one a row, with a .json beside it in
+      Aseprite's format (default: every animation).
+  spritebox gif <file> --sprite <name> --out <anim.gif> [--scale <n>] [--json]
+      Write an animation as a GIF, on a transparent background.
   spritebox font <file> --out <font.ttf> [--font <name>] [--family <name>] [--json]
       Validate a file, then write one of its fonts as TrueType.
 
@@ -34,7 +42,8 @@ Usage:
 Options:
   --json        Print diagnostics as JSON on standard output.
   --out <dir>   Directory for output files; created if missing.
-  --scale <n>   Pixels per sprite pixel in the preview, 1..=64 (default 4).
+  --scale <n>   Pixels per sprite pixel in the preview, 1..=64 (default 4; 8 for look).
+  --sprite <n>  A sprite or animation for look, sheet or gif; may be repeated.
   --padding <n> Pixels around each sprite and tile in textures, 0..=64 (default 1).
   --no-extrude  Leave the padding transparent instead of copying edge pixels.
   --lint        Mark lint warnings on the sprites of the preview, with a legend.
@@ -73,6 +82,8 @@ struct Options {
     file: String,
     out: Option<PathBuf>,
     scale: u32,
+    /// The sprites and animations to look at.
+    sprites: Vec<String>,
     atlas: AtlasOptions,
     font: Option<String>,
     family: Option<String>,
@@ -115,13 +126,14 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     let mut scale_given = false;
     let mut preview = false;
     let command = iter.next().ok_or("missing command")?.clone();
-    if !["check", "lint", "render", "font"].contains(&command.as_str()) {
+    if !["check", "lint", "render", "look", "sheet", "gif", "font"].contains(&command.as_str()) {
         return Err(format!("unknown command `{command}`"));
     }
     let mut file = None;
     let mut out = None;
     let mut scale = PreviewOptions::default().scale;
     let mut atlas = AtlasOptions::default();
+    let mut sprites = Vec::new();
     let mut font = None;
     let mut family = None;
     let mut json = false;
@@ -214,6 +226,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                     .filter(|p| (1..=8192).contains(p))
                     .ok_or(format!("--max-side must be 1..=8192, not `{value}`"))?;
             }
+            "--sprite" => sprites.push(iter.next().ok_or("--sprite needs a name")?.clone()),
             "--font" => font = Some(iter.next().ok_or("--font needs a name")?.clone()),
             "--family" => family = Some(iter.next().ok_or("--family needs a name")?.clone()),
             _ if arg.starts_with("--") => return Err(format!("unknown option `{arg}`")),
@@ -227,6 +240,22 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     }
     if command == "render" && out.is_none() {
         return Err("render needs --out <dir>".into());
+    }
+    let close = ["look", "sheet", "gif"].contains(&command.as_str());
+    if close && out.is_none() {
+        return Err(format!("{command} needs --out <file>"));
+    }
+    if !close && !sprites.is_empty() {
+        return Err("--sprite is for look, sheet and gif".into());
+    }
+    if command == "gif" && sprites.len() != 1 {
+        return Err("gif needs one --sprite <name>".into());
+    }
+    if command == "sheet" && scale_given {
+        return Err("A sheet is written at 1x; --scale is not for it".into());
+    }
+    if command == "look" && !scale_given {
+        scale = spritebox::LookOptions::default().scale;
     }
     if command == "font" && out.is_none() {
         return Err("font needs --out <font.ttf>".into());
@@ -271,6 +300,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         file,
         out,
         scale,
+        sprites,
         atlas,
         font,
         family,
@@ -331,6 +361,8 @@ fn run(options: &Options) -> ExitCode {
     let out = options.out.as_deref().unwrap_or(Path::new("."));
     let result = if options.command == "font" {
         write_font(&document, out, options)
+    } else if ["look", "sheet", "gif"].contains(&options.command.as_str()) {
+        write_close(&document, out, options, &limits)
     } else {
         render(&document, out, options, &limits)
     };
@@ -345,6 +377,54 @@ fn run(options: &Options) -> ExitCode {
             report(options, &[error], &[], status)
         }
     }
+}
+
+/// Writes close views, a sheet or a GIF of the chosen sprites to `out`.
+fn write_close(
+    document: &Document,
+    out: &Path,
+    options: &Options,
+    limits: &Limits,
+) -> Result<Vec<PathBuf>, Error> {
+    let mut files = Vec::new();
+    match options.command.as_str() {
+        "gif" => {
+            let bytes = document.gif(&options.sprites[0], options.scale, limits)?;
+            files.push((out.to_path_buf(), bytes));
+        }
+        "sheet" => {
+            let sheet = document.sheet(&options.sprites, limits)?;
+            let name = out.file_name().unwrap_or_default().to_string_lossy();
+            let json = out.with_extension("json");
+            if json == out {
+                return Err(Error::new(
+                    ErrorCode::InvalidArgument,
+                    "--out names the sheet's PNG; its JSON goes beside it",
+                ));
+            }
+            files.push((out.to_path_buf(), png::encode(&sheet.image)));
+            files.push((json, sheet.to_json(&name).into_bytes()));
+        }
+        _ => {
+            let look = spritebox::LookOptions {
+                names: options.sprites.clone(),
+                scale: options.scale,
+            };
+            files.push((
+                out.to_path_buf(),
+                png::encode(&document.look_with(&look, limits)?),
+            ));
+        }
+    }
+    if let Some(parent) = out.parent().filter(|p| !p.as_os_str().is_empty()) {
+        std::fs::create_dir_all(parent)?;
+    }
+    let mut written = Vec::new();
+    for (path, bytes) in files {
+        std::fs::write(&path, bytes)?;
+        written.push(path);
+    }
+    Ok(written)
 }
 
 /// Writes the chosen font to `out`. A missing or ambiguous font is an

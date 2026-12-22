@@ -1,0 +1,381 @@
+; The interface of the game: a HUD, an inventory and a title menu, in the colors of
+; the world behind them.
+import knight.spritebox
+import monsters.spritebox
+import iso.spritebox
+import ../font.spritebox
+
+; --- Frames that stretch --------------------------------------------------------
+sprite frame 12x12 slice=4
+  .kkkkkkkkkk.
+  krssssssrrqk
+  ksrqqqqqqrqk
+  ksqkkkkkkqpk
+  ksqkaaaakqpk
+  ksqkaaaakqpk
+  ksqkaaaakqpk
+  ksqkaaaakqpk
+  krqkkkkkkqpk
+  krrqqqqqqrpk
+  kqqpppppppqk
+  .kkkkkkkkkk.
+sprite plate 9x9 slice=3
+  .kkkkkkk.
+  koooooonk
+  konnnnnmk
+  konnnnnmk
+  konnnnnmk
+  konnnnnmk
+  konnnnnmk
+  knmmmmmlk
+  .kkkkkkk.
+sprite plate_down 9x9 slice=3
+  .kkkkkkk.
+  klllllllk
+  klmmmmmmk
+  klmmmmmmk
+  klmmmmmmk
+  klmmmmmmk
+  klmmmmmmk
+  klmmmmmnk
+  .kkkkkkk.
+sprite plate_grey 9x9 slice=3
+  .kkkkkkk.
+  kccccccbk
+  kcbbbbbak
+  kcbbbbbak
+  kcbbbbbak
+  kcbbbbbak
+  kcbbbbbak
+  kbaaaaaak
+  .kkkkkkk.
+sprite slot 9x9 slice=3
+  .kkkkkkk.
+  kkkkkkkkk
+  kkJJJJJbk
+  kkJJJJJbk
+  kkJJJJJbk
+  kkJJJJJbk
+  kkJJJJJbk
+  kbbbbbbck
+  .kkkkkkk.
+sprite slot_on 9x9 slice=3
+  .sssssss.
+  srrrrrrrq
+  srKKKKKrq
+  srKKKKKrq
+  srKKKKKrq
+  srKKKKKrq
+  srKKKKKrq
+  srrrrrrrq
+  .qqqqqqq.
+sprite cell = slot:size(20x20)
+sprite cell_on = slot_on:size(20x20)
+
+states button
+  normal plate:size(96x20)
+  hover plate:size(96x20):shade(1)
+  pressed plate_down:size(96x20)
+  disabled plate_grey:size(96x20)
+
+; --- Bars ----------------------------------------------------------------------
+figure life 74x9 outline=none
+  part frame rect at=0,0 size=74x9 key=k
+  part empty rect at=1,1 size=72x7 key=f shadow=no
+  part fill rect at=1,1 size=54x7 key=h shadow=no
+  part light rect at=1,2 size=54x1 key=j shadow=no
+  part top rect at=1,1 size=54x1 key=i shadow=no
+  part low rect at=1,6 size=54x2 key=g shadow=no
+figure magic 74x9 outline=none
+  part frame rect at=0,0 size=74x9 key=k
+  part empty rect at=1,1 size=72x7 key=O shadow=no
+  part fill rect at=1,1 size=38x7 key=P shadow=no
+  part light rect at=1,2 size=38x1 key=R shadow=no
+  part top rect at=1,1 size=38x1 key=Q shadow=no
+  part low rect at=1,6 size=38x1 key=P shadow=no
+
+; --- Icons -----------------------------------------------------------------------
+icons item 16x16 palette=quest
+  icon sword
+    ............kkkk
+    ...........keedk
+    ..........keedck
+    .........keedck.
+    ........keedck..
+    .......keedck...
+    ..k...keedck....
+    .krk.keedck.....
+    .krrkeedck......
+    ..kqreeck.......
+    ...kqrck........
+    ...knqrkk.......
+    ..knmkqrrk......
+    .krmk..kkk......
+    .kqk............
+    ..k.............
+  icon potion
+    .....kkkkkk.....
+    .....kxnnmk.....
+    .....kkkkkk.....
+    ......kRQk......
+    ......kRQk......
+    .....kRQQPk.....
+    ....kRQQQPPk....
+    ...kRwQQQQPPk...
+    ...kjjiiiihhk...
+    ..kjiiiiihhhgk..
+    ..kiiwiihhhhgk..
+    ..kiiiihhihggk..
+    ..khhhhhhhggfk..
+    ...khhhhgggfk...
+    ....kkggfffk....
+    ......kkkk......
+  icon elixir
+    ................
+    ......kkkk......
+    ......kxnk......
+    .....kkkkkk.....
+    ......kRPk......
+    .....kRQQPk.....
+    ....kNNMMMLk....
+    ...kNMMMMMLLk...
+    ..kNMwMMMLLLKk..
+    ..kMMMMMLLLKKk..
+    ..kMMMLLMLLKKk..
+    ..kLLLLLLKKKJk..
+    ...kLLLLKKKJk...
+    ....kkKKKJkk....
+    ......kkkk......
+    ................
+  icon heart
+    ................
+    ................
+    ...kkk...kkk....
+    ..kiiikkkhhhk...
+    .kijjiihhhhhgk..
+    .kjwjiihhhhhgk..
+    .kjjiihhhhhggk..
+    .kiiihhhhhhggk..
+    ..khhhhhhhggk...
+    ...khhhhhggk....
+    ....khhhggk.....
+    .....khggk......
+    ......kfk.......
+    .......k........
+    ................
+    ................
+  icon key
+    ................
+    ...kkkk.........
+    ..kssrrk........
+    .ksrkkrqk.......
+    .ksk..kqk.......
+    .krk..kqk.......
+    .krrkkrqk.......
+    ..kqrrqk........
+    ...kkrrk........
+    .....krrk.......
+    ......krrk......
+    .......krrkk....
+    ........krrrk...
+    .......krkrrk...
+    ........k.kqrk..
+    ...........kk...
+  icon bow
+    .....kkkkk......
+    ....knoonmk.....
+    .....kkknnmk....
+    ......dkkknmk...
+    ......d..kknmk..
+    ......d....knmk.
+    ......d....konk.
+    ......d....korqk
+    ......d....korqk
+    ......d....konk.
+    ......d....knmk.
+    ......d..kknmk..
+    ......dkkknmk...
+    .....kkknnmk....
+    ....knnnmmk.....
+    .....kkkkk......
+  icon bread
+    ................
+    ................
+    ................
+    .......kkkkk....
+    .....kkxxvvuk...
+    ....kxxkvvkvuk..
+    ...kxxvvkvvkuk..
+    ..kxxkvvvkvvuk..
+    .kxxvvkvvvkuuk..
+    .kxkvvvkvvuutk..
+    .kvvkvvvkuutk...
+    .kuvvkvuuttk....
+    ..kuuuuttkk.....
+    ...kkkkkk.......
+    ................
+    ................
+  icon gem
+    ................
+    ................
+    ................
+    ....kkkkkkkk....
+    ...kRwRQQQPPk...
+    ..kRRkQQQPkPPk..
+    .kRRkRQQQQPkPOk.
+    .kkkkkkkkkkkkkk.
+    ..kRQkRQQPkPOk..
+    ...kQQkQPkPOk...
+    ....kQQkPkOk....
+    .....kQkPOk.....
+    ......kPOk......
+    .......kk.......
+    ................
+    ................
+sprite shield_icon = k_shield:outline(k)
+sprite portrait 20x20 palette=quest
+  JJJJJJJJJJJJJJJJJJJJ
+  JJJhhhhJJJJJJJJJJJJJ
+  JhhiijhhkkkkkkJJJJJJ
+  hhijiihkdddddckkJJJJ
+  hiihhkdeeeeddddckJJJ
+  hihkkdeeeedddddcckJJ
+  hhJkddeeeddddddccckJ
+  hJJkdeeedddddddcccbk
+  JJJkdeeddddkkkkkkkkk
+  JJJkdeddddkkkkkkkkkk
+  JJJkddddddkkkskkskkk
+  JJJkddddddcckkkkkkbk
+  JJJkdddddddccckckcbk
+  JJJkcddddddccckckcbk
+  JJJJkcdddddcccckkbkJ
+  JJJJkkccddddcccccbkJ
+  JJJJJkkkcccccccbkkJJ
+  JJkkkddkkkkkkkkkcckk
+  Jkdeedddckbbbkcdddcc
+  kdeeddddcckkkcdddddc
+
+; --- Words -----------------------------------------------------------------------
+text t_name font=hud palette=quest color=s
+  Sir Brais
+text t_level font=hud palette=quest color=d
+  Nivel 7
+text t_coins font=hud palette=quest color=s
+  1250
+text t_quest font=hud palette=quest color=I
+  Habla con la torre
+text t_bag font=hud palette=quest color=s width=112 align=center
+  INVENTARIO
+text t_item font=hud palette=quest color=s
+  Elixir violeta
+text t_info font=hud palette=quest color=d
+  Magia +40
+text t_attack font=hud palette=quest color=j
+  Ataque  24
+text t_guard font=hud palette=quest color=Q
+  Defensa 18
+text t_use font=hud palette=quest color=I width=56 align=center
+  Usar
+text t_drop font=hud palette=quest color=I width=56 align=center
+  Tirar
+text t_title font=hud palette=quest color=s
+  EL VALLE
+text t_play font=hud palette=quest color=I width=96 align=center
+  Continuar
+text t_new font=hud palette=quest color=I width=96 align=center
+  Nueva partida
+text t_options font=hud palette=quest color=I width=96 align=center
+  Opciones
+text t_online font=hud palette=quest color=c width=96 align=center
+  En línea
+
+sprite night = village:shade(-1)
+
+screen hud 320x180 palette=quest background=J
+  village at 32,6
+  villager.stand at 150,92
+  frame:size(118x42) at 4,4
+  portrait at 11,15
+  t_name at 36,8
+  life at 36,20
+  magic at 36,31
+  frame:size(62x21) at 254,4
+  coin_1 at 259,6
+  t_coins at 278,9
+  frame:size(134x21) at 4,49
+  t_quest at 14,54
+  frame:size(144x32) at 88,146
+  cell_on at 95,152
+  cell at 117,152
+  cell at 139,152
+  cell at 161,152
+  cell at 183,152
+  cell at 205,152
+  item.sword at 97,154
+  item.bow at 119,154
+  item.potion at 141,154
+  item.elixir at 163,154
+  item.bread at 185,154
+
+screen inventory 320x180 palette=quest background=J
+  frame:size(108x160) at 14,10
+  knight.stand:scale(2) at -2,-2
+  t_name at 26,110
+  t_level at 26,122
+  t_attack at 26,136
+  t_guard at 26,148
+  frame:size(180x160) at 126,10
+  t_bag at 160,18
+  cell at 138,34
+  cell at 160,34
+  cell_on at 182,34
+  cell at 204,34
+  cell at 226,34
+  cell at 248,34
+  cell at 270,34
+  cell at 138,56
+  cell at 160,56
+  cell at 182,56
+  cell at 204,56
+  cell at 226,56
+  cell at 248,56
+  cell at 270,56
+  cell at 138,78
+  cell at 160,78
+  cell at 182,78
+  cell at 204,78
+  cell at 226,78
+  cell at 248,78
+  cell at 270,78
+  item.sword at 140,36
+  item.bow at 162,36
+  item.elixir at 184,36
+  item.potion at 206,36
+  item.bread at 228,36
+  item.key at 250,36
+  item.gem at 272,36
+  shield_icon at 142,59
+  item.heart at 163,59
+  item.gem at 184,58
+  t_item at 182,105
+  t_info at 182,117
+  slot:size(28x28) at 146,102
+  item.elixir at 152,108
+  plate:size(56x20):shade(1) at 160,140
+  t_use at 160,145
+  plate:size(56x20) at 222,140
+  t_drop at 222,145
+
+; The village runs off the bottom of the title on purpose, to leave the sky clear.
+screen title 320x180 palette=quest background=J lint=allow(screen_bounds)
+  night at 32,34
+  frame:size(124x124) at 98,46
+  t_title:scale(3):shadow(k,3,3) at 92,6
+  button.hover at 112,58
+  t_play at 112,63
+  button.normal at 112,84
+  t_new at 112,89
+  button.pressed at 112,110
+  t_options at 112,116
+  button.disabled at 112,136
+  t_online at 112,141

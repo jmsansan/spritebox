@@ -2,11 +2,14 @@
 
 mod animation;
 mod chain;
+mod figure;
 mod font;
 mod group;
 mod import;
+mod iso;
 mod lettering;
 mod lex;
+mod rig;
 mod scenes;
 mod screen;
 mod sprite;
@@ -67,7 +70,7 @@ use sprite::SpriteDef;
 use tiles::{TilemapDef, TilesetDef};
 
 /// The directives that start a definition.
-const DIRECTIVES: &str = "`import`, `palette`, `sprite`, `texture`, `animation`, `tileset`, \
+const DIRECTIVES: &str = "`import`, `palette`, `sprite`, `figure`, `rig`, `iso`, `isomap`, `texture`, `animation`, `tileset`, \
     `tilemap`, `font`, `text`, `states`, `icons`, `theme`, `screen`, `surface`, `background`, `group` or `lint`";
 
 /// Parses `text`, loading the files it imports through `loader`. Returns the
@@ -103,11 +106,14 @@ pub(crate) fn parse(
     for node in lexed
         .iter()
         .flatten()
-        .filter(|n| matches!(n.keyword(), "states" | "icons"))
+        .filter(|n| matches!(n.keyword(), "states" | "icons" | "rig"))
     {
         if let Some(prefix) = node.line.tokens.get(1) {
             for child in &node.children {
-                let index = usize::from(node.keyword() == "icons");
+                if node.keyword() == "rig" && child.keyword() != "pose" {
+                    continue;
+                }
+                let index = usize::from(node.keyword() != "states");
                 if let Some(name) = child.line.tokens.get(index) {
                     let length = prefix.text.len() + 1 + name.text.len();
                     if generated_names.len() >= limits.max_definitions
@@ -140,6 +146,7 @@ pub(crate) fn parse(
         tileset_tiles: Vec::new(),
         generated_names: &generated_names,
         widgets: Vec::new(),
+        figure_work: 0,
         extra_definitions: 0,
         definitions_seen: 0,
         themes: Vec::new(),
@@ -256,6 +263,8 @@ struct Parser<'a, 'l> {
     themes: Vec<themes::ThemeDef<'a>>,
     generated_names: &'a HashMap<Position, String>,
     widgets: Vec<widgets::WidgetDef<'a>>,
+    /// The work of drawing the figures so far.
+    figure_work: u64,
     extra_definitions: usize,
     definitions_seen: usize,
     limits: &'l Limits,
@@ -460,6 +469,10 @@ impl<'a> Parser<'a, '_> {
         match node.keyword() {
             "palette" => self.palette(node),
             "sprite" => self.sprite(node),
+            "figure" => self.figure(node),
+            "rig" => self.rig(node),
+            "iso" => self.iso(node),
+            "isomap" => self.isomap(node),
             "animation" => self.animation(node),
             "tileset" => self.tileset(node),
             "tilemap" => self.tilemap(node),

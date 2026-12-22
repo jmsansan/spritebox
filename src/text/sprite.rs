@@ -28,6 +28,13 @@ pub(crate) enum Body<'a> {
         complete: bool,
     },
     Derived(Chain<'a>),
+    /// Shaded parts; false when some line had an error, which was reported.
+    Figure(super::figure::FigureDef<'a>, bool),
+    /// A pose of a rig, by its place.
+    Pose(std::rc::Rc<super::rig::RigDef<'a>>, usize),
+    /// Isometric solids; false as for a figure.
+    Iso(super::iso::IsoDef<'a>, bool),
+    Isomap(super::iso::IsomapDef<'a>),
     /// Noise drawn with a ramp of keys.
     Texture {
         palette: Option<Token<'a>>,
@@ -69,7 +76,7 @@ impl SpriteDef<'_> {
             Body::Texture { ramp, .. } => {
                 Detail::Texture(ramp.iter().filter_map(|t| t.text.chars().next()).collect())
             }
-            Body::Derived(_) | Body::Text(_) => Detail::Other,
+            _ => Detail::Other,
         }
     }
 
@@ -77,7 +84,10 @@ impl SpriteDef<'_> {
     pub(super) fn dependencies(&self) -> Vec<Token<'_>> {
         match &self.body {
             Body::Derived(chain) => vec![chain.base],
-            Body::Texture { .. } | Body::Text(_) => Vec::new(),
+            Body::Pose(rig, i) => rig.chains(*i).iter().map(|c| c.base).collect(),
+            Body::Iso(iso, _) => iso.chains().iter().map(|c| c.base).collect(),
+            Body::Isomap(map) => map.chains().iter().map(|c| c.base).collect(),
+            Body::Texture { .. } | Body::Text(_) | Body::Figure(..) => Vec::new(),
             Body::Grid { layers, .. } => layers
                 .iter()
                 .filter_map(|l| match &l.source {
@@ -547,6 +557,38 @@ impl<'a> Parser<'a, '_> {
                 sprite.name = def.name.text.to_owned();
                 (sprite, depth)
             }),
+            Body::Pose(..) | Body::Iso(..) | Body::Isomap(_) => {
+                let chains = match &def.body {
+                    Body::Pose(rig, i) => rig.chains(*i),
+                    Body::Iso(iso, _) => iso.chains(),
+                    Body::Isomap(map) => map.chains(),
+                    _ => Vec::new(),
+                };
+                let (mut drawings, mut depth) = (Vec::new(), 0);
+                let count = chains.len();
+                for chain in chains {
+                    if let Some((sprite, d)) = base(self, chain) {
+                        drawings.push(sprite);
+                        depth = depth.max(d);
+                    }
+                }
+                if drawings.len() < count {
+                    return None;
+                }
+                match &def.body {
+                    Body::Pose(rig, i) => self.pose_sprite(def.name, rig, *i, &drawings, palettes),
+                    Body::Iso(iso, ok) => self
+                        .iso_sprite(def.name, iso, &drawings, palettes)
+                        .filter(|_| *ok),
+                    Body::Isomap(map) => self.isomap_sprite(def.name, map, &drawings, palettes),
+                    _ => None,
+                }
+                .map(|sprite| (sprite, depth))
+            }
+            Body::Figure(figure, ok) => {
+                let sprite = self.figure_sprite(def.name, figure, palettes);
+                sprite.filter(|_| *ok)
+            }
             Body::Texture {
                 palette,
                 noise,

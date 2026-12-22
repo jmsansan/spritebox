@@ -1,0 +1,316 @@
+; An isometric village: solids with textures drawn flat, and a villager who walks in
+; four directions.
+import palette.spritebox
+
+; --- Ground ------------------------------------------------------------------
+sprite grass_top 16x16
+  CCCCCCCCCCCCCCCC
+  CCCDCCCCCCCCDCCC
+  CCDDCCCCCCCCCCCC
+  CCCCCCCCBCCCCCCC
+  CCCCCCCBCCCCCCCC
+  CCCCCCCCCCCCCCCC
+  CBCCCCCCCCCDDCCC
+  CCCCCDCCCCCDCCCC
+  CCCCDDCCCCCCCCCC
+  CCCCCCCCCCCCCCBC
+  CCCCCCCCCBCCCBCC
+  CCDCCCCCBCCCCCCC
+  CCCCCCCCCCCCCCCC
+  CCCCCBCCCCCDCCCC
+  CCCCBCCCCCDDCCCC
+  CCCCCCCCCCCCCCCC
+sprite soil 16x10
+  DDCDDDDCDDDDDCDD
+  CCBCCCCBCCCCCBCC
+  CBnCBCnnCCBCCnBC
+  nnnnnnnnnnnnnnnn
+  nnonnnnnnnnnonnn
+  nnnnnnnmnnnnnnnn
+  mnnnnnmmnnnnnnnm
+  nnnnnnnnnnnmnnnn
+  nnmmnnnnnnmmnnnn
+  mmmmmmmmmmmmmmmm
+sprite path_top 16x16
+  oooooooooooooooo
+  ooonnoooooooooon
+  oooooooooooxoooo
+  oooooooooooooooo
+  oxooooonnooooooo
+  ooooooooooooooon
+  oooooooooooooooo
+  ooonooooooooxooo
+  oonnoooooooooooo
+  oooooooooooooooo
+  oooooooxooonnooo
+  oooooooooooooooo
+  oxoooooooooooooo
+  ooooonnooooooxoo
+  oooooooooooooooo
+  oooooooooooooooo
+sprite water_1 16x16
+  PPPPPPPPPPPPPPPP
+  PPPQQQPPPPPPPPPP
+  PPPPPPPPPPPPPPPP
+  PPPPPPPPPPQQQQPP
+  PPPPPPPPPPPPPPPP
+  PPPPPPPPPPPPPPPP
+  QQPPPPPPPPPPPPPQ
+  PPPPPPQRQPPPPPPP
+  PPPPPPPPPPPPPPPP
+  PPPPPPPPPPPPPPPP
+  PPPPPPPPPPPPQQPP
+  PPQQQPPPPPPPPPPP
+  PPPPPPPPPPPPPPPP
+  PPPPPPPPPPPPPPPP
+  PPPPPPPPQQQPPPPP
+  PPPPPPPPPPPPPPPP
+iso grass 32x26 origin=16,0
+  box block at=0,0,-10 size=16x16x10 top=grass_top left=soil right=soil
+iso path 32x26 origin=16,0
+  box block at=0,0,-10 size=16x16x10 top=path_top left=soil right=soil
+iso water 32x26 origin=16,0
+  box bed at=0,0,-10 size=16x16x7 top=water_1 ramp=glass
+iso water_b 32x26 origin=16,0
+  box bed at=0,0,-10 size=16x16x7 top=water_1:offset(3,1):rot90:rot270 ramp=glass
+
+; --- Things that stand on it --------------------------------------------------
+iso tree 36x52 origin=18,34 outline=k
+  shadow ground at=8,8,0 r=6
+  column trunk at=8,8,0 r=2.6,1.8 height=14 ramp=wood
+  ball low_l at=3,9,10 r=8 ramp=leaf
+  ball low_r at=13,7,9 r=8 ramp=leaf tone=-1
+  ball top at=7,7,17 r=9.5 ramp=leaf
+iso pine 32x52 origin=16,34 outline=k
+  column trunk at=8,8,0 r=2 height=8 ramp=wood
+  column skirt at=8,8,6 r=8.5,2.5 height=12 ramp=leaf
+  column middle at=8,8,15 r=6.8,1.8 height=11 ramp=leaf
+  column tip at=8,8,24 r=5,0 height=13 ramp=leaf
+iso rock 28x28 origin=14,12 outline=k
+  ball a at=9,7,0 r=6 ramp=steel tone=-1
+  ball b at=5,11,-1 r=4.5 ramp=steel tone=-1
+iso well 34x44 origin=17,26 outline=k
+  column wall at=8,8,0 r=7 height=9 ramp=steel tone=-1
+  column water at=8,8,9 r=5 height=0 ramp=glass tone=-2
+  box post_l at=0,7,8 size=2x2x14 ramp=wood
+  box post_r at=14,7,8 size=2x2x14 ramp=wood
+  roof lid at=-1,1,20 size=18x14x7 ridge=x ramp=red
+iso crate 24x28 origin=12,14 outline=k
+  box body at=1,1,0 size=10x10x11 top=crate_side ramp=wood left=crate_side right=crate_side
+sprite crate_side 10x11
+  oooooooooo
+  ommmmmmmmo
+  omonnnnmmo
+  omnonnmnmo
+  omnnommnmo
+  omnnmonnmo
+  omnmnnonmo
+  ommnnnnomo
+  ommmmmmmmo
+  nnnnnnnnnn
+  mmmmmmmmmm
+
+; --- A cottage on two by two tiles --------------------------------------------
+figure wall_door 26x17 outline=none
+  part plaster rect at=0,0 size=26x17 key=H
+  part light rect at=2,2 size=22x6 key=I shadow=no
+  part base rect at=0,14 size=26x3 key=G shadow=no
+  part post_a rect at=0,0 size=2x17 key=m shadow=no
+  part post_b rect at=24,0 size=2x17 key=m shadow=no
+  part beam rect at=0,0 size=26x2 key=m shadow=no
+  part frame rect at=9,3 size=9x14 key=l shadow=no
+  part door rect at=10,4 size=7x13 key=n shadow=no
+  part plank_a line from=12,4 to=12,16 key=m
+  part plank_b line from=14,4 to=14,16 key=m
+  part knob rect at=15,10 size=1x2 key=r
+  part sill rect at=3,6 size=5x5 key=m shadow=no
+  part pane rect at=4,7 size=3x3 key=Q shadow=no
+  part pane_r rect at=19,6 size=4x5 key=m shadow=no
+  part pane_r2 rect at=20,7 size=2x3 key=Q shadow=no
+figure wall_window 26x17 outline=none
+  part plaster rect at=0,0 size=26x17 key=H
+  part light rect at=2,2 size=22x6 key=I shadow=no
+  part base rect at=0,14 size=26x3 key=G shadow=no
+  part post_a rect at=0,0 size=2x17 key=m shadow=no
+  part post_b rect at=24,0 size=2x17 key=m shadow=no
+  part post_c rect at=12,0 size=2x17 key=m shadow=no
+  part beam rect at=0,0 size=26x2 key=m shadow=no
+  part win_a rect at=4,5 size=7x7 key=l mirror=13 shadow=no
+  part pane_a rect at=5,6 size=5x5 key=s mirror=13 shadow=no
+  part bar_v rect at=7,6 size=1x5 key=n mirror=13 shadow=no
+  part bar_h rect at=5,8 size=5x1 key=n mirror=13 shadow=no
+sprite gable_wall 8x8
+  HHHHHHHH
+  HHHHHHHH
+  HHHHHHHH
+  HHHHHHHH
+  HHHHHHHH
+  HHHHHHHH
+  HHHHHHHH
+  GGGGGGGG
+sprite shingles 8x8
+  iihiiiih
+  iihiiiih
+  hhghhhhg
+  gggggggg
+  iiiihiii
+  iiiihiii
+  hhhhghhh
+  gggggggg
+iso cottage 72x72 origin=36,38 outline=k
+  shadow ground at=16,16,0 r=20
+  box walls at=3,3,0 size=26x26x17 top=gable_wall left=wall_door right=wall_window
+  roof top at=0,0,16 size=32x32x19 ridge=x slope=shingles end=gable_wall
+  box chimney at=19,5,24 size=5x5x13 ramp=steel tone=-1
+  box pot at=20,6,37 size=3x3x2 ramp=red tone=-1
+iso tower 48x92 origin=24,64 outline=k
+  shadow ground at=12,12,0 r=13
+  column foot at=12,12,0 r=12,10.5 height=5 ramp=steel tone=-1
+  column body at=12,12,5 r=10,9.5 height=34 ramp=steel
+  column lip at=12,12,37 r=11.5 height=4 ramp=steel tone=-1
+  column roof at=12,12,41 r=13,0 height=24 ramp=red
+  sprite door tower_door at=14,22,-1
+  sprite slit tower_slit at=14,22,20
+sprite tower_door 9x13
+  ..lllll..
+  .lnnnnnl.
+  lnnmnmnnl
+  lnnmnmnnl
+  lnnmnmnnl
+  lnnmnmnnl
+  lnnmnmrnl
+  lnnmnmnnl
+  lnnmnmnnl
+  lnnmnmnnl
+  lnnmnmnnl
+  lnnmnmnnl
+  .lnmnmnl.
+sprite tower_slit 4x8
+  .kk.
+  krrk
+  krrk
+  krsk
+  krrk
+  krrk
+  krrk
+  .kk.
+
+; --- The village --------------------------------------------------------------
+isomap village tile=32x16
+  legend
+    g grass@0,10
+    p path@0,10
+    w water@0,10
+    t grass@0,10 tree@0,1
+    f grass@0,10 pine@0,1
+    r grass@0,10 rock@0,0
+    c path@0,10 crate@0,-2
+    o path@0,10 well@0,1
+    H grass@0,10 cottage@0,1
+    T grass@0,10 tower@0,-4
+  map
+    ffgtggtf
+    fgggppgg
+    tggHpggT
+    gpppppgg
+    gwwgpoct
+    wwwrpppp
+    wwwggggg
+    fwggtggr
+
+; --- A villager: seen from the front and from behind, each flipped ------------
+sprite v_head 10x10
+  ...mmmm...
+  .mmnnnnmm.
+  mmnnonnnmm
+  mnnnnnnnnm
+  mnvxxxxxvm
+  mvxxxxxxxu
+  uvxkxxkxxu
+  .vxkxxkxu.
+  .uvxxxxuu.
+  ...uvvu...
+sprite v_head_back 10x10
+  ...mmmm...
+  .mmnonnmm.
+  mmnonnnnmm
+  mnonnnnnnm
+  mnnnnnnnnm
+  mnnnnnnnmm
+  mnnnnnnnml
+  .mnnnnmml.
+  .mmmmmll..
+  ...uvvu...
+sprite v_body 10x9
+  .QQQQPPPP.
+  QQRQQPPPPO
+  QQQQQPPPPO
+  QQQQPPPPPO
+  .QQQPPPPO.
+  .mnnrsnmm.
+  .QQQPPPPO.
+  QQQPPPPPOO
+  QQQPPPPPOO
+sprite v_arm 4x7
+  QPP.
+  QPPO
+  QPPO
+  PPPO
+  PPO.
+  vxu.
+  .vu.
+sprite v_leg 4x6
+  lmml
+  lmml
+  lmml
+  .mm.
+  nnml
+  nnnl
+rig villager 32x42 outline=k
+  piece leg_b v_leg:shade(-1) pivot=2,0 at=18,31
+  piece arm_b v_arm:shade(-1) pivot=2,1 at=21,22 on=body
+  piece leg_a v_leg pivot=2,0 at=14,31.5 edge=k
+  piece body v_body pivot=5,9 at=16,32 edge=k
+  piece head v_head pivot=5,10 at=16,23 on=body edge=k
+  piece arm_a v_arm pivot=2,1 at=11,23 on=body edge=k
+  pose stand
+  pose a
+    all move=0,0
+    body move=0,1
+    leg_a move=-1,-2
+    leg_b move=1,1
+    arm_a turn=-24
+    arm_b turn=26
+  pose pass
+  pose b
+    body move=0,1
+    leg_a move=-1,1
+    leg_b move=1,-2
+    arm_a turn=26
+    arm_b turn=-24
+  pose back
+    head use=v_head_back
+  pose back_a from=a
+    head use=v_head_back
+  pose back_b from=b
+    head use=v_head_back
+animation walk_se loop
+  villager.a 8
+  villager.stand 8
+  villager.b 8
+  villager.stand 8
+animation walk_sw loop
+  villager.a:flip_x 8
+  villager.stand:flip_x 8
+  villager.b:flip_x 8
+  villager.stand:flip_x 8
+animation walk_ne loop
+  villager.back_a:flip_x 8
+  villager.back:flip_x 8
+  villager.back_b:flip_x 8
+  villager.back:flip_x 8
+animation walk_nw loop
+  villager.back_a 8
+  villager.back 8
+  villager.back_b 8
+  villager.back 8

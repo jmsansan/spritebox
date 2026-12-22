@@ -7,7 +7,7 @@ use crate::{Error, ErrorCode, Fill, Limits, Palette, Shadow, Sprite};
 
 /// The modifiers, for error messages.
 pub(crate) const MODIFIERS: &str = "`flip_x`, `flip_y`, `rot90`, `rot180`, `rot270`, \
-    `offset(dx,dy)`, `pad(n)`, `scale(n)`, `swap(palette)`, `outline(key)`, `size(WxH)` or \
+    `offset(dx,dy)`, `pad(n)`, `scale(n)`, `shade(n)`, `swap(palette)`, `outline(key)`, `size(WxH)` or \
     `shadow(key,dx,dy)`";
 
 #[derive(Clone, Debug)]
@@ -20,6 +20,8 @@ pub(crate) enum Op<'a> {
     Pad(u32),
     /// Each pixel enlarged to an n × n block, 2 to 8.
     Scale(u32),
+    /// Each key moved along its ramp: darker below 0, lighter above.
+    Shade(i32),
     Swap(Token<'a>),
     Outline(char),
     Size(u32, u32, Fill),
@@ -135,6 +137,7 @@ impl<'a> Chain<'a> {
                 Op::Offset(dx, dy) => name.push_str(&format!("offset({dx},{dy})")),
                 Op::Pad(n) => name.push_str(&format!("pad({n})")),
                 Op::Scale(n) => name.push_str(&format!("scale({n})")),
+                Op::Shade(n) => name.push_str(&format!("shade({n})")),
                 Op::Swap(p) => name.push_str(&format!("swap({})", p.text)),
                 Op::Outline(k) => name.push_str(&format!("outline({k})")),
                 Op::Size(w, h, fill) => name.push_str(&format!(
@@ -237,6 +240,7 @@ impl<'a> Chain<'a> {
                 Op::Scale(n) => sprite
                     .scale_with(*n, limits)
                     .map_err(|e| token.error(e.code, e.message))?,
+                Op::Shade(n) => sprite.shade(*n),
                 Op::Swap(name) => {
                     let palette =
                         palettes
@@ -366,6 +370,10 @@ fn modifier<'a>(part: Token<'a>, limits: &Limits) -> Parsed<Op<'a>> {
         "scale" => {
             let a = expect(1, "scale(n)")?;
             Ok(Op::Scale(integer(a[0], 2, 8)? as u32))
+        }
+        "shade" => {
+            let a = expect(1, "shade(n)")?;
+            Ok(Op::Shade(integer(a[0], -8, 8)? as i32))
         }
         "swap" => {
             let a = expect(1, "swap(palette)")?;

@@ -1,0 +1,604 @@
+//! `iso NAME WxH`, isometric solids and sprites, and `isomap NAME tile=WxH`, a map of
+//! isometric tiles.
+
+use super::chain::{self, Chain};
+use super::figure::{number, point, radii};
+use super::lex::{Node, Token};
+use super::rig::{flatten, grid_sprite};
+use super::sprite::{Body, SpriteDef};
+use super::{Header, Parsed, Parser, size};
+use crate::iso::{Cover, Roof, Scene, Vec3};
+use crate::rig::Grid;
+use crate::{ErrorCode, Palette, Sprite};
+
+pub(crate) struct IsoDef<'a> {
+    width: u32,
+    height: u32,
+    palette: Option<Token<'a>>,
+    origin: (f64, f64),
+    outline: Option<Token<'a>>,
+    items: Vec<Item<'a>>,
+}
+
+struct Item<'a> {
+    kind: ItemKind<'a>,
+    at: Vec3,
+    tone: i32,
+}
+
+enum ItemKind<'a> {
+    Solid {
+        size: Vec3,
+        covers: [CoverDef<'a>; 3],
+    },
+    Roof {
+        size: Vec3,
+        kind: Roof,
+        slope: CoverDef<'a>,
+        end: CoverDef<'a>,
+    },
+    Column {
+        r: (f64, f64),
+        height: f64,
+        ramp: Token<'a>,
+    },
+    Ball {
+        r: f64,
+        ramp: Token<'a>,
+    },
+    Shadow {
+        r: f64,
+    },
+    Sprite(Chain<'a>),
+}
+
+#[derive(Clone)]
+enum CoverDef<'a> {
+    Ramp(Token<'a>),
+    Texture(Chain<'a>),
+}
+
+pub(crate) struct IsomapDef<'a> {
+    tile: (u32, u32),
+    palette: Option<Token<'a>>,
+    legend: Vec<(char, Vec<Stamp<'a>>)>,
+    rows: Vec<Token<'a>>,
+}
+
+struct Stamp<'a> {
+    chain: Chain<'a>,
+    shift: (i64, i64),
+}
+
+impl<'a> IsoDef<'a> {
+    pub(super) fn chains(&self) -> Vec<&Chain<'a>> {
+        fn cover<'c, 'a>(c: &'c CoverDef<'a>) -> Option<&'c Chain<'a>> {
+            match c {
+                CoverDef::Texture(chain) => Some(chain),
+                CoverDef::Ramp(_) => None,
+            }
+        }
+        let mut chains = Vec::new();
+        for item in &self.items {
+            match &item.kind {
+                ItemKind::Solid { covers, .. } => chains.extend(covers.iter().filter_map(cover)),
+                ItemKind::Roof { slope, end, .. } => {
+                    chains.extend([slope, end].into_iter().filter_map(cover));
+                }
+                ItemKind::Sprite(chain) => chains.push(chain),
+                _ => {}
+            }
+        }
+        chains
+    }
+}
+
+impl<'a> IsomapDef<'a> {
+    pub(super) fn chains(&self) -> Vec<&Chain<'a>> {
+        self.legend
+            .iter()
+            .flat_map(|(_, stamps)| stamps.iter().map(|s| &s.chain))
+            .collect()
+    }
+}
+
+fn split3<'a>(token: Token<'a>, by: char, example: &str) -> Parsed<Vec3> {
+    let mut out = [0.0; 3];
+    let parts: Vec<&str> = token.text.split(by).collect();
+    if parts.len() != 3 {
+        return Err(token.error(
+            ErrorCode::Syntax,
+            format!("Expected `{example}`, not `{}`", token.text),
+        ));
+    }
+    let mut offset = 0;
+    for (value, text) in out.iter_mut().zip(parts) {
+        *value = number(Token {
+            text,
+            pos: token.at(offset),
+        })?;
+        offset += text.chars().count() + 1;
+    }
+    Ok(out)
+}
+
+impl<'a> Parser<'a, '_> {
+    pub(super) fn iso(&mut self, node: &Node<'a>) -> Parsed<()> {
+        let mut header = Header::new(node, "iso")?;
+        let name = header.name;
+        let &[size_token] = &header.args[..] else {
+            return Err(name.end_error("Expected a size, such as `iso hut 64x64`".into()));
+        };
+        let (width, height) = size(size_token, self.limits.max_sprite_side)?;
+        let palette = header.option("palette");
+        let origin = header.option("origin").ok_or_else(|| {
+            name.error(
+                ErrorCode::Syntax,
+                "An iso needs `origin=X,Y`: where 0,0,0, the far corner of the ground, is drawn",
+            )
+        })?;
+        let origin = point(origin)?;
+        let outline = header.option("outline");
+        header.finish("iso", "`palette=`, `origin=` or `outline=`")?;
+        let mut items = Vec::new();
+        for child in &node.children {
+            match self.iso_item(child) {
+                Ok(item) => items.push(item),
+                Err(e) => self.errors.push(e),
+            }
+        }
+        let ok = items.len() == node.children.len();
+        if node.children.is_empty() {
+            return Err(name.end_error("An iso needs solids or sprites under it".into()));
+        }
+        let def = IsoDef {
+            width,
+            height,
+            palette,
+            origin,
+            outline,
+            items,
+        };
+        self.sprites.push(SpriteDef {
+            name,
+            slice: None,
+            body: Body::Iso(def, ok),
+        });
+        Ok(())
+    }
+
+    fn iso_item(&mut self, node: &Node<'a>) -> Parsed<Item<'a>> {
+        let keyword = node.line.first();
+        if let Some(child) = node.children.first() {
+            let first = child.line.first();
+            return Err(first.error(ErrorCode::Syntax, "Unexpected indented line"));
+        }
+        let mut header = Header::new(node, keyword.text)?;
+        let name = header.name;
+        let is_sprite = keyword.text == "sprite";
+        if header.args.len() != usize::from(is_sprite) {
+            return Err(name.end_error(if is_sprite {
+                "Expected `sprite NAME CHAIN at=X,Y,Z`".into()
+            } else {
+                format!("Expected options after `{}`", name.text)
+            }));
+        }
+        let mut need = |key: &str| {
+            header.option(key).ok_or_else(|| {
+                name.error(
+                    ErrorCode::Syntax,
+                    format!("A {} needs `{key}=`", keyword.text),
+                )
+            })
+        };
+        let at = split3(need("at")?, ',', "at=X,Y,Z")?;
+        let volume = |t: Token<'a>| {
+            let v = split3(t, 'x', "size=WxDxH")?;
+            if v.iter().any(|n| *n <= 0.0) {
+                return Err(t.error(ErrorCode::InvalidArgument, "Every size must be more than 0"));
+            }
+            Ok(v)
+        };
+        let kind = match keyword.text {
+            "box" => {
+                let size = volume(need("size")?)?;
+                let ramp = header.option("ramp");
+                let mut face = |key: &str| self.cover(&mut header, key, ramp, name);
+                ItemKind::Solid {
+                    size,
+                    covers: [face("top")?, face("left")?, face("right")?],
+                }
+            }
+            "roof" => {
+                let size = volume(need("size")?)?;
+                let ridge = need("ridge")?;
+                let kind = match ridge.text {
+                    "x" => Roof::AlongX,
+                    "y" => Roof::AlongY,
+                    "point" => Roof::Point,
+                    other => {
+                        return Err(ridge.error(
+                            ErrorCode::Syntax,
+                            format!("A ridge is `x`, `y` or `point`, not `{other}`"),
+                        ));
+                    }
+                };
+                let ramp = header.option("ramp");
+                let slope = self.cover(&mut header, "slope", ramp, name)?;
+                let end = match kind {
+                    Roof::Point => slope.clone(),
+                    _ => self.cover(&mut header, "end", ramp, name)?,
+                };
+                ItemKind::Roof {
+                    size,
+                    kind,
+                    slope,
+                    end,
+                }
+            }
+            "column" => {
+                let r = need("r")?;
+                // The top may come to a point: `r=8,0`.
+                let r = match r.text.strip_suffix(",0") {
+                    Some(base) => (radii(Token { text: base, ..r })?.0, 0.0),
+                    None => radii(r)?,
+                };
+                let token = need("height")?;
+                let height = number(token)?;
+                if !(0.0..=1024.0).contains(&height) {
+                    return Err(token.error(ErrorCode::InvalidArgument, "A height is 0 to 1024"));
+                }
+                ItemKind::Column {
+                    r,
+                    height,
+                    ramp: need("ramp")?,
+                }
+            }
+            "ball" => ItemKind::Ball {
+                r: radii(need("r")?)?.0,
+                ramp: need("ramp")?,
+            },
+            "shadow" => ItemKind::Shadow {
+                r: radii(need("r")?)?.0,
+            },
+            "sprite" => ItemKind::Sprite(chain::parse(header.args[0], self.limits)?),
+            other => {
+                return Err(keyword.error(
+                    ErrorCode::Syntax,
+                    format!(
+                        "Unknown iso line `{other}`; expected `box`, `roof`, `column`, `ball`, \
+                         `shadow` or `sprite`"
+                    ),
+                ));
+            }
+        };
+        let tone = match header.option("tone") {
+            None => 0,
+            Some(t) => {
+                let v = number(t)?;
+                if v.fract() != 0.0 || !(-8.0..=8.0).contains(&v) {
+                    return Err(t.error(ErrorCode::InvalidArgument, "A tone is -8 to 8 steps"));
+                }
+                v as i32
+            }
+        };
+        header.finish(keyword.text, "`at=`, its size, its materials or `tone=`")?;
+        Ok(Item { kind, at, tone })
+    }
+
+    fn cover(
+        &self,
+        header: &mut Header<'a>,
+        key: &str,
+        ramp: Option<Token<'a>>,
+        name: Token<'a>,
+    ) -> Parsed<CoverDef<'a>> {
+        match (header.option(key), ramp) {
+            (Some(t), _) => Ok(CoverDef::Texture(chain::parse(t, self.limits)?)),
+            (None, Some(ramp)) => Ok(CoverDef::Ramp(ramp)),
+            (None, None) => Err(name.error(
+                ErrorCode::Syntax,
+                format!(
+                    "`{}` needs `{key}=SPRITE`, or `ramp=NAME` for every face",
+                    name.text
+                ),
+            )),
+        }
+    }
+
+    /// Draws `def`, given the sprites of its chains, in order.
+    pub(super) fn iso_sprite(
+        &mut self,
+        name: Token,
+        def: &IsoDef,
+        drawings: &[Sprite],
+        palettes: &[Palette],
+    ) -> Option<Sprite> {
+        let palette = self.sprite_palette(name, def.palette, palettes)?;
+        let area = def.width as u64 * def.height as u64;
+        let work = def.items.iter().fold(0u64, |sum, item| {
+            sum + area
+                * match item.kind {
+                    ItemKind::Column { height, .. } => height as u64 / 4 + 1,
+                    _ => 5,
+                }
+        });
+        if !self.charge(name, work) {
+            return None;
+        }
+        let drawn = self.draw_iso(def, drawings, palette);
+        match drawn {
+            Ok(grid) => Some(grid_sprite(name, grid, palette)),
+            Err(e) => {
+                self.errors.push(e);
+                None
+            }
+        }
+    }
+
+    fn draw_iso(&mut self, def: &IsoDef, drawings: &[Sprite], palette: &Palette) -> Parsed<Grid> {
+        let ramp = |t: Token| {
+            let found = palette.ramp(t.text);
+            found.map(|r| r.keys.as_slice()).ok_or_else(|| {
+                t.error(
+                    ErrorCode::UnknownName,
+                    format!("Palette `{}` has no ramp `{}`", palette.name, t.text),
+                )
+            })
+        };
+        let mut grids = Vec::new();
+        for (sprite, chain) in drawings.iter().zip(def.chains()) {
+            grids.push(flatten(sprite, palette, chain.base)?);
+        }
+        let mut grids = grids.iter();
+        let mut cover =
+            |c: &CoverDef| -> Parsed<Cover> {
+                Ok(match c {
+                    CoverDef::Ramp(t) => Cover::Ramp(ramp(*t)?),
+                    // One grid was made for each texture, in this order.
+                    CoverDef::Texture(chain) => Cover::Texture(grids.next().ok_or_else(|| {
+                        chain.base.error(ErrorCode::UnknownName, "Missing texture")
+                    })?),
+                })
+            };
+        let mut scene = Scene {
+            grid: Grid::new(def.width, def.height),
+            origin: def.origin,
+            palette,
+        };
+        for item in &def.items {
+            match &item.kind {
+                ItemKind::Solid { size, covers } => {
+                    let [a, b, c] = covers;
+                    let (a, b, c) = (cover(a)?, cover(b)?, cover(c)?);
+                    scene.solid(item.at, *size, [&a, &b, &c], item.tone);
+                }
+                ItemKind::Roof {
+                    size,
+                    kind,
+                    slope,
+                    end,
+                } => {
+                    let (slope, end) = (cover(slope)?, cover(end)?);
+                    scene.roof(item.at, *size, *kind, &slope, &end, item.tone);
+                }
+                ItemKind::Column { r, height, ramp: t } => {
+                    scene.column(item.at, *r, *height, ramp(*t)?, item.tone);
+                }
+                ItemKind::Ball { r, ramp: t } => scene.ball(item.at, *r, ramp(*t)?, item.tone),
+                ItemKind::Shadow { r } => scene.shadow(item.at, *r),
+                ItemKind::Sprite(chain) => {
+                    let Cover::Texture(grid) = cover(&CoverDef::Texture(chain.clone()))? else {
+                        continue;
+                    };
+                    // It stands on the middle of its bottom edge.
+                    let (x, y) = scene.project(item.at);
+                    let x = (x - grid.width as f64 / 2.0 + 0.5).floor() as i64;
+                    let y = (y + 0.5).floor() as i64 - grid.height as i64;
+                    scene.grid.draw(grid, x, y);
+                }
+            }
+        }
+        if let Some(t) = def.outline {
+            let mut chars = t.text.chars();
+            match (chars.next(), chars.next()) {
+                (Some(k), None) if palette.color(k).is_some() => scene.grid.outline(k),
+                _ => {
+                    return Err(t.error(
+                        ErrorCode::UnknownName,
+                        format!("Key `{}` is not in palette `{}`", t.text, palette.name),
+                    ));
+                }
+            }
+        }
+        // A ramp counts as used whole.
+        for ramp in &palette.ramps {
+            if ramp.keys.iter().any(|k| scene.grid.keys.contains(k)) {
+                for &k in &ramp.keys {
+                    self.palette_uses.insert((palette.name.clone(), k));
+                }
+            }
+        }
+        Ok(scene.grid)
+    }
+
+    pub(super) fn isomap(&mut self, node: &Node<'a>) -> Parsed<()> {
+        let mut header = Header::new(node, "isomap")?;
+        let name = header.name;
+        if let Some(extra) = header.args.first() {
+            return Err(extra.error(ErrorCode::Syntax, format!("Unexpected `{}`", extra.text)));
+        }
+        let tile = header.option("tile").ok_or_else(|| {
+            name.error(
+                ErrorCode::Syntax,
+                "An isomap needs `tile=WxH`, such as `tile=32x16`",
+            )
+        })?;
+        let (w, h) = size(tile, self.limits.max_sprite_side)?;
+        if w % 2 != 0 || h % 2 != 0 {
+            return Err(tile.error(ErrorCode::InvalidArgument, "A tile's sides must be even"));
+        }
+        let palette = header.option("palette");
+        header.finish("isomap", "`tile=` or `palette=`")?;
+        let mut legend: Vec<(char, Vec<Stamp>)> = Vec::new();
+        let mut rows = Vec::new();
+        for child in &node.children {
+            match child.keyword() {
+                "legend" => {
+                    for line in &child.children {
+                        let entry = self.stamps(line)?;
+                        if legend.iter().any(|(k, _)| *k == entry.0) {
+                            return Err(line.line.first().error(
+                                ErrorCode::DuplicateName,
+                                format!("Key `{}` is in the legend twice", entry.0),
+                            ));
+                        }
+                        legend.push(entry);
+                    }
+                }
+                "map" => rows.extend(child.children.iter().map(|c| c.line.first())),
+                other => {
+                    return Err(child.line.first().error(
+                        ErrorCode::Syntax,
+                        format!("Unexpected `{other}`; expected `legend` or `map`"),
+                    ));
+                }
+            }
+        }
+        for row in &rows {
+            for (i, key) in row.text.chars().enumerate() {
+                if !legend.iter().any(|(k, _)| *k == key) {
+                    return Err(crate::Error::at(
+                        row.at(i),
+                        ErrorCode::UnknownName,
+                        format!("Key `{key}` is not in the legend"),
+                    ));
+                }
+            }
+        }
+        if rows.is_empty() {
+            return Err(name.end_error("An isomap needs a `legend` and a `map`".into()));
+        }
+        self.sprites.push(SpriteDef {
+            name,
+            slice: None,
+            body: Body::Isomap(IsomapDef {
+                tile: (w, h),
+                palette,
+                legend,
+                rows,
+            }),
+        });
+        Ok(())
+    }
+
+    /// `KEY empty`, or `KEY CHAIN[@DX,DY]...`, the lowest first.
+    fn stamps(&mut self, node: &Node<'a>) -> Parsed<(char, Vec<Stamp<'a>>)> {
+        let tokens = &node.line.tokens;
+        let mut chars = tokens[0].text.chars();
+        let (Some(key), None) = (chars.next(), chars.next()) else {
+            return Err(tokens[0].error(ErrorCode::Syntax, "A legend key is one character"));
+        };
+        if tokens.len() == 2 && tokens[1].text == "empty" {
+            return Ok((key, Vec::new()));
+        }
+        if tokens.len() < 2 {
+            return Err(tokens[0].end_error("Expected `empty` or sprites".into()));
+        }
+        let mut stamps = Vec::new();
+        for &t in &tokens[1..] {
+            let (text, shift) = match t.text.split_once('@') {
+                None => (t.text, (0, 0)),
+                Some((text, shift)) => {
+                    let p = super::figure::whole(Token {
+                        text: shift,
+                        pos: t.at(text.chars().count() + 1),
+                    })?;
+                    (text, p)
+                }
+            };
+            let chain = chain::parse(Token { text, pos: t.pos }, self.limits)?;
+            stamps.push(Stamp { chain, shift });
+        }
+        Ok((key, stamps))
+    }
+
+    /// Draws the map from the far corner to the near one, each sprite standing on the
+    /// near corner of its tile.
+    pub(super) fn isomap_sprite(
+        &mut self,
+        name: Token,
+        def: &IsomapDef,
+        drawings: &[Sprite],
+        palettes: &[Palette],
+    ) -> Option<Sprite> {
+        let palette = self.sprite_palette(name, def.palette, palettes)?;
+        let mut grids = Vec::new();
+        for (sprite, chain) in drawings.iter().zip(def.chains()) {
+            match flatten(sprite, palette, chain.base) {
+                Ok(grid) => grids.push(grid),
+                Err(e) => {
+                    self.errors.push(e);
+                    return None;
+                }
+            }
+        }
+        // Each key's grids, with their shifts.
+        let mut next = grids.iter();
+        type Placed<'g> = (&'g Grid, (i64, i64));
+        let legend: Vec<(char, Vec<Placed>)> = def
+            .legend
+            .iter()
+            .map(|(k, stamps)| {
+                let stamps = stamps.iter().filter_map(|s| Some((next.next()?, s.shift)));
+                (*k, stamps.collect())
+            })
+            .collect();
+        let (half_w, half_h) = (def.tile.0 as i64 / 2, def.tile.1 as i64 / 2);
+        let mut cells: Vec<(i64, i64, char)> = Vec::new();
+        for (r, row) in def.rows.iter().enumerate() {
+            for (c, key) in row.text.chars().enumerate() {
+                cells.push((r as i64 + c as i64, c as i64, key));
+            }
+        }
+        cells.sort_unstable();
+        // Every sprite's place: the ground of a whole diagonal before what stands on it.
+        let mut placed: Vec<(&Grid, i64, i64)> = Vec::new();
+        for &(sum, c, key) in &cells {
+            let r = sum - c;
+            let Some((_, stamps)) = legend.iter().find(|(k, _)| *k == key) else {
+                continue;
+            };
+            for (grid, shift) in stamps {
+                let x = (c - r) * half_w - grid.width as i64 / 2 + shift.0;
+                let y = (sum + 2) * half_h - grid.height as i64 + shift.1;
+                placed.push((grid, x, y));
+            }
+        }
+        let left = placed.iter().map(|p| p.1).min().unwrap_or(0);
+        let top = placed.iter().map(|p| p.2).min().unwrap_or(0);
+        let right = placed.iter().map(|p| p.1 + p.0.width as i64).max();
+        let bottom = placed.iter().map(|p| p.2 + p.0.height as i64).max();
+        let (w, h) = (right.unwrap_or(1) - left, bottom.unwrap_or(1) - top);
+        let side = self.limits.max_sprite_side as i64;
+        if w > side || h > side {
+            self.errors.push(name.error(
+                ErrorCode::LimitExceeded,
+                format!("The map is {w}x{h}, more than the limit of {side} a side"),
+            ));
+            return None;
+        }
+        let work = placed
+            .iter()
+            .map(|(g, ..)| g.width as u64 * g.height as u64)
+            .fold(0u64, u64::saturating_add);
+        if !self.charge(name, work) {
+            return None;
+        }
+        let mut grid = Grid::new(w as u32, h as u32);
+        for (piece, x, y) in placed {
+            grid.draw(piece, x - left, y - top);
+        }
+        Some(grid_sprite(name, grid, palette))
+    }
+}

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- `figure`: sprites from shaded parts, with one light, plus pixels placed by hand.
+- `rig`: hand-drawn pieces posed around their pivots, with poses between poses.
+- `iso` and `isomap`: 2:1 isometric solids, drawn textures on their faces, and maps.
+- `shade(n)` modifier: every key moved along its ramp.
+- `spritebox look`, `sheet` (with Aseprite JSON) and `gif`; `Document::look`, `sheet`
+  and `gif`.
+- `examples/quest`: a knight, monsters, an isometric village and its interface.
+
 ## 0.6.0
 
 The limits found while drawing the concept art of the first game made with

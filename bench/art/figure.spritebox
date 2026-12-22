@@ -1,0 +1,103 @@
+import palette.spritebox
+
+figure knight 32x40 light=top-left outline=k
+  part plume capsule from=13,5 to=6,11 r=2.4,1.2 ramp=red
+  part gap rect at=15,29 size=1x8 key=k
+  part leg_far capsule from=18,29 to=19,35 r=2.4,2 ramp=steel tone=-1
+  part foot_far capsule from=18.5,37 to=21,37.3 r=1.7,1.5 ramp=steel tone=-1
+  part leg capsule from=12.5,29 to=12,35 r=2.7,2.2 ramp=steel
+  part foot capsule from=11.5,37 to=14.5,37.3 r=1.8,1.6 ramp=steel
+  part blade polygon 24,19 24,3 25.5,1 27,3 27,19 ramp=steel tone=2 bevel=0
+  part edge rect at=26,3 size=1x16 key=c in=blade
+  part guard rect at=22,19 size=8x2 ramp=gold bevel=0
+  part grip rect at=25,21 size=2x4 ramp=wood
+  part arm_far capsule from=20,20 to=25.5,23 r=2.4,2 ramp=steel
+  part tunic polygon 9,18 21,18 22,31 8,31 ramp=red bevel=4
+  part belt rect at=8,26 size=14x2 ramp=wood in=tunic
+  part chest ellipse at=15,19.5 r=6.6,5 ramp=steel
+  part helm ellipse at=15.5,10 r=6.5,7 ramp=steel
+  part visor rect at=15,9 size=7x2 key=k in=helm
+  part slit rect at=18,11 size=1x4 key=k in=helm
+  part arm capsule from=9,19 to=8,24 r=2.6,2.2 ramp=steel
+  part shield ellipse at=8.5,25 r=6.5,6.5 ramp=wood
+  part groove ellipse at=8.5,25 r=5.2 key=l shadow=no
+  part face ellipse at=8.5,25 r=4.6 ramp=red shadow=no
+  part boss ellipse at=8.5,25 r=1.8 ramp=gold tone=1
+
+figure chest 28x22 light=top-left outline=k
+  part box rect at=2,10 size=24x10 ramp=wood bevel=2
+  part plank rect at=2,14 size=24x1 key=m in=box
+  part plank_b rect at=2,17 size=24x1 key=m in=box
+  part lid polygon 2,10 2,6 5,2 23,2 26,6 26,10 ramp=wood tone=1 bevel=3
+  part seam rect at=2,10 size=24x1 key=l
+  part band_l rect at=5,1 size=3x19 ramp=steel mirror=14 bevel=1
+  part lock rect at=11.5,8 size=5x6 ramp=gold bevel=1.5
+  part lock_edge rect at=11,14 size=6x1 key=k
+  part hole rect at=13,10 size=2x2 key=l in=lock
+
+figure potion 16x20 light=top-left outline=k
+  part flask ellipse at=8,13 r=6 ramp=glass
+  part liquid rect at=0,12 size=16x8 ramp=violet in=flask
+  part neck rect at=6,4 size=4x5 ramp=glass bevel=1.5
+  part lip rect at=5,4 size=6x1 key=R
+  part cork rect at=6,1 size=4x3 ramp=wood
+  part surface rect at=0,12 size=16x1 key=N in=liquid
+  pixels glint at=5,10
+    .w
+    w.
+    ..
+    N.
+
+figure bat 32x20 light=top-left outline=k
+  part wing polygon 13,9 9,3 1,4 3,8 1,14 5,12 8,16 10,12 13,14 ramp=violet mirror=16 tone=-1
+  part bone_a line from=9,4 to=5,11 key=J in=wing mirror=16
+  part ear polygon 11.5,6 12,1 15,5 ramp=violet mirror=16
+  part body ellipse at=16,10.5 r=4.6,5.6 ramp=violet tone=-1
+  pixels face at=13,8
+    ss..ss
+    .k..k.
+    ......
+    .w..w.
+
+figure tree 32x40 light=top-left outline=k
+  part root_l capsule from=14,33 to=8,37 r=2.5,1 ramp=wood
+  part root_r capsule from=18,33 to=24,37 r=2.5,1 ramp=wood
+  part trunk capsule from=16,20 to=16,35 r=3.2,4.4 ramp=wood
+  part branch capsule from=17,24 to=23,19 r=1.6,1.2 ramp=wood
+  part back ellipse at=17,13 r=11,10 ramp=leaf
+  part right ellipse at=24.5,16 r=6.4,5.6 ramp=leaf
+  part left ellipse at=7.5,16 r=6.5,5.8 ramp=leaf
+  part mid ellipse at=16,18 r=6.5,5 ramp=leaf
+  part top ellipse at=14.5,8 r=8.5,6.8 ramp=leaf
+
+figure sword 16x16 light=top-left outline=k
+  part blade polygon 4.5,9.5 12,2 15,1 14,4 6.5,11.5 ramp=steel tone=1 bevel=1.2
+  part guard capsule from=3.5,8 to=8,12.5 r=1 ramp=gold
+  part grip line from=4,11 to=2,13 key=n
+  part pommel ellipse at=2,14 r=1.3 ramp=gold
+
+figure skull 16x16 light=top-left outline=k
+  part jaw rect at=5,10 size=6x4 ramp=bone
+  part cranium ellipse at=8,6.7 r=6.3,5.6 ramp=bone
+  part eye ellipse at=5.3,8 r=2.1 key=k mirror=8
+  pixels teeth at=5,10
+    ..kk..
+    ......
+    .k.k.k
+    .k.k.k
+
+figure cottage 40x36 light=top-left outline=k
+  part chimney rect at=27,3 size=5x12 ramp=bone
+  part wall rect at=6,18 size=28x16 ramp=bone tone=1 bevel=2
+  part beam rect at=6,18 size=2x16 ramp=wood mirror=20
+  part roof polygon 2,20 10,5 30,5 38,20 ramp=red bevel=3
+  part row_a rect at=0,10 size=40x1 key=g in=roof
+  part row_b rect at=0,15 size=40x1 key=g in=roof
+  part door_edge rect at=10,22 size=9x12 key=k
+  part door rect at=11,23 size=7x11 ramp=wood bevel=1.5
+  part frame_edge rect at=21,22 size=10x9 key=k
+  part knob rect at=16,28 size=1x1 key=s
+  part frame rect at=22,23 size=8x7 ramp=wood
+  part pane rect at=23,24 size=6x5 ramp=glass
+  part cross_v rect at=25.5,24 size=1x5 key=m
+  part cross_h rect at=23,26 size=6x1 key=m

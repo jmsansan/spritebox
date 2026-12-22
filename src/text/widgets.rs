@@ -14,7 +14,7 @@ pub(super) struct WidgetDef<'a> {
 }
 
 impl<'a> Parser<'a, '_> {
-    fn generated(&mut self, at: Token<'a>) -> Parsed<Token<'a>> {
+    pub(super) fn generated(&mut self, at: Token<'a>) -> Parsed<Token<'a>> {
         if self.definitions_seen + self.extra_definitions >= self.limits.max_definitions {
             return Err(at.error(
                 ErrorCode::LimitExceeded,

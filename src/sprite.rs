@@ -40,6 +40,16 @@ impl Palette {
     pub fn ramp(&self, name: &str) -> Option<&Ramp> {
         self.ramps.iter().find(|r| r.name == name)
     }
+    /// `key` moved `steps` along the ramp that has it, as far as the ramp goes.
+    pub(crate) fn shifted(&self, key: char, steps: i32) -> char {
+        for ramp in &self.ramps {
+            if let Some(i) = ramp.keys.iter().position(|&k| k == key) {
+                let last = ramp.keys.len() as i32 - 1;
+                return ramp.keys[(i as i32).saturating_add(steps).clamp(0, last) as usize];
+            }
+        }
+        key
+    }
     /// The color of `key`, if the palette has it.
     pub fn color(&self, key: char) -> Option<Color> {
         self.colors.iter().find(|(k, _)| *k == key).map(|&(_, c)| c)
@@ -353,6 +363,20 @@ impl Sprite {
                 (x >= n && y >= n && x - n < w && y - n < h).then(|| (x - n, y - n))
             }),
         )
+    }
+
+    /// Every key moved `steps` along the ramp of its palette that has it, darker below
+    /// 0 (`:shade(n)`). Keys in no ramp stay, and the ends of a ramp hold.
+    pub fn shade(&self, steps: i32) -> Sprite {
+        let mut sprite = self.clone();
+        sprite.name = format!("{}:shade({steps})", self.name);
+        for (i, layer) in sprite.layers.iter_mut().enumerate() {
+            let palette = self.layer_palette(i);
+            for key in &mut layer.keys {
+                *key = palette.shifted(*key, steps);
+            }
+        }
+        sprite
     }
 
     /// The same keys colored by `palette` (`:swap(palette)`), which must have every

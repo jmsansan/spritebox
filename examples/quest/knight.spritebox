@@ -1,0 +1,245 @@
+; A knight drawn by hand as pieces, and animated by posing them.
+import palette.spritebox
+
+sprite k_head 14x13
+  ....ddddd.....
+  ..ddeeeeddc...
+  .ddeeeeedddc..
+  .deeeeddddcc..
+  ddeeedddddccb.
+  ddeedddkkkkkkk
+  ddeddddkkkkkkk
+  ddddddccckkccb
+  .dddddccckkcb.
+  .cddddccckkcb.
+  ..cddcccckkb..
+  ...ccccccbb...
+  ....bbbbb.....
+
+sprite k_plume 10x8
+  .....hhh..
+  ...hhiijhh
+  ..hiiijiih
+  .hiihhiihg
+  hiihg.hhg.
+  hih.......
+  hg........
+  g.........
+
+sprite k_torso 11x12
+  ..cdddddc..
+  .cdeeddddb.
+  cddeedddccb
+  cddddddccbb
+  .cdddddccb.
+  .bccccccbb.
+  .mnorsonmm.
+  .hiiihhhgg.
+  hhiihhhhggg
+  hhihhhhhggg
+  hhhhhhhgggg
+  hh.hhg.gg.g
+
+sprite k_upper 5x6
+  .dec.
+  deddc
+  dddcc
+  cddcb
+  .ccb.
+  .cbb.
+
+sprite k_fore 5x6
+  .cdb.
+  .ddc.
+  .ddcb
+  rrrqq
+  ddccb
+  .ccb.
+
+sprite k_thigh 5x6
+  .ccb.
+  cdccb
+  cddcb
+  cddcb
+  .dcb.
+  .ccb.
+
+sprite k_shin 8x9
+  .dcb....
+  cedcb...
+  cddcb...
+  .ddcb...
+  .dccb...
+  .dccb...
+  .dccbb..
+  cddddccb
+  ccccbbbb
+
+sprite k_sword 7x24
+  ...e...
+  ..eed..
+  ..eed..
+  ..eed..
+  ..eed..
+  ..eed..
+  ..eed..
+  ..eed..
+  ..eed..
+  ..eed..
+  ..eed..
+  ..eed..
+  ..eed..
+  ..eed..
+  ..eed..
+  ..eed..
+  ..eed..
+  rsrrrqp
+  .qrrqp.
+  ...m...
+  ...n...
+  ...m...
+  ..rqp..
+  ...p...
+
+sprite k_shield 13x14
+  ....ooooo....
+  ..oonnnnnmm..
+  .onhhhhhhgnm.
+  .nhiiihhhhgm.
+  onhiijhhhhgnm
+  onhihrrhhhgnm
+  onhhrssqhggnm
+  onhhrsrqhggnm
+  onhhhqqhhggnm
+  onhhhhhhhggnm
+  .nhhhhhhgggm.
+  .nmhhhggggmm.
+  ..nnmmmmmmm..
+  ....mmmmm....
+
+; The trail of a slash: one ellipse cut out of another.
+figure k_arc 30x40 outline=none
+  part trail ellipse at=9,20 r=20,19 key=e
+  part cut ellipse at=4,22 r=20.5,20 key=.
+  part back rect at=0,0 size=11x40 key=.
+
+rig knight 72x56 outline=k
+  piece plume    k_plume          pivot=9,2      at=31,17    on=head
+  piece far_arm  k_upper:shade(-1) pivot=2.5,1.5 at=38,30    on=torso
+  piece far_hand k_fore:shade(-1) pivot=2.5,0.5  at=38,34.5  on=far_arm
+  piece far_leg  k_thigh:shade(-1) pivot=2.5,0.5 at=36.5,38.5
+  piece far_foot k_shin:shade(-1) pivot=2.5,0.5  at=36.5,43.5 on=far_leg
+  piece leg      k_thigh          pivot=2.5,0.5  at=32.5,38.5 edge=k
+  piece foot     k_shin           pivot=2.5,0.5  at=32.5,43.5 on=leg
+  piece torso    k_torso          pivot=5.5,11   at=34.5,39  edge=k
+  piece shield   k_shield         pivot=6.5,7    at=42,35    on=torso edge=k
+  piece head     k_head           pivot=6.5,12   at=35.5,29  on=torso edge=k
+  piece sword    k_sword          pivot=3.5,20.5 at=31.5,38.5 on=hand edge=k
+  piece arm      k_upper          pivot=2.5,1.5  at=31.5,30  on=torso edge=k
+  piece hand     k_fore           pivot=2.5,0.5  at=31.5,34.5 on=arm edge=k
+  piece trail    k_arc            pivot=9,20     at=36,33    hide=yes
+
+  pose stand
+    arm turn=14
+    hand turn=-24
+    sword turn=255
+    far_arm turn=-10
+    far_hand turn=-60
+  pose breathe from=stand
+    torso move=0,1
+    arm turn=10
+    hand turn=-20
+    plume turn=-6
+
+  ; Walking: the far leg takes the near leg's place half a cycle later.
+  pose step_a from=stand
+    all move=0,1
+    leg turn=-30
+    foot turn=10
+    far_leg turn=26
+    far_foot turn=16
+    torso turn=4
+    head turn=-4
+    plume turn=8
+    arm turn=36
+  pose pass_a from=stand
+    leg turn=2
+    far_leg turn=-14
+    far_foot turn=56
+    torso turn=4 move=0,-1
+    head turn=-4
+    plume turn=-8
+    arm turn=20
+  pose step_b from=step_a
+    leg turn=26
+    foot turn=16
+    far_leg turn=-30
+    far_foot turn=10
+    arm turn=-4
+  pose pass_b from=pass_a
+    leg turn=-14
+    foot turn=56
+    far_leg turn=2
+    far_foot turn=0
+    arm turn=14
+  pose walk_2 from=step_a to=pass_a
+  pose walk_4 from=pass_a to=step_b
+  pose walk_6 from=step_b to=pass_b
+  pose walk_8 from=pass_b to=step_a
+
+  ; A slash: wind up, a smear, follow through, recover.
+  pose wind from=stand
+    torso turn=-10 move=-1,0
+    head turn=8
+    plume turn=12
+    arm turn=150
+    hand turn=20
+    sword turn=150
+    leg turn=10
+    far_leg turn=-14
+    far_foot turn=6
+  pose wind_hold from=wind
+    all move=-1,0
+    arm turn=160
+    sword turn=138
+  pose slash from=stand
+    all move=3,1
+    torso turn=14
+    head turn=-10
+    plume turn=20
+    arm turn=-62
+    hand turn=-10
+    sword turn=172
+    leg turn=30
+    foot turn=8
+    far_leg turn=-36
+    far_foot turn=20
+    trail hide=no move=6,-2
+  pose follow from=slash
+    arm turn=-44
+    sword turn=196
+    plume turn=-10
+    trail hide=yes
+  pose recover from=follow to=stand at=55
+
+animation knight_idle loop
+  knight.stand 30
+  knight.breathe 30
+
+animation knight_walk loop
+  knight.step_a 6
+  knight.walk_2 6
+  knight.pass_a 6
+  knight.walk_4 6
+  knight.step_b 6
+  knight.walk_6 6
+  knight.pass_b 6
+  knight.walk_8 6
+
+animation knight_attack loop
+  knight.stand 14
+  knight.wind 8
+  knight.wind_hold 10
+  knight.slash 4
+  knight.follow 12
+  knight.recover 7
