@@ -7,7 +7,7 @@ use super::figure::{number, point, yes_no};
 use super::lex::{Node, Token};
 use super::sprite::{Body, SpriteDef};
 use super::{Header, Parsed, Parser, check_name, duplicate, size};
-use crate::rig::{Grid, Stand, place};
+use crate::rig::{Grid, Stand, leaves, place};
 use crate::sprite::{EMPTY, Layer};
 use crate::{ErrorCode, Palette, Sprite};
 
@@ -484,6 +484,16 @@ impl<'a> Parser<'a, '_> {
                 Some(least.map_or(d, |l| l.min(d)))
             })
             .unwrap_or(0.0);
+        for (i, piece) in rig.pieces.iter().enumerate() {
+            let change = &pose.changes[i];
+            let pivot = change.drawing.as_ref().map_or(piece.pivot, |(_, p)| *p);
+            let mut stand = stand(rig, pose, i);
+            stand.at.1 += down;
+            if !change.hide && leaves((rig.width, rig.height), &grids[i], pivot, stand) {
+                self.cut
+                    .push((name.text.to_owned(), piece.name.text.to_owned()));
+            }
+        }
         let mut canvas = Grid::new(rig.width, rig.height);
         for (i, edge) in edges.iter().enumerate() {
             let mut drawn = drawn(i, down);

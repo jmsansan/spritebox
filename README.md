@@ -1010,6 +1010,11 @@ fn art(embedded: &std::collections::HashMap<&str, &str>) -> spritebox::Result<sp
 spritebox check <file> [--json]
 spritebox lint <file> [--strict] [--allow <code>]... [--deny <code>]... [--json]
 spritebox render <file> --out <dir> [--scale <n>] [--padding <n>] [--no-extrude]
+spritebox look <file> [--sprite <name>]... [--scale <n>] --out <file.png>
+spritebox critique <file> [--strict] [--json]
+spritebox sheet <file> [--sprite <name>]... --out <file.png>
+spritebox gif <file> --sprite <name> [--scale <n>] --out <file.gif>
+spritebox guide
                  [--max-side <n>] [--lint] [--json] [--background <name>] [--camera <x,y>]
                  [--background-mode <mode>] [--background-scale <n>]
 spritebox font <file> --out <font.ttf> [--font <name>] [--family <name>] [--json]

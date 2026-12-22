@@ -147,6 +147,7 @@ pub(crate) fn parse(
         generated_names: &generated_names,
         widgets: Vec::new(),
         figure_work: 0,
+        cut: Vec::new(),
         extra_definitions: 0,
         definitions_seen: 0,
         themes: Vec::new(),
@@ -265,6 +266,8 @@ struct Parser<'a, 'l> {
     widgets: Vec<widgets::WidgetDef<'a>>,
     /// The work of drawing the figures so far.
     figure_work: u64,
+    /// Poses and their pieces that reach off the canvas; see [`Sources`].
+    cut: Vec<(String, String)>,
     extra_definitions: usize,
     definitions_seen: usize,
     limits: &'l Limits,
@@ -887,6 +890,7 @@ impl<'a> Parser<'a, '_> {
             defs,
             palette_uses: self.palette_uses.clone(),
             sets,
+            cut: self.cut.clone(),
         }
     }
 

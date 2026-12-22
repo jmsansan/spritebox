@@ -1,10 +1,17 @@
-"""Builds out/bench/blind.html: each brief drawn by both methods, in random order,
-to vote without knowing which is which. The key is shown after the last vote."""
-import base64, json, pathlib, random, subprocess
+"""Builds a page to vote each brief drawn two ways, in random order, without knowing
+which is which. The key is shown after the last vote.
+
+    python3 bench/blind.py                     # bench/art: grid and figure
+    python3 bench/blind.py bench/trial plain guided    # any folder and two files
+"""
+import base64, json, pathlib, random, subprocess, sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
 out = root / "out" / "bench"
 out.mkdir(parents=True, exist_ok=True)
+folder, *methods = sys.argv[1:] or ["bench/art", "grid", "figure"]
+folder = root / folder
+page_name = "blind.html" if folder.name == "art" else f"{folder.name}.html"
 briefs = [
     [c.strip() for c in line.strip("|\n ").split("|")]
     for line in (root / "bench/BRIEFS.md").read_text().splitlines()
@@ -12,18 +19,25 @@ briefs = [
 ]
 
 
+walk = folder.name != "art"
+if walk:
+    briefs.append(["goblin_walk", "32x32", "A looping animation: a goblin with a club walking to the right"])
+
+
 def picture(method, name):
-    path = out / f"{method}-{name}.png"
+    animated = name.endswith("_walk")
+    path = out / f"{folder.name}-{method}-{name}.{'gif' if animated else 'png'}"
     subprocess.run(
-        [root / "target/release/spritebox", "look", root / f"bench/art/{method}.spritebox",
-         "--sprite", name, "--scale", "6", "--out", path],
+        [root / "target/release/spritebox", "gif" if animated else "look",
+         folder / f"{method}.spritebox", "--sprite", name, "--scale", "6", "--out", path],
         check=True, capture_output=True)
-    return "data:image/png;base64," + base64.b64encode(path.read_bytes()).decode()
+    kind = "gif" if animated else "png"
+    return f"data:image/{kind};base64," + base64.b64encode(path.read_bytes()).decode()
 
 
 items = []
 for name, size, brief in briefs:
-    order = ["grid", "figure"]
+    order = list(methods)
     random.SystemRandom().shuffle(order)
     items.append({"name": name, "brief": brief, "images": [picture(m, name) for m in order],
                   "key": base64.b64encode(",".join(order).encode()).decode()})
@@ -41,9 +55,9 @@ s.innerHTML=`<h2>${i+1}. ${it.name}</h2><p>${it.brief}</p>A<img alt="Opción A" 
 ['A','Empate','B'].forEach(v=>{const b=document.createElement('button');b.textContent=v;b.setAttribute('aria-pressed',false);
 b.onclick=()=>{votes[i]=v;s.querySelectorAll('button').forEach(o=>o.setAttribute('aria-pressed',o===b));show()};s.append(b)});main.append(s)});
 function show(){const n=Object.keys(votes).length;if(n<items.length){result.textContent=`Faltan ${items.length-n} votos.`;return}
-const t={grid:0,figure:0,empate:0};const lines=items.map((it,i)=>{const k=atob(it.key).split(',');
-const w=votes[i]==='Empate'?'empate':k[votes[i]==='A'?0:1];t[w]++;return `${it.name}: ${w}`});
-result.textContent=lines.join('\\n')+`\\n\\nTotal: grid ${t.grid}, figure ${t.figure}, empate ${t.empate}`}
+const t={empate:0};const lines=items.map((it,i)=>{const k=atob(it.key).split(',');
+const w=votes[i]==='Empate'?'empate':k[votes[i]==='A'?0:1];t[w]=(t[w]||0)+1;return `${it.name}: ${w}`});
+result.textContent=lines.join('\\n')+'\\n\\nTotal: '+Object.entries(t).map(([k,n])=>`${k} ${n}`).join(', ')}
 </script></html>"""
-(out / "blind.html").write_text(page.replace("DATA", json.dumps(items)))
-print(out / "blind.html")
+(out / page_name).write_text(page.replace("DATA", json.dumps(items)))
+print(out / page_name)

@@ -708,6 +708,7 @@ fn report_critique(options: &Options, critique: &spritebox::Critique) -> ExitCod
         .filter(|n| n.code.weight() == spritebox::Weight::Fix)
         .count();
     let failed = options.strict && fixes > 0;
+    let judged: Vec<&str> = critique.measures.iter().map(|(n, _)| n.as_str()).collect();
     let main = if options.file == "-" {
         "<stdin>"
     } else {
@@ -732,10 +733,14 @@ fn report_critique(options: &Options, critique: &spritebox::Critique) -> ExitCod
             })
             .collect();
         println!(
-            "{{\"version\":1,\"file\":{},\"ok\":{},\"judged\":{},\"notes\":[{}]}}",
+            "{{\"version\":1,\"file\":{},\"ok\":{},\"judged\":[{}],\"notes\":[{}]}}",
             quote(main),
             !failed,
-            critique.measures.len(),
+            judged
+                .iter()
+                .map(|n| quote(n))
+                .collect::<Vec<_>>()
+                .join(","),
             notes.join(",")
         );
     } else {
@@ -750,6 +755,9 @@ fn report_critique(options: &Options, critique: &spritebox::Critique) -> ExitCod
                 n.code,
                 n.message
             );
+        }
+        if !judged.is_empty() {
+            println!("judged: {}", judged.join(", "));
         }
         println!(
             "{main}: {} sprites judged, {fixes} to fix, {} to consider",

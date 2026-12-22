@@ -8,7 +8,8 @@ keeps the art from looking generated.
    sprite, or none. One size for each kind of thing. Write it as a comment at the top.
 2. **Pick the way to draw.**
    - Rows of keys: characters, faces, icons. Anything whose outline matters.
-   - `rig`: to animate a character. Draw its pieces as rows, without an outline.
+   - `rig`: to animate a character, or to put a still one together from pieces, with a
+     single pose. Draw its pieces as rows, without an outline.
    - `iso`: buildings and blocks, with textures drawn flat.
    - `figure`: round volumes, squash and stretch, textures made of rectangles.
 3. **Shape first, then light, then detail.** The silhouette alone should say what it
@@ -49,5 +50,5 @@ animation walk
   hero.stand 8
 ```
 
-The full reference: `README.md` and `docs/figures.md`. A whole game's art made this
-way: `examples/quest`.
+The full reference: `README.md`, and `docs/figures.md` for rigs and the rest. In the
+repository, `examples/quest` is a whole game's art made this way.

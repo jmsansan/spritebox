@@ -1,0 +1,612 @@
+; Nine briefs for the trial, in the palette `bench`.
+import palette.spritebox
+
+; ---------------------------------------------------------------- knight
+sprite k_sword 8x18 palette=bench
+  e.......
+  ed......
+  edc.....
+  edc.....
+  .edc....
+  .edc....
+  .edc....
+  ..edc...
+  ..edc...
+  ..edc...
+  ...edc..
+  ...edc..
+  .srrqqq.
+  ....on..
+  ....on..
+  ....nm..
+  ....nm..
+  ....rq..
+
+sprite k_plume 13x9 palette=bench
+  ......ijji...
+  ...hiijjiih..
+  ..hiiiihhhhh.
+  .hiihhhggg...
+  ghihhgg......
+  ghhgg........
+  ghg..........
+  gg...........
+  g............
+
+sprite k_helmet 13x12 palette=bench
+  ....eedd.....
+  ..deeeddcc...
+  .deeeddddcc..
+  .deedddddccb.
+  cdeddddddcccb
+  cddddqrrssrrq
+  cdddcqkkkkkkk
+  cdddcqeedddcc
+  bdddccdadacac
+  bcddcccadacab
+  .bcccbccccbb.
+  ..bbbbabbb...
+
+sprite k_torso 11x11 palette=bench
+  ...ddcccb..
+  .ddhiihhcb.
+  .chiihhhhb.
+  .chiihhhgb.
+  .chihhhhgb.
+  .chihhhhgb.
+  .bhhhhhggb.
+  .pqrsrqqpp.
+  .ghihhghgg.
+  ghiihghhhgg
+  ghihhghhggg
+
+sprite k_leg 7x11 palette=bench
+  .dccb..
+  .dccb..
+  .dccb..
+  cdddcb.
+  cedccb.
+  .dccb..
+  .edcb..
+  .edcb..
+  .ddcbb.
+  .dddccb
+  ccccbbb
+
+sprite k_arm 9x7 palette=bench
+  cdd......
+  dedc.....
+  cddcc....
+  .bcddcc..
+  ..bcddcc.
+  ...bccdc.
+  ....bbbb.
+
+sprite k_pauldron 7x6 palette=bench
+  ..ddd..
+  .deeddc
+  ddeddcc
+  dddddcb
+  .cdccb.
+  ..bbb..
+
+sprite k_shield 11x13 palette=bench
+  ...srrrr...
+  .srPPPPPrq.
+  .rPQQIPPPq.
+  rPQQPIPPPOq
+  rPQPPIPPPOq
+  rPPPrsrPPOq
+  rPIIsrqIHOq
+  rPPPrqqPPOq
+  rPPPPIPPPOq
+  rPPPPIPPOOq
+  .rPPPHPOOq.
+  .qqPPHOOqq.
+  ...qqqqq...
+
+rig k_rig 32x40 palette=bench outline=k
+  piece legfar   k_leg:shade(-1) pivot=0,0 at=18,28 edge=k
+  piece leg      k_leg      pivot=0,0 at=9,28 edge=k
+  piece torso    k_torso    pivot=0,0 at=11,17 edge=k
+  piece plume    k_plume    pivot=0,0 at=5,2 edge=k
+  piece helmet   k_helmet   pivot=0,0 at=10,6 edge=k
+  piece sword    k_sword    pivot=0,0 at=1,1 edge=k
+  piece arm      k_arm      pivot=0,0 at=4,15 edge=k
+  piece pauldron k_pauldron pivot=0,0 at=9,17 edge=k
+  piece shield   k_shield   pivot=0,0 at=19,18 edge=k
+  pose stand
+
+sprite knight = k_rig.stand
+
+; ---------------------------------------------------------------- chest
+sprite chest 28x22 palette=bench
+  ...kkkkkkkkkkkkkkkkkkkkkk...
+  ..krsrooooooooooooooooqrqk..
+  .krssroooonnnnnnnnnnnnqrqpk.
+  .krsrqnnnnnnnnnnnnnnnnqrqpk.
+  krssrqmmmmmmmmmmmmmmmmqrrqpk
+  krsrqooooooooooooonnnnnqrqpk
+  krsrqonnnnnnnnnnnnnnnnnqrqpk
+  krsrqnnnnnkkkkkkkknnnmmqrqpk
+  krsrqmmmmmkrssrrqkmmmmmqrqpk
+  kssssssssskrskkrqkrrrrrrrqqk
+  kqqqqqqqqqkrkkkkqkqqqqpppppk
+  kkkkkkkkkkkrrkkrqkkkkkkkkkkk
+  krsrqmmmmmkrrkkqqkmmmmmqrqpk
+  krsrqoooonkqqqqppknnnnnqrqpk
+  krsrqonnnnnkkkkkknnnnnmqrqpk
+  krsrqnnnnnnnnnnnnnnnnnmqrqpk
+  krsrqmmmmmmmmmmmmmmmmmmqrqpk
+  krsrqooonnnnnnnnnnnnnnnqrqpk
+  krsrqnnnnnnnnnnnnnnnnmmqrqpk
+  kssssrrrrrrrrrrrrrrrrrrqqqpk
+  kqqqqqqqqqqqqqqqqqpppppppppk
+  .kkkkkkkkkkkkkkkkkkkkkkkkkk.
+
+; ---------------------------------------------------------------- potion
+sprite potion 16x20 palette=bench
+  .....kkkkkk.....
+  .....koonmk.....
+  .....konnmk.....
+  ....kkkkkkkk....
+  ....kwRQQQPk....
+  ....kkkkkkkk....
+  .....kRQQPk.....
+  ...kkkRQQPkkk...
+  ..kQRRRQQQQPPk..
+  .kQRwRQQQQQQPPk.
+  .kRwRQQQQQQQQPk.
+  kQRRQQQQQQQQQPPk
+  kPMNNNNNNNNMMLPk
+  kPNMMMMMMMMMLLOk
+  kPLMwLLLLMLLLKOk
+  .kLMLLLLLLLLKKk.
+  .kKLLLMLLLLKKJk.
+  ..kKLLLLLKKKJk..
+  ...kkKKKKJJkk...
+  .....kkkkkk.....
+
+; ---------------------------------------------------------------- bat
+sprite b_wing 14x15 palette=bench
+  ..N...........
+  .NLM..........
+  .MLLMM........
+  .MKLLLMM......
+  MLKLKLLLMM....
+  MLKKLKLLLLMMM.
+  MLKKLKKLKLLLLM
+  MLKKKLKKLKKLLL
+  LKKKKLKKKLKKKL
+  LKKKKLKKKLKKKK
+  LKKJJLKKJKLKKK
+  LKJ..LKJ.JLKKK
+  LJ...LJ...LKKJ
+  L....L....LJJ.
+  ..........L...
+
+sprite b_body 10x17 palette=bench
+  .M......L.
+  .ML....LK.
+  .MtL..LtK.
+  .MtMMMLtK.
+  .MMMMLLLK.
+  MMMLLLLLLK
+  MkrLLLLrkK
+  MrskLLksrK
+  LMrrLLrrLK
+  LLLLkkLLKK
+  .LkkkkkkK.
+  .LLwLLwKK.
+  .MNMMLLLK.
+  .LMNMLLKK.
+  ..LMMLKK..
+  ..LLLKKJ..
+  ..nk..kn..
+
+rig b_rig 32x20 palette=bench outline=k
+  piece wl   b_wing pivot=0,0 at=1,1
+  piece wr   b_wing:flip_x:shade(-1) pivot=0,0 at=17,1
+  piece body b_body pivot=0,0 at=11,2 edge=k
+  pose front
+
+sprite bat = b_rig.front
+
+; ---------------------------------------------------------------- tree
+sprite t_clump 12x9 palette=bench
+  ...DDD......
+  .DDEEDDD.D..
+  DDEEDDCDDD..
+  .DEDDCDDCCD.
+  DDDCDDCCDCC.
+  CDCDCCCCCCCC
+  .CCCCCBCCBC.
+  .BCBCCBBCBB.
+  ..B.BB.BB...
+
+sprite t_trunk 24x21 palette=bench
+  .....lm........ml.......
+  .....lnm......nml.......
+  ......nnm....nnl........
+  ......lnnm..nnm.........
+  .......onnmnnml.........
+  .......onnnnmml.........
+  .......onmnnmml.........
+  .......onmnnmml.........
+  .......onnnmnml.........
+  .......onnllnml.........
+  .......onlkklml.........
+  .......onlkklml.........
+  .......onnllnml.........
+  .......onmnnnml.........
+  ......onnmnnmmml........
+  ......onmnnmnmml........
+  .....onnmnnmnnmml.......
+  ...oonnmnnnmmnnmmml.....
+  .onnnmmonnmllmnnmmmmll..
+  onmmml.onml..lnmm.lmmmll
+  mm.....nm.....lml....ml.
+
+rig t_rig 32x40 palette=bench outline=k
+  piece trunk t_trunk pivot=0,0 at=4,18
+  piece d1 t_clump:shade(-2) pivot=0,0 at=4,17
+  piece d2 t_clump:shade(-2) pivot=0,0 at=16,17
+  piece d3 t_clump:shade(-2) pivot=0,0 at=10,16
+  piece d4 t_clump:shade(-2) pivot=0,0 at=19,12
+  piece m1 t_clump:shade(-1) pivot=0,0 at=1,15
+  piece m2 t_clump:shade(-1) pivot=0,0 at=19,15
+  piece m3 t_clump:shade(-1) pivot=0,0 at=10,15
+  piece d5 t_clump:shade(-2) pivot=0,0 at=2,9
+  piece d6 t_clump:shade(-2) pivot=0,0 at=18,8
+  piece l1 t_clump pivot=0,0 at=1,7
+  piece l2 t_clump:shade(-1) pivot=0,0 at=18,6
+  piece d7 t_clump:shade(-2) pivot=0,0 at=11,8
+  piece l3 t_clump pivot=0,0 at=9,7
+  piece d8 t_clump:shade(-2) pivot=0,0 at=6,4
+  piece d9 t_clump:shade(-1) pivot=0,0 at=16,4
+  piece l4 t_clump pivot=0,0 at=4,3
+  piece l5 t_clump pivot=0,0 at=15,2
+  piece l6 t_clump pivot=0,0 at=10,1
+  pose full
+
+sprite tree = t_rig.full
+
+; ---------------------------------------------------------------- sword
+sprite sword 16x16 palette=bench
+  ............kkkk
+  ...........keedk
+  ..........keedck
+  .........keedck.
+  ........keedck..
+  .......keedck...
+  ......keedck....
+  .kk..keedck.....
+  ksrkkeedck......
+  krrrkedck.......
+  .kqrrkck........
+  ..kqrrkk........
+  .khgkqrrk.......
+  khgkkkqrqk......
+  krqk..kqqk......
+  .kk....kk.......
+
+; ---------------------------------------------------------------- skull
+sprite skull 16x16 palette=bench
+  ....kkkkkkkk....
+  ..kkIIIIIHHHkk..
+  .kIIIIIIIIHHHGk.
+  .kIIIIIIIIIHHGk.
+  kIIIIIIIIIIHHHGk
+  kIIIIIIIIIHHHHGk
+  kIIkkkkIIkkkkHGk
+  kIkkkkkIIkkkkkGk
+  kHkFkkkHHkFkkkGk
+  kHkFFkHkkHkFFkGk
+  .kGHHHHkkHHHGGk.
+  ..kkGIHHHHGGkk..
+  ...kIIkIHkHGk...
+  ...kHIkHHkHGk...
+  ...kkGHHHGGkk...
+  .....kkkkkk.....
+
+; ---------------------------------------------------------------- cottage
+figure cottage 40x36 palette=bench light=top-left outline=k
+  part side rect at=19,20 size=18x15 key=H
+  part gable polygon 3,35 3,18 11,7 19,18 19,35 key=I
+  part eave line from=19,21 to=37,21 key=G in=side
+  part base1 rect at=3,33 size=16x2 key=G in=gable
+  part base2 rect at=19,33 size=18x2 key=F in=side
+  part post1 rect at=3,20 size=2x13 key=n
+  part post2 rect at=17,20 size=2x13 key=m
+  part post3 rect at=35,22 size=2x11 key=m
+  part beam rect at=5,20 size=12x2 key=n
+  part slope polygon 11,5 31,5 39,21 20,21 key=h
+  part r1 line from=12,8 to=34,8 key=g in=slope
+  part r2 line from=12,11 to=36,11 key=g in=slope
+  part r3 line from=12,14 to=38,14 key=g in=slope
+  part r4 line from=12,17 to=39,17 key=g in=slope
+  part r5 line from=12,20 to=39,20 key=f in=slope
+  part verge polygon 11,4 13,6 3,21 0,20 key=i
+  part verge2 polygon 10,4 12,4 21,20 20,22 18,20 key=i
+  pixels chimney at=23,0
+    .kkkkkk.
+    kIHHHGGk
+    kkkkkkkk
+    .kHGGFk.
+    .kGHGFk.
+    .kHGGFk.
+    .kGGFFk.
+    .kkkkkk.
+
+  pixels tiles at=15,6
+    .iii.g..................
+    .....g..........g.......
+    ........................
+    ...iig.iii.g....g.......
+    .....g.....g............
+    ........................
+    ..ii..iig.iii.g..ii.....
+    ........g.....g.........
+    ........................
+    ....iii.g.ii..g.iii.g...
+    ........g.....g.....g...
+    ........................
+    .......iig..ii.g.iii.g..
+    .........g.....g.....g..
+  pixels gem at=9,13
+    .mm.
+    mrsm
+    mqrm
+    .mm.
+  pixels door at=7,24
+    .llllll.
+    lnnonnml
+    lnonmonl
+    lnonmonl
+    lnonmonl
+    lnonmrnl
+    lnonmonl
+    lnonmonl
+    lnonmonl
+    lnonmonl
+    llllllll
+  pixels window at=23,23
+    mmmmmmmm
+    msrmsrrm
+    mrrmrrqm
+    mmmmmmmm
+    msrmrrqm
+    CiDhCiDC
+    lnnnnnnl
+  pixels bush at=30,29
+    ..DDD...
+    .DEDDCD.
+    DEDDCDCC
+    DDCDCCCB
+    CCDCCBCB
+    BCBCBBBB
+
+; ---------------------------------------------------------------- goblin
+sprite g_head 19x12 palette=bench
+  .......CDDDDC......
+  .....CDDEEDDDC.....
+  BC..CDDEEDDDDCC....
+  BDDCDDEDDDDDDDC....
+  .BDDDCCDDDDBBBDC...
+  ..BuDDBDDDDsskDDDC.
+  ...BCDBDDDDrskCDEDC
+  ....BCCDDDDDDCCDDCC
+  .....CCDDDDDDDBCCB.
+  .....BCDkDDDDDC....
+  .....BCDDkwkkwk....
+  ......BBCCCCCB.....
+
+sprite g_torso 10x9 palette=bench
+  ..nnnn....
+  .nonnnnm..
+  .noonnnm..
+  nonnnnnmm.
+  nonnnnnmm.
+  pqqrsrqpp.
+  nonnmnnmm.
+  nonmmnnmml
+  .nm.mn.ml.
+
+; One step of a leg: heel down, flat, under, behind, toe off, lifted, passing, reaching.
+sprite g_leg1 16x9 palette=bench
+  .....DDDC.......
+  ......DDDC......
+  .......DDDC.....
+  ........DDDC....
+  .........CDDC...
+  .........mnnm...
+  .........CDDC.DC
+  .........CDDDDDC
+  .........BCCCC..
+
+sprite g_leg2 16x9 palette=bench
+  .....DDDC.......
+  ......DDDC......
+  .......DDDC.....
+  .......CDDC.....
+  .......CDDC.....
+  .......mnnm.....
+  .......CDDC.....
+  .......CDDDDDC..
+  .......BCCCCCC..
+
+sprite g_leg3 16x9 palette=bench
+  .....DDDC.......
+  .....DDDC.......
+  .....DDDC.......
+  .....CDDC.......
+  .....CDDC.......
+  .....mnnm.......
+  .....CDDC.......
+  .....CDDDDDC....
+  .....BCCCCCC....
+
+sprite g_leg4 16x9 palette=bench
+  .....DDDC.......
+  ....DDDC........
+  ....DDDC........
+  ...CDDC.........
+  ...CDDC.........
+  ...mnnm.........
+  ...CDDC.........
+  ...CDDDDDC......
+  ...BCCCCCC......
+
+sprite g_leg5 16x9 palette=bench
+  .....DDDC.......
+  ....DDDC........
+  ...DDDC.........
+  ..CDDC..........
+  .CDDC...........
+  .mnnm...........
+  CDDC............
+  CDDDC...........
+  .BCDDC..........
+
+sprite g_leg6 16x9 palette=bench
+  .....DDDC.......
+  .....DDDC.......
+  ....DDDC........
+  ...CDDC.........
+  .mnnDC..........
+  CDmmC...........
+  CDDC............
+  .CDDC...........
+  ..BCC...........
+
+sprite g_leg7 16x9 palette=bench
+  .....DDDC.......
+  ......DDDC......
+  ......CDDC......
+  .....CDDC.......
+  ....mnnC........
+  ...CDDmC........
+  ...BCDDDC.......
+  .....BCCC.......
+  ................
+
+sprite g_leg8 16x9 palette=bench
+  .....DDDC.......
+  ......DDDC......
+  .......DDDC.....
+  .......CDDC.....
+  .......CDDC.....
+  .......mnnm.....
+  .......CDDDDDC..
+  .......BCCCCC...
+  ................
+
+sprite g_farm 5x8 palette=bench
+  .CDC.
+  .CDC.
+  .CDC.
+  .CDDC
+  .CDDC
+  .CDDD
+  .BDDC
+  ..CC.
+
+sprite g_arm 8x7 palette=bench
+  .CDC....
+  CDDC....
+  CDDC....
+  CDDDCCD.
+  .CDDDEDD
+  ..BCCDDC
+  .....CC.
+
+sprite g_club 14x6 palette=bench
+  .........mnnm.
+  .......mnoonnm
+  .....mnoondnnm
+  ..nnnnnnnnnnml
+  nonnmmnnndnml.
+  nmm....mmmml..
+
+rig g_rig 32x32 palette=bench outline=k
+  piece farm   g_farm:shade(-1) pivot=2.5,1 at=17,18 on=torso edge=k
+  piece fleg   g_leg5:shade(-1) pivot=0,0 at=8,22
+  piece leg    g_leg1 pivot=0,0 at=6,22 edge=k
+  piece torso  g_torso pivot=5,8 at=14,23 edge=k
+  piece head   g_head pivot=10,11 at=14,15 on=torso edge=k
+  piece club   g_club pivot=2,4 at=18,22 on=arm edge=k
+  piece arm    g_arm pivot=2,1 at=12,18 on=torso edge=k
+  pose w1
+    leg use=g_leg1
+    fleg use=g_leg5:shade(-1)
+    torso move=0,0
+    head move=0,0
+    arm turn=10
+    club turn=-10
+    farm turn=-40
+  pose w2
+    leg use=g_leg2
+    fleg use=g_leg6:shade(-1)
+    torso move=0,1
+    head move=0,0
+    arm turn=6
+    club turn=-6
+    farm turn=-24
+  pose w3
+    leg use=g_leg3
+    fleg use=g_leg7:shade(-1)
+    torso move=0,0
+    head move=0,1
+    arm turn=0
+    club turn=0
+    farm turn=0
+  pose w4
+    leg use=g_leg4
+    fleg use=g_leg8:shade(-1)
+    torso move=0,-1
+    head move=0,0
+    arm turn=-4
+    club turn=4
+    farm turn=16
+  pose w5
+    leg use=g_leg5
+    fleg use=g_leg1:shade(-1)
+    torso move=0,0
+    head move=0,0
+    arm turn=-6
+    club turn=6
+    farm turn=24
+  pose w6
+    leg use=g_leg6
+    fleg use=g_leg2:shade(-1)
+    torso move=0,1
+    head move=0,0
+    arm turn=-4
+    club turn=4
+    farm turn=16
+  pose w7
+    leg use=g_leg7
+    fleg use=g_leg3:shade(-1)
+    torso move=0,0
+    head move=0,1
+    arm turn=0
+    club turn=0
+    farm turn=0
+  pose w8
+    leg use=g_leg8
+    fleg use=g_leg4:shade(-1)
+    torso move=0,-1
+    head move=0,0
+    arm turn=6
+    club turn=-6
+    farm turn=-24
+
+animation goblin_walk loop
+  g_rig.w1 6
+  g_rig.w2 6
+  g_rig.w3 6
+  g_rig.w4 6
+  g_rig.w5 6
+  g_rig.w6 6
+  g_rig.w7 6
+  g_rig.w8 6

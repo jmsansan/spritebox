@@ -1,7 +1,8 @@
 # Figures, rigs and isometric art
 
 All of these make ordinary sprites, which take modifiers, go in animations, screens
-and atlases, and are drawn with one palette. Lengths may have up to two decimals.
+and atlases, and are drawn with one palette. Lengths may have up to two decimals,
+except the ends of a `line`, which are whole pixels.
 Pixel `(x, y)` covers `x..x+1`, so the middle of a 32-pixel canvas is `16`.
 
 Which to use: draw **rows of keys** for faces, icons and anything whose outline
@@ -36,6 +37,12 @@ animation walk
 - **`pose NAME [from=POSE [to=POSE at=PERCENT]]`** starts from the rest, a pose, or a
   mix of two. Its lines set `move=X,Y`, `turn=DEGREES` (clockwise),
   `use=SPRITE [pivot=X,Y]` and `hide=yes|no` of a piece; `all move=X,Y` moves the rig.
+- A piece's `at` is its place at rest, before anything turns. A carried piece turns with
+  its carrier, and turns add up along the chain: a foot on a shin on a thigh is level
+  when its `turn=` cancels both. `on=` may
+  name a piece written further down.
+- Pieces under about 6 pixels wide break up when they turn. Draw such legs whole, one
+  sprite for each step, and swap them with `use=`.
 - Pose `P` of rig `R` is the sprite `R.P`.
 
 - **`feet=PIECE,... ground=Y`** on the rig keeps the lowest of those pieces standing on
@@ -66,7 +73,10 @@ figure potion 16x20 light=top-left outline=k
   the parts below; `outline=` is `auto` (the darkest shade of each part), `none` or a
   key, for the figure or a part.
 - `light=` is `top-left`, `top`, `top-right`, `left`, `right` or `front`.
-- `pixels` go on top of every part; their transparent keys show what is below.
+  `outline=none` on every part leaves the figure without any outline: the figure's own
+  `outline=` is only what its parts use when they do not say.
+- `pixels` go on top of every part; their transparent keys show what is below. They get
+  no outline, and take no `in=`: draw the outline of what sticks out in their rows.
 
 ## Isometric solids
 

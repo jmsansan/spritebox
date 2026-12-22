@@ -179,3 +179,15 @@ fn the_command_line_reports_notes() {
     assert!(String::from_utf8_lossy(&guide.stdout).contains("# Drawing with spritebox"));
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn pieces_cut_by_the_canvas_are_noted() {
+    let rig = |at: &str| {
+        codes(&format!(
+            "sprite a 2x6\n{}rig r 16x16\n  piece x a pivot=1,5 at={at}\n  pose p\n    x turn=20\n",
+            "  ab\n".repeat(6)
+        ))
+    };
+    assert!(rig("8,2").contains(&NoteCode::Cut));
+    assert!(!rig("8,10").contains(&NoteCode::Cut));
+}

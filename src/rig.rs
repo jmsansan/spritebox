@@ -109,6 +109,24 @@ impl Stand {
     }
 }
 
+/// Whether more than a pixel of a piece falls outside a canvas.
+pub(crate) fn leaves(size: (u32, u32), piece: &Grid, pivot: (f64, f64), stand: Stand) -> bool {
+    let (sin, cos) = sin_cos(stand.turn.rem_euclid(360.0));
+    let (width, height) = (size.0 as f64, size.1 as f64);
+    let outside = |i: usize| {
+        let u = (i % piece.width as usize) as f64 + 0.5 - pivot.0;
+        let v = (i / piece.width as usize) as f64 + 0.5 - pivot.1;
+        let x = u * cos - v * sin + stand.at.0;
+        let y = u * sin + v * cos + stand.at.1;
+        // Half a pixel to spare, as places are rounded.
+        x < -0.5 || y < -0.5 || x > width + 0.5 || y > height + 0.5
+    };
+    let keys = piece.keys.iter().enumerate();
+    keys.filter(|&(i, &k)| k != EMPTY && outside(i))
+        .nth(1)
+        .is_some()
+}
+
 /// Draws `piece` on `canvas` with its pivot where `stand` says.
 pub(crate) fn place(canvas: &mut Grid, piece: &Grid, pivot: (f64, f64), stand: Stand) {
     let turn = stand.turn.rem_euclid(360.0);

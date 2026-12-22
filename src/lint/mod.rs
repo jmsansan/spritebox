@@ -288,6 +288,8 @@ pub(crate) struct Sources {
     pub palette_uses: std::collections::BTreeSet<(String, char)>,
     /// Sprites that belong together.
     pub sets: Vec<Set>,
+    /// Poses, by the name of their sprite, and the pieces that reach off its canvas.
+    pub cut: Vec<(String, String)>,
 }
 
 /// Sprites that belong together: an animation's frames, a group's sprites, or a

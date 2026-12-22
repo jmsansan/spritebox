@@ -17,6 +17,8 @@ pub enum NoteCode {
     Noise,
     /// The drawing takes up very little of its canvas.
     Tiny,
+    /// A piece of a rig reaches off the canvas and is cut.
+    Cut,
     /// The colors are all about as light: the parts do not tell apart.
     Values,
     /// The shading has no direction: light in the middle, dark all around.
@@ -36,10 +38,11 @@ pub enum NoteCode {
 }
 
 impl NoteCode {
-    pub const ALL: [NoteCode; 11] = [
+    pub const ALL: [NoteCode; 12] = [
         NoteCode::Flat,
         NoteCode::Noise,
         NoteCode::Tiny,
+        NoteCode::Cut,
         NoteCode::Values,
         NoteCode::Unlit,
         NoteCode::LightWithin,
@@ -55,6 +58,7 @@ impl NoteCode {
             NoteCode::Flat => "flat",
             NoteCode::Noise => "noise",
             NoteCode::Tiny => "tiny",
+            NoteCode::Cut => "cut",
             NoteCode::Values => "values",
             NoteCode::Unlit => "unlit",
             NoteCode::LightWithin => "light_within",
@@ -390,6 +394,13 @@ impl Document {
                 }
                 pixels.insert(name, p);
             }
+        }
+        for (pose, piece) in &self.sources.cut {
+            found.push((
+                NoteCode::Cut,
+                pose.clone(),
+                format!("The edge of the canvas cuts `{piece}` in `{pose}`; make the canvas larger, or move the pose"),
+            ));
         }
         self.judge_light(&critique.measures, &mut found);
         for animation in &self.animations {
