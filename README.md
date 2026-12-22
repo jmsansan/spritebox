@@ -1193,7 +1193,7 @@ hand-written files and untrusted input; raise them for trusted input.
 | `max_screen_items` | 1024 placements in a screen |
 | `max_scene_commands` | 4096 scene operations and list records |
 | `max_scene_pixels` | 16 Mi retained scene cells and operation images |
-| `max_scene_work` | 64 Mi scene work units per parse/render/export |
+| `max_scene_work` | 256 Mi scene work units per parse/render/export |
 | `max_scatter_attempts` | 1,000,000 candidate attempts per document generation |
 | `max_export_files` | 8192 files, including theme variants |
 | `max_nesting` | 32 levels of palettes copied `from=` others, or of sprites derived from sprites |

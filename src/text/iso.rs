@@ -2,7 +2,7 @@
 //! isometric tiles.
 
 use super::chain::{self, Chain};
-use super::figure::{number, point, radii};
+use super::figure::{number, point, radii, whole_number};
 use super::lex::{Node, Token};
 use super::rig::{flatten, grid_sprite};
 use super::sprite::{Body, SpriteDef};
@@ -24,6 +24,8 @@ struct Item<'a> {
     kind: ItemKind<'a>,
     at: Vec3,
     tone: i32,
+    /// The key drawn around it over what is behind.
+    edge: Option<Token<'a>>,
 }
 
 enum ItemKind<'a> {
@@ -46,9 +48,13 @@ enum ItemKind<'a> {
         r: f64,
         ramp: Token<'a>,
     },
+    /// Moves the shades of the ground by `steps`.
     Shadow {
         r: f64,
+        steps: i32,
     },
+    /// Another iso sprite, its origin at the item's place.
+    Put(Chain<'a>, (f64, f64)),
     Sprite(Chain<'a>),
 }
 
@@ -85,7 +91,7 @@ impl<'a> IsoDef<'a> {
                 ItemKind::Roof { slope, end, .. } => {
                     chains.extend([slope, end].into_iter().filter_map(cover));
                 }
-                ItemKind::Sprite(chain) => chains.push(chain),
+                ItemKind::Sprite(chain) | ItemKind::Put(chain, _) => chains.push(chain),
                 _ => {}
             }
         }
@@ -139,32 +145,91 @@ impl<'a> Parser<'a, '_> {
         })?;
         let origin = point(origin)?;
         let outline = header.option("outline");
-        header.finish("iso", "`palette=`, `origin=` or `outline=`")?;
-        let mut items = Vec::new();
-        for child in &node.children {
-            match self.iso_item(child) {
-                Ok(item) => items.push(item),
-                Err(e) => self.errors.push(e),
-            }
-        }
-        let ok = items.len() == node.children.len();
+        let moving = header.option("frames").is_some();
+        let ticks = header.option("ticks");
+        let ticks = ticks.map_or(Ok(6), |t| whole_number(t, 1, 3600))? as u32;
+        header.finish(
+            "iso",
+            "`palette=`, `origin=`, `outline=`, `frames=` or `ticks=`",
+        )?;
         if node.children.is_empty() {
             return Err(name.end_error("An iso needs solids or sprites under it".into()));
         }
-        let def = IsoDef {
-            width,
-            height,
-            palette,
-            origin,
-            outline,
-            items,
-        };
-        self.sprites.push(SpriteDef {
-            name,
-            slice: None,
-            body: Body::Iso(def, ok),
-        });
+        let mut names = Vec::new();
+        for frame in 0..if moving {
+            super::figure::frames(node)
+        } else {
+            1
+        } {
+            self.iso_frame = frame;
+            let mut items = Vec::new();
+            for child in &node.children {
+                match self.iso_item(child) {
+                    Ok(item) => items.push(item),
+                    Err(e) => self.errors.push(e),
+                }
+            }
+            let ok = items.len() == node.children.len();
+            let made = if moving {
+                self.generated(Token {
+                    text: name.text,
+                    pos: name.at(frame),
+                })?
+            } else {
+                name
+            };
+            names.push(made);
+            self.sprites.push(SpriteDef {
+                name: made,
+                slice: None,
+                body: Body::Iso(
+                    IsoDef {
+                        width,
+                        height,
+                        palette,
+                        origin,
+                        outline,
+                        items,
+                    },
+                    ok,
+                ),
+            });
+            // Its errors are the same in every frame.
+            if !ok {
+                break;
+            }
+        }
+        if moving {
+            self.generated_animation(name, &names, ticks);
+        }
         Ok(())
+    }
+
+    /// A sprite and its modifiers, where `NAME.*` is the frame of a motion, or of
+    /// another iso, for the frame being drawn.
+    fn iso_chain(&self, token: Token<'a>) -> Parsed<Chain<'a>> {
+        chain::parse_frames(token, self.limits, |t| {
+            let Some(name) = t.text.strip_suffix(".*") else {
+                return super::check_sprite_name(t).map(|()| t);
+            };
+            let of = |s: &&SpriteDef<'a>| {
+                let rest = s.name.text.strip_prefix(name)?.strip_prefix('.')?;
+                rest.parse::<usize>().ok()
+            };
+            let count = self.sprites.iter().filter_map(|s| of(&s)).max();
+            let count = count.ok_or_else(|| {
+                t.error(
+                    ErrorCode::UnknownName,
+                    format!("No motion or animated iso `{name}` is written before this"),
+                )
+            })?;
+            let frame = self.iso_frame % count.max(1) + 1;
+            let found = self.sprites.iter().find(|s| of(s) == Some(frame));
+            Ok(Token {
+                text: found.map_or(t.text, |s| s.name.text),
+                pos: t.pos,
+            })
+        })
     }
 
     fn iso_item(&mut self, node: &Node<'a>) -> Parsed<Item<'a>> {
@@ -175,7 +240,7 @@ impl<'a> Parser<'a, '_> {
         }
         let mut header = Header::new(node, keyword.text)?;
         let name = header.name;
-        let is_sprite = keyword.text == "sprite";
+        let is_sprite = matches!(keyword.text, "sprite" | "put");
         if header.args.len() != usize::from(is_sprite) {
             return Err(name.end_error(if is_sprite {
                 "Expected `sprite NAME CHAIN at=X,Y,Z`".into()
@@ -258,16 +323,35 @@ impl<'a> Parser<'a, '_> {
                 r: radii(need("r")?)?.0,
                 ramp: need("ramp")?,
             },
-            "shadow" => ItemKind::Shadow {
+            "shadow" | "glow" => ItemKind::Shadow {
                 r: radii(need("r")?)?.0,
+                steps: if keyword.text == "glow" { 1 } else { -1 },
             },
-            "sprite" => ItemKind::Sprite(chain::parse(header.args[0], self.limits)?),
+            "put" => {
+                let chain = self.iso_chain(header.args[0])?;
+                let origin = self
+                    .sprites
+                    .iter()
+                    .find(|s| s.name.text == chain.base.text && chain.ops.is_empty())
+                    .and_then(|s| match &s.body {
+                        super::sprite::Body::Iso(iso, _) => Some(iso.origin),
+                        _ => None,
+                    })
+                    .ok_or_else(|| {
+                        chain.base.error(
+                            ErrorCode::UnknownName,
+                            "Expected an `iso` written before this, without modifiers",
+                        )
+                    })?;
+                ItemKind::Put(chain, origin)
+            }
+            "sprite" => ItemKind::Sprite(self.iso_chain(header.args[0])?),
             other => {
                 return Err(keyword.error(
                     ErrorCode::Syntax,
                     format!(
                         "Unknown iso line `{other}`; expected `box`, `roof`, `column`, `ball`, \
-                         `shadow` or `sprite`"
+                         `shadow`, `glow`, `put` or `sprite`"
                     ),
                 ));
             }
@@ -282,8 +366,17 @@ impl<'a> Parser<'a, '_> {
                 v as i32
             }
         };
-        header.finish(keyword.text, "`at=`, its size, its materials or `tone=`")?;
-        Ok(Item { kind, at, tone })
+        let edge = header.option("edge");
+        header.finish(
+            keyword.text,
+            "`at=`, its size, its materials, `tone=` or `edge=`",
+        )?;
+        Ok(Item {
+            kind,
+            at,
+            tone,
+            edge,
+        })
     }
 
     fn cover(
@@ -294,7 +387,7 @@ impl<'a> Parser<'a, '_> {
         name: Token<'a>,
     ) -> Parsed<CoverDef<'a>> {
         match (header.option(key), ramp) {
-            (Some(t), _) => Ok(CoverDef::Texture(chain::parse(t, self.limits)?)),
+            (Some(t), _) => Ok(CoverDef::Texture(self.iso_chain(t)?)),
             (None, Some(ramp)) => Ok(CoverDef::Ramp(ramp)),
             (None, None) => Err(name.error(
                 ErrorCode::Syntax,
@@ -367,6 +460,11 @@ impl<'a> Parser<'a, '_> {
             palette,
         };
         for item in &def.items {
+            // Drawn apart when it has an edge, to put it over the rest.
+            let behind = item.edge.map(|_| {
+                let empty = Grid::new(def.width, def.height);
+                std::mem::replace(&mut scene.grid, empty)
+            });
             match &item.kind {
                 ItemKind::Solid { size, covers } => {
                     let [a, b, c] = covers;
@@ -386,7 +484,17 @@ impl<'a> Parser<'a, '_> {
                     scene.column(item.at, *r, *height, ramp(*t)?, item.tone);
                 }
                 ItemKind::Ball { r, ramp: t } => scene.ball(item.at, *r, ramp(*t)?, item.tone),
-                ItemKind::Shadow { r } => scene.shadow(item.at, *r),
+                ItemKind::Shadow { r, steps } => scene.shadow(item.at, *r, *steps),
+                ItemKind::Put(chain, origin) => {
+                    let Cover::Texture(grid) = cover(&CoverDef::Texture(chain.clone()))? else {
+                        continue;
+                    };
+                    let (x, y) = scene.project(item.at);
+                    let place = |a: f64, b: f64| (a - b + 0.5).floor() as i64;
+                    scene
+                        .grid
+                        .draw(grid, place(x, origin.0), place(y, origin.1));
+                }
                 ItemKind::Sprite(chain) => {
                     let Cover::Texture(grid) = cover(&CoverDef::Texture(chain.clone()))? else {
                         continue;
@@ -397,6 +505,20 @@ impl<'a> Parser<'a, '_> {
                     let y = (y + 0.5).floor() as i64 - grid.height as i64;
                     scene.grid.draw(grid, x, y);
                 }
+            }
+            if let (Some(t), Some(mut below)) = (item.edge, behind) {
+                let mut chars = t.text.chars();
+                match (chars.next(), chars.next()) {
+                    (Some(k), None) if palette.color(k).is_some() => scene.grid.outline(k),
+                    _ => {
+                        return Err(t.error(
+                            ErrorCode::UnknownName,
+                            format!("Key `{}` is not in palette `{}`", t.text, palette.name),
+                        ));
+                    }
+                }
+                below.draw(&scene.grid, 0, 0);
+                scene.grid = below;
             }
         }
         if let Some(t) = def.outline {

@@ -276,6 +276,15 @@ pub(crate) type PaletteUses = std::collections::BTreeSet<(String, char)>;
 
 /// Parses a chain from one word.
 pub(crate) fn parse<'a>(token: Token<'a>, limits: &Limits) -> Parsed<Chain<'a>> {
+    parse_frames(token, limits, |t| check_sprite_name(t).map(|()| t))
+}
+
+/// As [`parse`], with the sprite's name made from what is written by `name`.
+pub(crate) fn parse_frames<'a>(
+    token: Token<'a>,
+    limits: &Limits,
+    name: impl Fn(Token<'a>) -> Parsed<Token<'a>>,
+) -> Parsed<Chain<'a>> {
     let mut parts = Vec::new();
     let mut depth = 0usize;
     let mut start = 0;
@@ -303,7 +312,7 @@ pub(crate) fn parse<'a>(token: Token<'a>, limits: &Limits) -> Parsed<Chain<'a>> 
     if base.text.is_empty() {
         return Err(base.error(ErrorCode::Syntax, "Expected a sprite's name"));
     }
-    check_sprite_name(base)?;
+    let base = name(base)?;
     let mut ops = Vec::new();
     for &part in &parts[1..] {
         ops.push((part, modifier(part, limits)?));

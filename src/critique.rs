@@ -355,6 +355,15 @@ impl Document {
             .flat_map(|d| &d.deps)
             .filter(|(kind, _)| *kind == Kind::Sprite)
             .map(|(_, name)| name.as_str())
+            // Tiles are seen side by side, not one by one.
+            .chain(
+                self.sources
+                    .sets
+                    .iter()
+                    .filter(|s| s.kind == Kind::Tileset)
+                    .flat_map(|s| &s.members)
+                    .flat_map(|m| m.sources.iter().map(String::as_str)),
+            )
             .collect();
         let framed: HashSet<&str> = self
             .animations

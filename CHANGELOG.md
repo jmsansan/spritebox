@@ -3,6 +3,12 @@
 ## Unreleased
 
 - `figure`: sprites from shaded parts, with one light, plus pixels placed by hand.
+- `tube`, `blob` and `fin` parts, with scales, bellies, stripes and spots that follow
+  their shape, inner edges and light sent back from around.
+- `motion`: figures that bend, swing, drift and blink, drawn again for each frame.
+- Animated `iso`, with `put`, `glow` and `edge=`; tilemaps in screens.
+- `max_scene_work` is 256 Mi by default.
+- `examples/atelier`: creatures, an animated room, an island and an interface.
 - `rig`: hand-drawn pieces posed around their pivots, with poses between poses.
 - `iso` and `isomap`: 2:1 isometric solids, drawn textures on their faces, and maps.
 - `shade(n)` modifier: every key moved along its ramp.

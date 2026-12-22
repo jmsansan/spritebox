@@ -1,0 +1,57 @@
+; Small fish: for the shop's shelves and for the aquarium.
+import palette.spritebox
+
+figure clown 28x22 palette=atelier
+  part tail fin 8,10 8,13 tips=2,6/4,11/2,17 ramp=red rays=2 tone=1
+  part top fin 11,7 19,7 tips=10,3/15,2/19,5 ramp=red rays=3 tone=1
+  part body blob 6,11 12,6 19,6 25,11 20,16 12,16 ramp=red tone=1 stripes=pearl,8,3,-1 rim=1
+  part fin fin 14,13 17,14 tips=11,18/15,19 ramp=red rays=2 tone=1 edge=auto
+  pixels eye at=20,8
+    01
+    00
+figure tang 28x24 palette=atelier
+  part tail fin 7,11 7,14 tips=1,6/3,12/1,19 ramp=gold rays=2 tone=1
+  part top fin 9,7 21,7 tips=6,4/14,2/21,4 ramp=blue rays=4
+  part low fin 10,17 19,17 tips=7,20/14,21/18,19 ramp=blue rays=3
+  part body blob 6,12 12,6 19,6 25,12 19,18 12,18 ramp=blue rim=1
+  part mark tube 9,11,1 14,8,1.6 19,9,1 key=a in=body outline=none
+  part mark_b tube 10,14,1 14,13,1.4 key=a in=body outline=none
+  pixels eye at=20,10
+    01
+    00
+figure puffer 26x26 palette=atelier
+  part spikes fin 6,7 20,7 tips=3,3/13,2/23,4 ramp=gold rays=5 notch=4
+  part tail fin 5,12 5,15 tips=1,9/1,18 ramp=gold rays=2
+  part body blob 4,13 8,6 15,5 22,9 23,15 18,21 10,21 ramp=gold belly=pearl,0.25 spots=wood,2,45,3 rim=1
+  part fin fin 10,13 10,16 tips=6,12/6,18 ramp=gold rays=2 edge=auto
+  pixels eye at=16,9
+    001
+    000
+    000
+  pixels mouth at=21,15
+    h
+    h
+figure betta 30x28 palette=atelier
+  part tail fin 12,11 12,15 tips=6,3/1,9/2,18/7,25 ramp=violet rays=6 notch=2
+  part top fin 13,10 20,9 tips=10,3/18,4 ramp=violet rays=4 notch=1
+  part low fin 13,15 21,15 tips=11,25/18,23 ramp=violet rays=4 notch=2
+  part body blob 10,13 16,9 22,9 27,13 21,16 15,16 ramp=blue scales=4 rim=1 edge=auto
+  pixels eye at=22,11
+    01
+    00
+figure seahorse 22x32 palette=atelier
+  part back fin 8,13 8,19 tips=2,13/3,20 ramp=red rays=3 tone=1
+  part body tube 11,9,3 9,13,3.6 11,18,4.4 12,22,2.8 9,26,1.8 6,25,1.2 8,23,0.8 ramp=gold belly=pearl,0.4,2 rim=1
+  part head blob 7,7 10,3 14,5 15,8 20,9 20,11 14,12 9,11 ramp=gold rim=1 edge=auto
+  part crown fin 8,5 12,4 tips=6,2/12,1 ramp=red rays=2 tone=1
+  pixels eye at=12,7
+    01
+    00
+figure angel 26x28 palette=atelier
+  part tail fin 6,12 6,15 tips=1,9/1,19 ramp=pearl rays=2
+  part top fin 9,9 18,8 tips=4,0/10,1 ramp=pearl rays=3
+  part low fin 9,18 18,19 tips=4,27/10,27 ramp=pearl rays=3
+  part body blob 5,14 12,7 18,7 24,14 18,20 12,20 ramp=pearl stripes=blue,6,2 rim=1
+  pixels eye at=19,11
+    01
+    00

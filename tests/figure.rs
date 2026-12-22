@@ -213,7 +213,7 @@ figure t 12x12
 #[test]
 fn work_is_bounded() {
     let mut text = format!("{PALETTE}figure s 1024x1024\n");
-    for i in 0..100 {
+    for i in 0..300 {
         text += &format!("  part p{i} ellipse at=6,6 r=5 ramp=red\n");
     }
     let errors = check(&text, &Limits::default());

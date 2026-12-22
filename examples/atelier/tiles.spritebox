@@ -1,0 +1,359 @@
+; An island seen from above: land and paths that join by themselves, water, and what
+; stands on them.
+import palette.spritebox
+
+sprite grass 16x16 palette=atelier
+  JJJJJJJJJJJJJJJJ
+  JJJJJJJJJJKJJJJJ
+  JJKJJJJJJJJKJJJJ
+  JJJKJJJJJJJJJJJJ
+  JJJJJJJJJJJJJJJJ
+  JJJJJJIJJJJJJJJJ
+  JJJJJIJJJJJJJKJJ
+  JJJJJJJJJJJJJJKJ
+  JJJJJJJJJJJJJJJJ
+  JKJJJJJJKJJJJJJJ
+  JJKJJJJJJKJJJJJJ
+  JJJJJJJJJJJJJIJJ
+  JJJJJJJJJJJJIJJJ
+  JJJJKJJJJJJJJJJJ
+  JJJJJKJJJJJJJJJJ
+  JJJJJJJJJJJJJJJJ
+sprite flowers_a 16x16 palette=atelier
+  layer grass = grass
+  layer flowers
+    ................
+    ....r...........
+    ...rxr..........
+    ....r......j....
+    ....I.....jxj...
+    ...........j....
+    ...........I....
+    ................
+    ................
+    ......r.........
+    .....rxr........
+    ......r....E....
+    ......I...ExE...
+    ...........E....
+    ...........I....
+    ................
+sprite water 16x16 palette=atelier
+  OOOOOOOOOOOOOOOO
+  OOOPPPOOOOOOOOOO
+  OOPOOOPPOOOOOOOO
+  OOOOOOOOOOOOOOOO
+  OOOOOOOOOOOPPOOO
+  OOOOOOOOOPPOOPPO
+  OOOOOOOOOOOOOOOO
+  OOOOOOOOOOOOOOOO
+  OOOOOOOOOOOOOOOO
+  OPPPOOOOOOOOOOOO
+  POOOPPOOOOOOOOOO
+  OOOOOOOOOOOOOOOO
+  OOOOOOOOOOPPPOOO
+  OOOOOOOOPPOOOPPO
+  OOOOOOOOOOOOOOOO
+  OOOOOOOOOOOOOOOO
+sprite land_island 16x16 palette=atelier
+  layer grass = grass
+  layer edge
+    OOOOOOOOOOOOOOOO
+    OOOHHHHHHHHHHOOO
+    OOHLLLLLLLLLLHOO
+    OHLLKKKKKKKKLLHO
+    OHLK........KLHO
+    OHLK........KJHO
+    OHLK.........JHO
+    OHK..........JHO
+    OHJI........IJHO
+    OHIIIIIIIIIIIIHO
+    OHWVWWVVWVWWVWHO
+    OSVVUVVVVUVVVUSO
+    OSUUVUUTUUVUUTSO
+    ORSUTUUTUTUUTSRO
+    OORSSSSSSSSSSROO
+    OOORRRRRRRRRROOO
+sprite land_h 16x16 palette=atelier
+  layer grass = grass
+  layer edge
+    OOOOOOOOOOOOOOOO
+    HHHHHHHHHHHHHHHH
+    LLLLLLLLLLLLLLLL
+    KKKLKKKKKKLKKKKK
+    ................
+    ................
+    ................
+    ................
+    IIJIIIIJIIIIIJII
+    IIIIIIIIIIIIIIII
+    WVWWVWVVWWVWWVWV
+    VVUVVVVUVVVVUVVV
+    UTUUVUUTUUVUUTUU
+    TUUTUTUUTUUTUUTU
+    SSSSSSSSSSSSSSSS
+    RRRRPRRRRRRPRRRR
+sprite land_v 16x16 palette=atelier
+  layer grass = grass
+  layer edge
+    OHLK........KJHO
+    OHLK.........JHO
+    OHLK........KJHO
+    OHK.........KJHO
+    OHLK........KJHO
+    OHLK........KJHO
+    OHLK.........JHO
+    OHLK........KJHO
+    OHK.........KJHO
+    OHLK........KJHO
+    OHLK........KJHO
+    OHLK.........JHO
+    OHLK........KJHO
+    OHK.........KJHO
+    OHLK........KJHO
+    OHLK........KJHO
+sprite land_inner 16x16 palette=atelier
+  layer grass = grass
+  layer edge
+    OHLK........KJHO
+    HLLK........KJJH
+    LLK..........KLL
+    KK............KK
+    ................
+    ................
+    ................
+    ................
+    II............II
+    III..........III
+    WVII........IIWV
+    VVHI........IHVV
+    UTSHK......KHSUT
+    TUSHK......KJSTU
+    SSHLK......KJHSS
+    ROHLK......KJHOR
+
+sprite path_tex 16x16 palette=atelier
+  6666666666666666
+  6666656666666666
+  6666666666676666
+  6676666666666666
+  6666666656666666
+  6666666666666656
+  6656666666666666
+  6666666666666666
+  6666667666666666
+  6666666666656666
+  6566666666666666
+  6666666666666676
+  6666656666666666
+  6666666666666666
+  6676666666566666
+  6666666666666666
+figure path_i 16x16 palette=atelier light=front outline=none
+  part rim blob 1,5 5,1 11,1 15,5 15,11 11,15 5,15 1,11 key=4
+  part path blob 2,6 5,3 11,3 14,6 14,11 11,14 5,14 2,11 key=6
+  pixels grain at=5,6
+    7.....
+    ...5..
+    ......
+    .5..7.
+figure path_h 16x16 palette=atelier light=front outline=none
+  part rim rect at=0,1 size=16x14 key=4
+  part path rect at=0,3 size=16x11 key=6
+  pixels grain at=1,2
+    6..66....6...
+    .............
+    ..5.....7....
+    .......5.....
+    .............
+    ...7.........
+    .........5...
+    ..5..........
+figure path_v 16x16 palette=atelier light=front outline=none
+  part rim rect at=1,0 size=14x16 key=4
+  part path rect at=2,0 size=12x16 key=6
+  pixels grain at=1,1
+    6....5.......6
+    ..............
+    ........7.....
+    6.............
+    ...5..........
+    .............6
+    ..........5...
+    6.............
+    ....7.........
+    ..............
+    .........5...6
+figure path_n 16x16 palette=atelier light=front outline=none
+  part path rect at=0,0 size=16x16 key=6
+  part a rect at=0,0 size=2x3 key=4
+  part b rect at=14,0 size=2x3 key=4
+  part c rect at=0,14 size=2x2 key=4
+  part d rect at=14,14 size=2x2 key=4
+  part a_cut rect at=0,0 size=1x1 key=.
+  part b_cut rect at=15,0 size=1x1 key=.
+  part c_cut rect at=0,15 size=1x1 key=.
+  part d_cut rect at=15,15 size=1x1 key=.
+
+tileset isle 16x16 palette=atelier
+  tile water = water
+  tile grass = grass
+  tile flowers = flowers_a
+  terrain land 47
+    island = land_island
+    h_strip = land_h
+    v_strip = land_v
+    inner = land_inner
+    fill = grass
+tileset trail 16x16 palette=atelier
+  terrain path 47
+    island = path_i
+    h_strip = path_h
+    v_strip = path_v
+    inner = path_n
+    fill = path_tex
+
+tilemap island tileset=isle
+  legend
+    ~ water
+    # land
+  map
+    ~~~~~~~~~~~~~~~~~~~~
+    ~~~######~~~~####~~~
+    ~~##############~~~~
+    ~################~~~
+    ~#################~~
+    ~~################~~
+    ~~#######~~#######~~
+    ~########~~########~
+    ~###################
+    ~~##############~~~~
+    ~~~~####~~~~###~~~~~
+    ~~~~~~~~~~~~~~~~~~~~
+tilemap trails tileset=trail
+  legend
+    . empty
+    = path
+  map
+    ....................
+    ....................
+    ....==..............
+    ....==.......===....
+    ....===========.....
+    ....=.......=.......
+    ....=.......=.......
+    ....=.......==......
+    ....==========......
+    .....==.............
+    ....................
+    ....................
+
+figure tree 40x50 palette=atelier outline=G
+  part trunk tube 20,30,3 19,40,3.4 20,47,4.6 ramp=wood
+  part root fin 16,44 24,44 tips=11,49/20,49/29,49 ramp=wood rays=3
+  part crown_c blob 25,34 22,26 28,19 36,22 38,30 33,35 ramp=green tone=-1 spots=green,3,40
+  part crown_b blob 3,33 1,25 6,18 15,20 18,29 12,36 ramp=green edge=auto
+  part crown blob 6,23 7,10 16,2 27,4 34,13 33,25 25,33 13,32 ramp=green tone=1 rim=1 edge=auto
+  part leaf_a blob 11,13 16,7 22,9 20,14 14,16 ramp=green tone=1 in=crown edge=J
+  part leaf_b blob 21,17 27,14 32,18 28,23 22,22 ramp=green in=crown edge=I
+  part leaf_c blob 9,23 15,20 20,24 16,29 10,28 ramp=green in=crown edge=I
+  pixels fruit_a at=12,18
+    .ij.
+    ijlj
+    hiii
+    .hh.
+  pixels fruit_b at=26,25
+    .ij.
+    ijlj
+    hiii
+    .hh.
+  pixels fruit_c at=5,28
+    .ij.
+    ijlj
+    hiii
+    .hh.
+figure pine 30x48 palette=atelier outline=G
+  part trunk capsule from=15,38 to=15,45 r=2.6 ramp=wood
+  part low fin 15,20 15,22 tips=1,36/6,41/15,42/24,41/29,36 ramp=green rays=8 notch=3 tone=-1
+  part mid fin 15,11 15,13 tips=3,26/8,31/15,32/22,31/27,26 ramp=green rays=7 notch=3 edge=auto
+  part top fin 15,1 15,3 tips=6,16/10,20/15,21/20,20/24,16 ramp=green rays=6 notch=3 tone=1 edge=auto
+figure bush 24x20 palette=atelier outline=G
+  part a blob 1,14 4,7 11,8 13,15 9,19 3,18 ramp=green
+  part b blob 11,15 13,7 20,7 23,14 20,19 13,19 ramp=green tone=-1 edge=auto
+  part c blob 6,12 8,4 15,3 19,10 16,17 9,17 ramp=green tone=1 edge=auto
+  pixels berries at=6,7
+    ...i....
+    ........
+    i.....i.
+    ........
+    ...i....
+figure rock 22x16 palette=atelier outline=0
+  part b blob 11,15 12,7 18,6 21,12 20,15 ramp=pearl tone=-1
+  part a blob 1,14 4,5 10,2 15,7 15,14 8,15 ramp=pearl edge=auto rim=1
+  part moss blob 3,6 9,1 14,5 11,7 8,5 5,9 ramp=green in=a
+figure hut 58x60 palette=atelier outline=0
+  part wall rect at=8,28 size=42x28 ramp=pearl bevel=1
+  part beam_a rect at=8,28 size=3x28 key=U shadow=no
+  part beam_b rect at=47,28 size=3x28 key=U shadow=no
+  part beam_c rect at=8,40 size=42x2 key=U shadow=no
+  part base rect at=7,52 size=44x4 ramp=pearl tone=-2 bevel=1
+  part door blob 23,57 23,42 26,37 32,37 35,42 35,57 ramp=wood edge=S
+  part door_l rect at=29,40 size=1x16 key=T in=door
+  part step rect at=21,55 size=16x3 ramp=pearl bevel=1 edge=m
+  part win_a rect at=13,43 size=7x7 key=x edge=T
+  part win_b rect at=38,43 size=7x7 key=x edge=T
+  part bar_a rect at=16,43 size=1x7 key=T
+  part bar_b rect at=41,43 size=1x7 key=T
+  part chimney rect at=40,3 size=7x16 ramp=red tone=-1 bevel=1
+  part chimney_b rect at=39,2 size=9x3 ramp=pearl bevel=1
+  part roof polygon 14,8 44,8 56,33 2,33 ramp=red tone=1 bevel=3
+  part tiles_a rect at=0,13 size=58x1 key=h in=roof
+  part tiles_b rect at=0,19 size=58x1 key=h in=roof
+  part tiles_c rect at=0,25 size=58x1 key=h in=roof
+  part eave rect at=2,31 size=54x3 ramp=red tone=-1 in=roof bevel=0
+  pixels tiles at=6,9
+    ..........h.....h.....h.....h............
+    ..........h.....h.....h.....h............
+    .........................................
+    .........................................
+    .........................................
+    ......h.....h.....h.....h.....h.....h....
+    ......h.....h.....h.....h.....h.....h....
+    .........................................
+    .........................................
+    .........................................
+    .........................................
+    ....h.....h.....h.....h.....h.....h.....h
+    ....h.....h.....h.....h.....h.....h.....h
+    .........................................
+    .........................................
+    .........................................
+    .........................................
+    .h.....h.....h.....h.....h.....h.....h...
+    .h.....h.....h.....h.....h.....h.....h...
+  pixels knob at=32,48
+    w
+  part flowers rect at=12,50 size=9x2 key=U
+  pixels bloom at=12,48
+    j.x.j.x.j
+    IjIxIjIxI
+  pixels bloom_b at=37,48
+    j.x.j.x.j
+    IjIxIjIxI
+
+screen isle_view 320x192 palette=atelier background=O
+  island at 0,0
+  trails at 0,0
+  hut at 48,6
+  tree at 206,14
+  tree at 246,36
+  pine at 24,26
+  pine at 176,70
+  pine at 196,84
+  pine at 116,14
+  bush at 112,50
+  bush at 222,118
+  rock at 270,112
+  rock at 30,124
+  bush at 150,118
+  tree at 88,86

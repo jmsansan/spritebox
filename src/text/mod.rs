@@ -70,7 +70,7 @@ use sprite::SpriteDef;
 use tiles::{TilemapDef, TilesetDef};
 
 /// The directives that start a definition.
-const DIRECTIVES: &str = "`import`, `palette`, `sprite`, `figure`, `rig`, `iso`, `isomap`, `texture`, `animation`, `tileset`, \
+const DIRECTIVES: &str = "`import`, `palette`, `sprite`, `figure`, `motion`, `rig`, `iso`, `isomap`, `texture`, `animation`, `tileset`, \
     `tilemap`, `font`, `text`, `states`, `icons`, `theme`, `screen`, `surface`, `background`, `group` or `lint`";
 
 /// Parses `text`, loading the files it imports through `loader`. Returns the
@@ -127,6 +127,27 @@ pub(crate) fn parse(
             }
         }
     }
+    // The frames of a motion have no lines of their own; they are kept at the columns
+    // from its name on.
+    for node in lexed.iter().flatten().filter(|n| {
+        let mut tokens = n.line.tokens.iter();
+        n.keyword() == "motion"
+            || n.keyword() == "iso" && tokens.any(|t| t.text.starts_with("frames="))
+    }) {
+        let Some(name) = node.line.tokens.get(1) else {
+            continue;
+        };
+        for i in 0..figure::frames(node) {
+            let length = name.text.len() + 4;
+            if generated_names.len() >= limits.max_definitions
+                || length > limits.max_text_bytes.saturating_sub(name_bytes)
+            {
+                break;
+            }
+            name_bytes += length;
+            generated_names.insert(name.at(i), format!("{}.{}", name.text, i + 1));
+        }
+    }
     let mut parser = Parser {
         limits,
         errors,
@@ -147,6 +168,7 @@ pub(crate) fn parse(
         generated_names: &generated_names,
         widgets: Vec::new(),
         figure_work: 0,
+        iso_frame: 0,
         cut: Vec::new(),
         extra_definitions: 0,
         definitions_seen: 0,
@@ -266,6 +288,8 @@ struct Parser<'a, 'l> {
     widgets: Vec<widgets::WidgetDef<'a>>,
     /// The work of drawing the figures so far.
     figure_work: u64,
+    /// The frame of an animated iso that is being read.
+    iso_frame: usize,
     /// Poses and their pieces that reach off the canvas; see [`Sources`].
     cut: Vec<(String, String)>,
     extra_definitions: usize,
@@ -473,6 +497,7 @@ impl<'a> Parser<'a, '_> {
             "palette" => self.palette(node),
             "sprite" => self.sprite(node),
             "figure" => self.figure(node),
+            "motion" => self.motion(node),
             "rig" => self.rig(node),
             "iso" => self.iso(node),
             "isomap" => self.isomap(node),
@@ -908,7 +933,8 @@ impl<'a> Parser<'a, '_> {
         let tilemaps = self.resolve_tilemaps(&tilesets);
         let groups = self.resolve_groups(&sprites);
         let (states, icon_sets) = self.resolve_widgets(&sprites);
-        let screens = self.resolve_screens(&palettes, &sprites, &mut budget);
+        let screens =
+            self.resolve_screens(&palettes, &sprites, (&tilesets, &tilemaps), &mut budget);
         let mut doc = Document {
             surfaces: Vec::new(),
             backgrounds: Vec::new(),

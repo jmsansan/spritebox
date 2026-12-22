@@ -7,11 +7,16 @@ keeps the art from looking generated.
    dark to light. One light, from the top left. One outline: a dark key around each
    sprite, or none. One size for each kind of thing. Write it as a comment at the top.
 2. **Pick the way to draw.**
-   - Rows of keys: characters, faces, icons. Anything whose outline matters.
+   - `figure`: creatures, characters, plants, props. Build them from `tube`, `blob` and
+     `fin`, the far parts first; give the main ones `edge=auto` and `rim=1`; then paint
+     patches on them with `in=`, and skins such as `scales=` and `belly=`. Finish the
+     face with `pixels`: eyes with a glint are what people look at first.
+   - `motion`: to make a figure swim, breathe, wave or blink.
+   - Rows of keys: icons, tiles, panels, faces, and anything under 24 pixels.
    - `rig`: to animate a character, or to put a still one together from pieces, with a
      single pose. Draw its pieces as rows, without an outline.
-   - `iso`: buildings and blocks, with textures drawn flat.
-   - `figure`: round volumes, squash and stretch, textures made of rectangles.
+   - `iso`: rooms, furniture and buildings, with textures drawn flat, put together
+     with `put`, and lit with `shadow` and `glow`.
 3. **Shape first, then light, then detail.** The silhouette alone should say what it
    is. Then two or three shades for each part, all from one side. Then the few
    pixels that give it character: an eye, a glint, a buckle.
@@ -51,4 +56,4 @@ animation walk
 ```
 
 The full reference: `README.md`, and `docs/figures.md` for rigs and the rest. In the
-repository, `examples/quest` is a whole game's art made this way.
+repository, `examples/atelier` has creatures, a room, tiles and an interface.

@@ -5,9 +5,10 @@ and atlases, and are drawn with one palette. Lengths may have up to two decimals
 except the ends of a `line`, which are whole pixels.
 Pixel `(x, y)` covers `x..x+1`, so the middle of a 32-pixel canvas is `16`.
 
-Which to use: draw **rows of keys** for faces, icons and anything whose outline
-matters. Use a **rig** to animate what is drawn. Use a **figure** for round volumes,
-squash and stretch, and textures made of rectangles; use **iso** for buildings.
+Which to use: a **figure** for creatures, characters, plants and props from about 24
+pixels up, with a **motion** to move it, and rows of keys on top for the face. Draw
+**rows of keys** for icons, tiles, letters and anything smaller. Use a **rig** to pose
+what is drawn in rows, and **iso** for rooms, furniture and buildings.
 
 ## Rigs
 
@@ -78,6 +79,49 @@ figure potion 16x20 light=top-left outline=k
 - `pixels` go on top of every part; their transparent keys show what is below. They get
   no outline, and take no `in=`: draw the outline of what sticks out in their rows.
 
+### Bodies, webs and skins
+
+```text
+figure koi 76x52 palette=atelier
+  part tail   fin  14,24 15,28 tips=5,8/1,16/7,25/1,34 ramp=pearl rays=7 notch=2
+  part body   blob 69,27 54,15 28,17 13,27 29,35 58,36 ramp=pearl scales=4 rim=1 edge=auto
+  part patch  blob 20,20 34,15 28,26 ramp=red scales=4 in=body
+  part tongue tube 67,31,0.7 70,35,0.7 69,40,0.5 ramp=gold
+```
+
+- **`tube X,Y,R X,Y,R ...`**: a body along a smooth curve, with its radius at each
+  point: tails, necks, arms, tentacles, horns. Write it from left to right, so that its
+  underside is below.
+- **`blob X,Y X,Y ...`**: a smooth closed curve, puffed up: heads, bodies, leaves, hair.
+- **`fin X,Y ... tips=X,Y/X,Y/...`**: a web from its base to its tips, with `rays=N`
+  across it and `notch=N` pixels cut between them: fins, wings, crests, skirts, fir trees.
+- **`edge=auto|KEY`** draws the part's dark line over what is behind it. **`rim=1`**
+  lights its dark side again, as light sent back from around.
+- Skins follow the shape: **`scales=SIZE`**; **`belly=RAMP,FROM[,RIBS]`**, another ramp
+  below `FROM`, -1 to 1 across the part; **`stripes=RAMP,EVERY,WIDE[,LEAN]`**;
+  **`spots=RAMP,SIZE,PERCENT[,SEED]`**.
+- **`hide=yes`** on a part or a block of pixels: seen only when a motion shows it.
+
+### Motions
+
+```text
+motion koi_swim koi frames=8 ticks=6 rise=4,80,60
+  swing tail 10 40
+  move bubbles 0,-3
+  show shut 6
+```
+
+The figure is bent and drawn again for each frame, so its pixels stay clean. This makes
+the sprites `koi_swim.1` to `koi_swim.8` and a looping animation `koi_swim`.
+
+- **`rise=FAR,LENGTH,HELD`**: points go up and down as a wave `LENGTH` pixels long, by up
+  to `FAR`, more the farther they are from the column `HELD`. **`sway=`** is the same,
+  sideways, from a row. **`bob=FAR`** moves it all up and down.
+- **`swing PART DEGREES [LATER]`** turns a part each way around where it is held: the
+  thick end of a tube, the base of a fin. `LATER` is a delay, in degrees of the cycle.
+- **`move PART X,Y [LATER]`** drifts a part or a block of pixels.
+- **`show PART FROM-TO`** and **`hide PART FROM-TO`**, by frame: blinks.
+
 ## Isometric solids
 
 `x` runs down to the right, `y` down to the left, `z` up; `origin` is where `0,0,0`
@@ -96,6 +140,13 @@ iso cottage 72x72 origin=36,38 outline=k
 
 Written order is drawing order: the far and the low first. `box` and `roof` take
 `ramp=NAME` for all faces, or a sprite for each (`top left right`, `slope end`).
+`edge=KEY` draws a line around an item over what is behind it. `glow NAME at= r=` lights
+the ground by a shade, as `shadow` darkens it. `put NAME ISO at=X,Y,Z` places another
+iso written before, its origin there: furniture in a room.
+
+With `frames=N [ticks=N]` an iso is an animation: `NAME.*` in it is the frame of a motion,
+or of another animated iso, for each of its own, as in `put hearth fireplace.* at=0,20,0`.
+
 `ridge=` is `x`, `y` or `point`. A `column` of `r=8,0` is a cone.
 
 ```text

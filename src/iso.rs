@@ -283,8 +283,9 @@ impl Scene<'_> {
         });
     }
 
-    /// Darkens what is drawn by one shade, in a circle on the ground.
-    pub fn shadow(&mut self, at: Vec3, r: f64) {
+    /// Moves what is drawn by some shades, in a circle on the ground: a shadow, or
+    /// light.
+    pub fn shadow(&mut self, at: Vec3, r: f64, steps: i32) {
         let c = self.project(at);
         let rx = r * std::f64::consts::SQRT_2;
         for y in 0..self.grid.height as i64 {
@@ -293,7 +294,7 @@ impl Scene<'_> {
                 let v = (y as f64 + 0.5 - c.1) / (rx / 2.0);
                 let key = self.grid.get(x, y);
                 if key != EMPTY && u * u + v * v <= 1.0 {
-                    self.grid.set(x, y, self.palette.shifted(key, -1));
+                    self.grid.set(x, y, self.palette.shifted(key, steps));
                 }
             }
         }

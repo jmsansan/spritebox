@@ -1,0 +1,447 @@
+; The game's interface: a sketchbook to decorate the room with, the card of a new
+; catch, and what is always on the screen.
+import palette.spritebox
+import creatures.spritebox
+import fish.spritebox
+import room.spritebox
+import tiles.spritebox
+import ../font.spritebox
+
+; --- Panels that stretch ------------------------------------------------------------
+sprite page 16x16 slice=6 palette=atelier
+  .SSSSSSSSSSSSSS.
+  SUUUUUUUUUUUUUTS
+  SU77777777777WTS
+  SU7qqqqqqqqq6WTS
+  SU7qqqqqqqqq6WTS
+  SU7qqqqqqqqq6WTS
+  SU7qqqqqqqqq6WTS
+  SU7qqqqqqqqq6WTS
+  SU7qqqqqqqqq6WTS
+  SU7qqqqqqqqq6WTS
+  SU7qqqqqqqqq6WTS
+  SU7666666666XWTS
+  SUWWWWWWWWWWWWTS
+  STTTTTTTTTTTTTTS
+  SSSSSSSSSSSSSSSS
+  .SSSSSSSSSSSSSS.
+sprite card 9x9 slice=3 palette=atelier
+  .UUUUUUU.
+  U7777777U
+  U7rrrrr6U
+  U7rrrrr6U
+  U7rrrrr6U
+  U7rrrrr6U
+  U7rrrrr6U
+  U6666666U
+  .UUUUUUU.
+sprite card_on 9x9 slice=3 palette=atelier
+  .iiiiiii.
+  ikkkkkkki
+  ikrrrrrki
+  ikrrrrrki
+  ikrrrrrki
+  ikrrrrrki
+  ikrrrrrki
+  ikkkkkkki
+  .iiiiiii.
+sprite dark 12x12 slice=5 palette=atelier
+  .0000000000.
+  0uuuuuuuuuu0
+  0uTTTTTTTTt0
+  0uTSSSSSSTt0
+  0uTSSSSSSTt0
+  0uTSSSSSSTt0
+  0uTSSSSSSTt0
+  0uTSSSSSSTt0
+  0uTSSSSSSTt0
+  0uTTTTTTTTt0
+  0tttttttttt0
+  .0000000000.
+sprite field 9x9 slice=3 palette=atelier
+  .0000000.
+  066666660
+  06rrrrr70
+  06rrrrr70
+  06rrrrr70
+  06rrrrr70
+  06rrrrr70
+  077777770
+  .0000000.
+sprite btn_teal 12x14 slice=4 palette=atelier
+  ..MMMMMMMM..
+  .MPPPPPPPPM.
+  MPOOOOOOOOPM
+  MPOOOOOOOONM
+  MOOOOOOOOONM
+  MOOOOOOOOONM
+  MOOOOOOOOONM
+  MOOOOOOOOONM
+  MOOOOOOOOONM
+  MOOOOOOOOONM
+  MNOOOOOOOONM
+  MNNNNNNNNNNM
+  MMNNNNNNNNMM
+  ..MMMMMMMM..
+sprite btn_red 12x14 slice=4 palette=atelier
+  ..gggggggg..
+  .gkkkkkkkkg.
+  gkjjjjjjjjkg
+  gkjjjjjjjjig
+  gjjjjjjjjjig
+  gjjjjjjjjjig
+  gjjjjjjjjjig
+  gjjjjjjjjjig
+  gjjjjjjjjjig
+  gjjjjjjjjjig
+  gijjjjjjjjig
+  giiiiiiiiiig
+  gghhhhhhhhgg
+  ..gggggggg..
+sprite btn_gold 12x14 slice=4 palette=atelier
+  ..ssssssss..
+  .sxxxxxxxxs.
+  sxwwwwwwwwxs
+  sxwwwwwwwwvs
+  swwwwwwwwwvs
+  swwwwwwwwwvs
+  swwwwwwwwwvs
+  swwwwwwwwwvs
+  swwwwwwwwwvs
+  swwwwwwwwwvs
+  svwwwwwwwwvs
+  svvvvvvvvvvs
+  ssuuuuuuuuss
+  ..ssssssss..
+sprite tool 9x9 slice=3 palette=atelier
+  .0000000.
+  0UUUUUUT0
+  0UTTTTTS0
+  0UTTTTTS0
+  0UTTTTTS0
+  0UTTTTTS0
+  0UTTTTTS0
+  0TSSSSSS0
+  .0000000.
+states buy
+  normal btn_teal:size(66x20)
+  hover btn_teal:size(66x20):shade(1)
+  pressed btn_teal:size(66x20):shade(-1)
+
+; --- Details --------------------------------------------------------------------------
+sprite ring 18x9 palette=atelier
+  ...sssssssss......
+  ..svwxwvuuuts.....
+  .svs.......sus....
+  .sus.......ssss...
+  .sus......s0000s..
+  .stus.....s0000s..
+  ..stuuuvwwvs00s...
+  ...ssssssssss.....
+  ..................
+sprite tab 24x10 slice=4 palette=atelier
+  ..SSSSSSSSSSSSSSSSSSSS..
+  .SllllllllllllllllllllS.
+  SlkkkkkkkkkkkkkkkkkkkkjS
+  SlkkkkkkkkkkkkkkkkkkkkjS
+  SlkkkkkkkkkkkkkkkkkkkkjS
+  SlkkkkkkkkkkkkkkkkkkkkjS
+  SlkkkkkkkkkkkkkkkkkkkkjS
+  SlkkkkkkkkkkkkkkkkkkkkjS
+  SlkkkkkkkkkkkkkkkkkkkkjS
+  SlkkkkkkkkkkkkkkkkkkkkjS
+sprite tab_b 24x10 slice=4 palette=atelier
+  ..SSSSSSSSSSSSSSSSSSSS..
+  .SQQQQQQQQQQQQQQQQQQQQS.
+  SQPPPPPPPPPPPPPPPPPPPPOS
+  SQPPPPPPPPPPPPPPPPPPPPOS
+  SQPPPPPPPPPPPPPPPPPPPPOS
+  SQPPPPPPPPPPPPPPPPPPPPOS
+  SQPPPPPPPPPPPPPPPPPPPPOS
+  SQPPPPPPPPPPPPPPPPPPPPOS
+  SQPPPPPPPPPPPPPPPPPPPPOS
+  SQPPPPPPPPPPPPPPPPPPPPOS
+sprite tab_c 24x10 slice=4 palette=atelier
+  ..SSSSSSSSSSSSSSSSSSSS..
+  .SFFFFFFFFFFFFFFFFFFFFS.
+  SFEEEEEEEEEEEEEEEEEEEEDS
+  SFEEEEEEEEEEEEEEEEEEEEDS
+  SFEEEEEEEEEEEEEEEEEEEEDS
+  SFEEEEEEEEEEEEEEEEEEEEDS
+  SFEEEEEEEEEEEEEEEEEEEEDS
+  SFEEEEEEEEEEEEEEEEEEEEDS
+  SFEEEEEEEEEEEEEEEEEEEEDS
+  SFEEEEEEEEEEEEEEEEEEEEDS
+icons ui 13x13 palette=atelier
+  icon coin
+    ....sssss....
+    ..ssvwwvvss..
+    .svwxxwwwvus.
+    .swxwvvvwwus.
+    svwxvxwuvwvus
+    swxwvxwuvwvus
+    swxwvxwuvwvus
+    swwwvxwuvwvus
+    svwwvwvuvvvus
+    .swwwuuuwvus.
+    .suvvvvvvuts.
+    ..ssuuuutss..
+    ....sssss....
+  icon heart
+    .............
+    ..ggg...ggg..
+    .gjkjg.gjjig.
+    gjllkjgjjjjig
+    gjlkjjjjjjiig
+    gjkjjjjjjjihg
+    gjjjjjjjjiihg
+    .gjjjjjjiihg.
+    ..gijjjiihg..
+    ...giiiihg...
+    ....giihg....
+    .....ghg.....
+    ......g......
+  icon star
+    ......s......
+    .....sxs.....
+    .....sxs.....
+    ....sxxws....
+    sssssxwwsssss
+    sxxxxxwwwwvus
+    .sxxxwwwwvus.
+    ..swwwwwvus..
+    ...swwwwvs...
+    ..sxwwvwwvs..
+    ..swwvsuvvs..
+    .swvss.ssuus.
+    .sss.....sss.
+  icon hand
+    .....000.....
+    ....0qr0000..
+    ....0qr0qr0..
+    ....0qr0qr000
+    .00.0qr0qr0q0
+    0qr00qr0qr0q0
+    0prr0qrrrrrq0
+    .0prrrrrrrrq0
+    ..0prrrrrrrq0
+    ..0pprrrrrp0.
+    ...0pprrrpp0.
+    ....0ppppp0..
+    .....00000...
+  icon turn
+    .............
+    ...00000.....
+    ..0rrrrr0.0..
+    .0rr000rr0r0.
+    0rr0...0rrr0.
+    0r0....0rrr0.
+    0r0...0rrrr0.
+    0r0...000000.
+    0r0.....0r0..
+    0rr0...0rr0..
+    .0rr000rr0...
+    ..0rrrrr0....
+    ...00000.....
+  icon brush
+    .........00..
+    ........0uv0.
+    .......0uwv0.
+    ......0uwv0..
+    .....0uwv0...
+    ....00wv0....
+    ...0oo00.....
+    ..0nqo0......
+    .0jin0.......
+    0kji0........
+    0jii0........
+    0hi0.........
+    .00..........
+  icon box
+    .....000.....
+    ...00XXX00...
+    .00XXXXXXX00.
+    0WXXXXXXXXXV0
+    0VWWXXXXXVVU0
+    0VVVWWXVVUUU0
+    0VVVVVTUUUUU0
+    0VVwVVTUUUUU0
+    0VVVVVTUUUUU0
+    0VVVVVTUUUUU0
+    .00VVVTUUU00.
+    ...00VTU00...
+    .....000.....
+  icon moon
+    ....00000....
+    ..00xxxw00...
+    .0xxwww0.....
+    .0xwwv0......
+    0xwwv0....0..
+    0xwwv0...0x0.
+    0xwwv0....0..
+    0xwwwv0......
+    0wwwwvv0...00
+    .0wwwwvvvvvv0
+    .0vwwwwvvvu0.
+    ..00vvvvu00..
+    ....00000....
+sprite rule 120x3 palette=atelier
+  p6p.p6p.p6p.p6p.p6p.p6p.p6p.p6p.p6p.p6p.p6p.p6p.p6p.p6p.p6p.p6p.p6p.p6p.p6p.p6p.p6p.p6p.p6p.p6p.p6p.p6p.p6p.p6p.p6p.p6p.
+  .W...W...W...W...W...W...W...W...W...W...W...W...W...W...W...W...W...W...W...W...W...W...W...W...W...W...W...W...W...W..
+  ........................................................................................................................
+figure night 480x270 palette=atelier light=front outline=none
+  part sky rect at=0,0 size=480x270 key=a
+  part glow_a blob -20,270 0,150 90,120 200,160 300,118 420,150 500,130 500,290 key=b
+  part hill_b blob -20,290 -10,190 60,168 150,196 250,170 360,200 500,172 500,290 key=G
+  part hill blob -20,290 -10,226 90,204 190,232 300,210 400,236 500,214 500,290 key=0
+  pixels stars_a at=190,16
+    1..........................r.......................1..............................p...........................r
+    ............p............................................r....................................................
+    ...................................1.........................................r................................
+    .....r........................................................p.................................1..............
+  pixels stars_b at=182,44
+    ....r................................p.....................................1.......................p...........
+    ..................1......................................r.....................................................
+    ............................p.............................................................r....................
+  pixels stars_c at=330,30
+    ..r.............................1...............................p................................r.............
+    ...............p...............................r.................................1.............................
+    .................................................................................................p.............
+
+; --- Words ------------------------------------------------------------------------------
+text w_title font=hud palette=atelier color=S
+  Cuaderno del cuarto
+text w_tab font=hud palette=atelier color=S
+  Peces
+text w_tab_b font=hud palette=atelier color=S
+  Casa
+text w_tab_c font=hud palette=atelier color=S
+  Mar
+text w_have font=hud palette=atelier color=U
+  Acuario 6 de 24
+text w_name font=hud palette=atelier color=g
+  Betta real
+text w_info font=hud palette=atelier color=U
+  Raro, 7 cm
+text w_buy font=hud palette=atelier color=1 width=66 align=center
+  Comprar
+text w_sell font=hud palette=atelier color=1 width=66 align=center
+  Guardar
+text w_coins font=hud palette=atelier color=x
+  1.480
+text w_price font=hud palette=atelier color=U
+  1.480
+text w_hearts font=hud palette=atelier color=l
+  32
+text w_say font=hud palette=atelier color=S
+  ¡Por fin en casa!
+text w_day font=hud palette=atelier color=S
+  Lun 21  19:17
+text w_done font=hud palette=atelier color=1 width=52 align=center
+  Listo
+text w_legend font=hud palette=atelier color=s width=116 align=center
+  Legendaria no. 1
+text w_new font=hud palette=atelier color=g width=76 align=center
+  ¡Página nueva!
+text w_serpent font=hud palette=atelier color=a width=188 align=center
+  Serpiente de la bahía
+text w_size font=hud palette=atelier color=U width=188 align=center
+  Legendaria, 412 cm
+text w_story font=hud palette=atelier color=T width=188 align=center
+  Sube a mirar los barcos
+  cuando hay luna llena.
+text w_keep font=hud palette=atelier color=1 width=80 align=center
+  Al acuario
+text w_free font=hud palette=atelier color=1 width=80 align=center
+  Soltarla
+
+; --- Screens ----------------------------------------------------------------------------
+screen decorate 480x270 palette=atelier background=a
+  night at 0,0
+  room.1 at 200,30
+  tab:size(40x16) at 24,3
+  tab_b:size(40x16) at 66,3
+  tab_c:size(40x16) at 108,3
+  w_tab at 29,6
+  w_tab_b at 73,6
+  w_tab_c at 118,6
+  page:size(168x248) at 14,18
+  ring at 6,34
+  ring at 6,62
+  ring at 6,90
+  ring at 6,118
+  ring at 6,146
+  ring at 6,174
+  ring at 6,202
+  ring at 6,230
+  w_title at 34,26
+  rule at 34,38
+  w_have at 34,44
+  card:size(42x36) at 34,60
+  card:size(42x36) at 80,60
+  card:size(42x36) at 126,60
+  card_on:size(42x36) at 34,100
+  card:size(42x36) at 80,100
+  card:size(42x36) at 126,100
+  clown at 41,67
+  tang at 87,66
+  puffer at 134,65
+  betta at 40,104
+  seahorse at 90,102
+  angel at 134,104
+  card:size(134x48) at 34,142
+  betta at 42,152
+  w_name at 80,150
+  w_info at 80,166
+  ui.coin at 34,196
+  w_price at 51,197
+  ui.star at 98,196
+  ui.star at 113,196
+  ui.star at 128,196
+  buy.normal at 32,220
+  btn_red:size(66x20) at 103,220
+  w_buy at 32,224
+  w_sell at 103,224
+  dark:size(66x25) at 334,6
+  ui.heart at 342,12
+  w_hearts at 360,13
+  dark:size(74x25) at 402,6
+  ui.coin at 410,12
+  w_coins at 428,13
+  field:size(92x20) at 384,34
+  w_day at 393,38
+  field:size(108x22) at 368,134
+  w_say at 376,139
+  dark:size(214x32) at 252,234
+  tool:size(24x22) at 260,239
+  tool:size(24x22) at 288,239
+  tool:size(24x22) at 316,239
+  tool:size(24x22) at 344,239
+  tool:size(24x22) at 372,239
+  ui.hand at 266,243
+  ui.turn at 294,243
+  ui.brush at 322,243
+  ui.box at 350,243
+  ui.moon at 378,243
+  btn_teal:size(52x22) at 406,239
+  w_done at 406,244
+screen catch 480x270 palette=atelier background=M
+  island:scale(2):shade(-2) at -60,-60
+  tree:scale(2):shade(-2) at 370,90
+  hut:scale(2):shade(-2) at 10,60
+  page:size(220x244) at 130,16
+  btn_gold:size(132x24) at 174,6
+  w_legend at 182,12
+  btn_red:size(92x20):shade(2) at 194,36
+  w_new at 202,40
+  serpent at 187,60
+  w_serpent at 146,146
+  w_size at 146,162
+  rule at 180,177
+  w_story at 146,184
+  btn_teal:size(80x20) at 152,220
+  btn_red:size(80x20) at 248,220
+  w_keep at 152,224
+  w_free at 248,224
+  ui.star at 150,62
+  ui.star at 318,62

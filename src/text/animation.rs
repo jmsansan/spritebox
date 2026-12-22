@@ -117,6 +117,25 @@ impl<'a> Parser<'a, '_> {
         Ok(())
     }
 
+    /// An animation of generated sprites, each shown for the same time.
+    pub(super) fn generated_animation(
+        &mut self,
+        name: Token<'a>,
+        frames: &[Token<'a>],
+        ticks: u32,
+    ) {
+        let frame = |&base: &Token<'a>| {
+            let ops = Vec::new();
+            (Chain { base, ops }, ticks)
+        };
+        self.animations.push(AnimationDef {
+            name,
+            looping: true,
+            frames: frames.iter().map(frame).collect(),
+            complete: true,
+        });
+    }
+
     fn frame(&mut self, node: &Node<'a>) -> Parsed<(Chain<'a>, u32)> {
         let tokens = &node.line.tokens;
         if let Some(child) = node.children.first() {
