@@ -193,6 +193,7 @@ mod atlas;
 mod background;
 mod background_builder;
 mod background_export;
+mod compare;
 mod critique;
 mod document;
 mod effects;
@@ -200,6 +201,7 @@ mod error;
 mod export;
 mod figure;
 mod font;
+mod from_image;
 mod image;
 mod iso;
 mod json;
@@ -237,12 +239,14 @@ pub use background_export::{
     BackgroundExport, BackgroundExportOptions, BackgroundFlatExport, BackgroundLayerExport,
     BackgroundMode,
 };
+pub use compare::{Comparison, Difference, Reference, Style};
 pub use critique::{Critique, Measures, Note, NoteCode, Weight};
 pub use document::{Animation, Document, Frame, Group, check, check_with_loader};
 pub use effects::{Fill, Shadow};
 pub use error::{Error, ErrorCode, Position, Result};
 pub use export::{ATLAS_FILE, Export, ExportOptions, FontExport, METADATA_FILE, TilesetExport};
 pub use font::{Font, Glyph, KernPair, TtfOptions};
+pub use from_image::{ImportOptions, Imported, import_image, import_image_with};
 pub use image::{Color, Image};
 pub use lettering::{Align, TextOptions};
 pub use limits::Limits;
@@ -258,6 +262,7 @@ pub use surface::{
     Axis, Gradient, GradientMode, GradientStop, Primitive, Profile, ProfileOptions, Surface,
     SurfaceBuilder,
 };
+pub use text::library;
 pub use texture::{Dither, Noise, bayer};
 pub use themes::{Theme, ThemeExport};
 pub use tiles::{BLOB_MASKS, Piece, Scheme, Terrain, Tilemap, Tileset, neighbours, reduce};

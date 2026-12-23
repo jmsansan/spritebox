@@ -385,4 +385,7 @@ fn the_atelier_builds() {
     let text = read("menagerie.spritebox").unwrap();
     let doc = Document::parse_with_loader(&text, &Limits::default(), &mut |n| read(n)).unwrap();
     assert_eq!(doc.animations().len(), 10);
+    let text = read("cast.spritebox").unwrap();
+    let doc = Document::parse_with_loader(&text, &Limits::default(), &mut |n| read(n)).unwrap();
+    assert_eq!(doc.animation("pip.walk.se").unwrap().frames().len(), 8);
 }

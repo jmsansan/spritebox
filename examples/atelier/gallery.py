@@ -26,6 +26,9 @@ jobs += [("gif", "folk", n + ".gif", "--sprite", n, "--scale", "3") for n, _ in 
 jobs += [("gif", "street", "town.gif", "--sprite", "town", "--scale", "3")]
 jobs += [("gif", "street", n + ".gif", "--sprite", n, "--scale", "3") for n in ("van", "cat_idle", "street_lamp", "postbox", "table_set")]
 jobs += [("gif", "home", "home.gif", "--sprite", "home", "--scale", "3")]
+cast = ["pip", "lila", "astrid", "otis", "boris", "vera", "marga", "tobias", "eloy", "rosa", "kai", "ines"]
+parade = [(f"{p}.walk.{d}", p.capitalize()) for p in cast for d in ("se", "nw")]
+jobs += [("gif", "cast", n + ".gif", "--sprite", n, "--scale", "3") for n, _ in parade]
 odd = [("isle_whale_swim", "Isle whale"), ("leaf_frog_wait", "Leaf frog"), ("axolotl_swim", "Axolotl"),
        ("kite_ray_fly", "Kite ray"), ("teapot_hermit_wave", "Teapot hermit"), ("puffer_scarf_float", "Puffer in a scarf"),
        ("narwhal_swim", "Narwhal"), ("lionfish_drift", "Lionfish"), ("duck_captain_salute", "Duck captain"), ("otter_float", "Otter")]
@@ -69,6 +72,7 @@ figcaption{{text-align:center;padding-top:.25rem}}.night{{background:#1c2350;pad
 <h2>A corner of the town at night</h2><div class="night">{img("town.gif", "A cafe at night, with people passing by")}</div>
 <h2>A flat, put together from the catalogue</h2><div class="night">{img("home.gif", "A flat with its neighbours")}</div>
 <h2>Walking in four directions</h2>{cards(walks)}
+<h2>Twelve more, from templates</h2>{cards(parade)}
 <h2>On the street</h2>{cards(same(["van", "cat_idle", "street_lamp", "postbox", "table_set"]))}
 <h2>Catches with a story</h2>{cards(odd)}
 <h2>Creatures</h2>{cards(moving)}

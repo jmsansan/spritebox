@@ -115,6 +115,9 @@ fn place(file: &str, name: &str) -> PathBuf {
 }
 
 fn read(file: &str, name: &str) -> Option<String> {
+    if let Some(own) = name.strip_prefix("spritebox:") {
+        return spritebox::library(own).map(str::to_owned);
+    }
     std::fs::read_to_string(place(file, name)).ok()
 }
 

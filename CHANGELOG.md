@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- `character`: people from templates, in four directions, with their walk. `import
+  spritebox:people` brings 6 bodies, 51 clothes, hats, hair styles and things to carry, and
+  7 actions; `body`, `item` and `action` write others. `spritebox library` prints them.
+- `spritebox import` and `import_image`: pixel art from a PNG as text, at its own size, with
+  a palette in ramps, its sprites apart, or a sheet cut into animations.
+- `spritebox compare`, `Reference` and `Document::compare`: how near art is to the look of a
+  picture, and what sets them apart. `critique --reference` and `Document::critique_like`
+  let pass what the picture does.
+- `critique` notes characters whose silhouettes are `alike`, and leaves out what only a few
+  frames of a motion do.
+- Figures: `mirror=yes`, `keys=` for blocks of pixels, `RAMP@N` for a shade of a ramp, and
+  in motions `turn` and `at=`.
 - `iso` for games: `footprint=` and `tile=`, a canvas made to measure with `height=`, and
   `turns=`, which draws a thing from its four sides, with `left_back=`, `right_back=` and
   `only=`. `order=depth` sorts a scene by pixel, in whatever order it is written.
