@@ -134,6 +134,10 @@ const SOLE: f64 = 59.0;
 const NECK: Point = (20.5, 25.0);
 
 fn joint(name: &str) -> Option<(Point, &'static [&'static str])> {
+    if name == "all" {
+        // Around where it stands: a fall.
+        return Some(((MIDDLE, 57.0), &[]));
+    }
     if name == "far_shin" {
         return Some(((FAR_HIP, 47.7), &["far_shin"]));
     }
@@ -993,7 +997,7 @@ pub(super) fn expand(lexed: &[Vec<Node>], limits: &Limits) -> Cast {
     cast
 }
 
-/// `character NAME BODY [palette=] [outline=] [light=] [actions=A,B] [COLOR=RAMP]...`,
+/// `character NAME BODY [palette=] [outline=] [light=] [actions=A,B] [sides=se,sw] [COLOR=RAMP]...`,
 /// with `wear ITEM [COLOR=RAMP]...` and layers of its own.
 fn character<'a>(node: &Node<'a>, shelf: &Shelf<'_, 'a>) -> Parsed<Vec<Made>> {
     let tokens = &node.line.tokens;
@@ -1027,6 +1031,7 @@ fn character<'a>(node: &Node<'a>, shelf: &Shelf<'_, 'a>) -> Parsed<Vec<Made>> {
         })?;
     let mut shared = options(node, 3)?;
     let actions = take(&mut shared, "actions");
+    let sides = moving_sides(take(&mut shared, "sides"))?;
     // What every figure of it says.
     let mut common = Vec::new();
     for key in ["palette", "outline", "light", "lint"] {
@@ -1240,7 +1245,13 @@ fn character<'a>(node: &Node<'a>, shelf: &Shelf<'_, 'a>) -> Parsed<Vec<Made>> {
     }
     let lint = common.iter().find(|w| w.text.starts_with("lint="));
     for (a, (action, node)) in chosen.into_iter().enumerate() {
+        let frames = figure::frames(node) as i64;
+        // Who turns around is seen from everywhere.
+        let spins = node.children.iter().any(|c| c.keyword() == "spin");
         for (i, (side, back, _)) in SIDES.into_iter().enumerate() {
+            if !sides[i] && !spins {
+                continue;
+            }
             let pos = name.at(8 + (a * SIDES.len() + i) * NAMES);
             let mut words = vec![
                 word("motion".into(), tokens[0].pos),
@@ -1253,13 +1264,46 @@ fn character<'a>(node: &Node<'a>, shelf: &Shelf<'_, 'a>) -> Parsed<Vec<Made>> {
             }
             words.extend(lint.cloned());
             let mut children = Vec::new();
+            let glow = shared.iter().find(|(k, _)| k.text == "trail").map(|s| s.1);
             for line in &node.children {
-                children.extend(movement(line, parts, &body.shape)?);
+                let made = match line.keyword() {
+                    "spin" => around(line, i, frames, &format!("{}.{action}", name.text))?,
+                    "trail" => match glow {
+                        Some(ramp) => swept(line, parts, &body.shape, ramp)?,
+                        None => Vec::new(),
+                    },
+                    _ => movement(line, parts, &body.shape)?,
+                };
+                children.extend(made);
             }
             made.push(Made { words, children });
         }
     }
     Ok(made)
+}
+
+/// `sides=se,sw`: those that its actions are drawn from, in the order of [`SIDES`].
+fn moving_sides(t: Option<Token>) -> Parsed<[bool; 4]> {
+    let Some(t) = t else {
+        return Ok([true; 4]);
+    };
+    let mut seen = [false; 4];
+    let mut start = 0;
+    for text in t.text.split(',') {
+        let one = Token {
+            text,
+            pos: t.at(start),
+        };
+        start += text.chars().count() + 1;
+        let i = SIDES.iter().position(|s| s.0 == text).ok_or_else(|| {
+            one.error(
+                ErrorCode::Syntax,
+                format!("Unknown side `{text}`; expected se, sw, nw or ne"),
+            )
+        })?;
+        seen[i] = true;
+    }
+    Ok(seen)
 }
 
 /// The actions that a character does, with their names.
@@ -1319,11 +1363,20 @@ fn carried(name: &str, parts: &Parts, pixels: bool) -> Option<Vec<String>> {
         let held = match name {
             // Hair that falls behind goes with the head.
             "head" => p.1 == Region::Head,
+            "all" => true,
             _ => layers.contains(&layer),
         };
         held && p.3 == pixels
     };
     Some(parts.iter().filter(of).map(|p| p.2.clone()).collect())
+}
+
+/// Ticks, as long as the body takes over them; what is no number is left as it is.
+fn paced(ticks: &str, shape: &Shape) -> String {
+    match ticks.parse::<f64>() {
+        Ok(n) if n >= 1.0 => format!("{}", (n * shape.pace.2).round().clamp(1.0, 3600.0)),
+        _ => ticks.to_owned(),
+    }
 }
 
 /// An option of an action, as a motion's.
@@ -1345,15 +1398,92 @@ fn setting(t: Token, parts: &Parts, shape: &Shape) -> Parsed<Option<Word>> {
             format!("feet={}", all.join(","))
         }
         Some(("room", _)) => return Ok(None),
-        Some(("ticks", n)) => match n.parse::<f64>() {
-            Ok(n) if n >= 1.0 => {
-                format!("ticks={}", (n * shape.pace.2).round().clamp(1.0, 3600.0))
-            }
-            _ => t.text.to_owned(),
-        },
+        Some(("ticks", n)) => format!("ticks={}", paced(n, shape)),
         _ => t.text.to_owned(),
     };
     Ok(Some(Word { text, pos: t.pos }))
+}
+
+/// `spin FROM-TO [TURNS]`: the frames in which it is seen from its other sides, as it
+/// turns around. Side `i` of [`SIDES`] goes on to the next.
+fn around(node: &Node, i: usize, frames: i64, of: &str) -> Parsed<Vec<Made>> {
+    let tokens = &node.line.tokens;
+    let Some(&span) = tokens.get(1) else {
+        return Err(tokens[0].end_error("Expected the frames, such as `spin 4-7`".into()));
+    };
+    let (from, to) = span.text.split_once('-').unwrap_or((span.text, span.text));
+    let from = figure::whole_number(Token { text: from, ..span }, 1, frames)?;
+    let to = figure::whole_number(Token { text: to, ..span }, from, frames)?;
+    let turns = match tokens.get(2) {
+        None => 1,
+        Some(&t) => figure::whole_number(t, -4, 4)?,
+    };
+    if let Some(extra) = tokens.get(3) {
+        return Err(extra.error(ErrorCode::Syntax, format!("Unexpected `{}`", extra.text)));
+    }
+    let word = |text: String| Word {
+        text,
+        pos: span.pos,
+    };
+    let count = to - from + 1;
+    let line = |k: i64| {
+        // To the nearest quarter of a turn.
+        let quarters = (2 * (k + 1) * 4 * turns + count + 1).div_euclid(2 * (count + 1));
+        let side = SIDES[(i as i64 + quarters).rem_euclid(4) as usize].0;
+        let frame = from + k;
+        Made {
+            words: vec![
+                word("use".into()),
+                word(frame.to_string()),
+                word(format!("{of}.{side}.{frame}")),
+            ],
+            children: Vec::new(),
+        }
+    };
+    Ok((0..count).map(line).collect())
+}
+
+/// `trail held FROM-TO`: what the thing it holds, or a hand, leaves in the air.
+fn swept(node: &Node, parts: &Parts, shape: &Shape, ramp: Token) -> Parsed<Vec<Made>> {
+    let tokens = &node.line.tokens;
+    let (Some(&of), Some(_)) = (tokens.get(1), tokens.get(2)) else {
+        return Err(tokens[0].end_error("Expected `trail held FROM-TO`".into()));
+    };
+    let (at, region) = placed(of)?;
+    let all = carried(of.text, parts, false).unwrap_or_default();
+    if all.is_empty() {
+        return Ok(Vec::new());
+    }
+    let at = shape.place(region, at);
+    let mut words: Vec<Word> = tokens.iter().map(|&t| copy(t)).collect();
+    words[1].text = all.join(",");
+    let mut say = |text: String, pos: Position| words.push(Word { text, pos });
+    say(format!("ramp={}", ramp.text), ramp.pos);
+    say(format!("at={},{}", write(at.0), write(at.1)), of.pos);
+    Ok(vec![Made {
+        words,
+        children: Vec::new(),
+    }])
+}
+
+/// Where a joint is, and the region of the body it is on.
+fn placed(of: Token) -> Parsed<(Point, Region)> {
+    let (at, _) = joint(of.text).ok_or_else(|| {
+        let names: Vec<_> = JOINTS.iter().map(|j| j.0).collect();
+        of.error(
+            ErrorCode::UnknownName,
+            format!(
+                "No joint `{}`; expected {}, far_shin or all",
+                of.text,
+                names.join(", ")
+            ),
+        )
+    })?;
+    let region = LAYERS
+        .iter()
+        .find(|l| l.0 == of.text)
+        .map_or(Region::Torso, |l| l.1);
+    Ok((at, region))
 }
 
 /// A line of an action, as the lines of a motion.
@@ -1388,25 +1518,11 @@ fn movement(node: &Node, parts: &Parts, shape: &Shape) -> Parsed<Vec<Made>> {
     };
     match first.text {
         "swing" | "bend" | "turn" => {
-            let (at, _) = joint(of.text).ok_or_else(|| {
-                let names: Vec<_> = JOINTS.iter().map(|j| j.0).collect();
-                of.error(
-                    ErrorCode::UnknownName,
-                    format!(
-                        "No joint `{}`; expected {} or far_shin",
-                        of.text,
-                        names.join(", ")
-                    ),
-                )
-            })?;
+            let (at, region) = placed(of)?;
             let all = carried(of.text, parts, false).unwrap_or_default();
             if all.is_empty() {
                 return Ok(made);
             }
-            let region = LAYERS
-                .iter()
-                .find(|l| l.0 == of.text)
-                .map_or(Region::Torso, |l| l.1);
             let at = shape.place(region, at);
             let mut rest = rest();
             // Poses are the same for all; steps are as long as the body takes them.
@@ -1430,6 +1546,15 @@ fn movement(node: &Node, parts: &Parts, shape: &Shape) -> Parsed<Vec<Made>> {
             all.extend(carried(of.text, parts, true).unwrap_or_default());
             line(all.join(","), rest);
         }
+        // All of it goes by as many pixels, whatever the body.
+        "move" | "stretch" if of.text == "all" => line("all".into(), rest()),
+        "hold" => {
+            let mut rest = rest();
+            if let Some(w) = rest.first_mut() {
+                w.text = paced(&w.text, shape);
+            }
+            line(of.text.to_owned(), rest);
+        }
         "move" => {
             let mut all = named(of.text);
             if joint(of.text).is_some() {
@@ -1449,7 +1574,7 @@ fn movement(node: &Node, parts: &Parts, shape: &Shape) -> Parsed<Vec<Made>> {
             return Err(first.error(
                 ErrorCode::Syntax,
                 format!(
-                    "Unknown action line `{other}`; expected `swing`, `bend`, `turn`, `move`, `hide` or `show`"
+                    "Unknown action line `{other}`; expected `swing`, `bend`, `turn`, `move`, `stretch`, `hide`, `show`, `hold`, `spin` or `trail`"
                 ),
             ));
         }

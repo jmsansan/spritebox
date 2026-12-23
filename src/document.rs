@@ -123,6 +123,8 @@ pub struct Document {
     pub(crate) characters: Vec<String>,
     /// Motions that stand on nothing, for [`Document::critique`].
     pub(crate) floats: Vec<String>,
+    /// Animations that are effects.
+    pub(crate) effects: Vec<String>,
     /// Where the definitions are in the text, for [`Document::lint`].
     pub(crate) sources: crate::lint::Sources,
     /// Where pixels come from, for [`Document::trace`].

@@ -14,7 +14,8 @@ keeps the art from looking generated.
    - `character`: people. A body and what it wears, from `import spritebox:people`; it
      walks four ways. Read `spritebox library people` for what there is, change the body
      and the hat or hair of each, and add one `item` of your own to those who matter.
-   - `motion`: to make a figure swim, breathe, wave, blink or walk, with `feet=`.
+   - `motion`: to make a figure swim, breathe, wave, blink or walk, with `feet=`; with keys,
+     to make it strike, jump or fall. `effect`: slashes, bursts, rings, dust and sparks.
    - Rows of keys: icons, tiles, panels, faces, and anything under 24 pixels.
    - `rig`: to animate a character, or to put a still one together from pieces, with a
      single pose. Draw its pieces as rows, without an outline.
@@ -37,7 +38,11 @@ keeps the art from looking generated.
    compare FILE PICTURE --out board.png` says how the colors, light and detail differ.
    Take its look, not its drawings: what you draw is your own.
 6. **Animate with intent.** Anticipate, act, follow through; hold the poses that
-   matter longer. In a walk, one foot is always on the ground: give the rig `feet=`
+   matter longer. For a blow: go back slowly and `hold` it, strike in two or three frames
+   with `:hit`, `hold` the blow, and come back with `ease`. What is loose comes late:
+   `drag=`. The blow leaves a `trail`, lands with an `effect` and dust, and what it hits
+   flashes with `:fill`, squashes with `stretch` and swings to rest. Turn the body, not
+   only the arm. In a walk, one foot is always on the ground: give the rig `feet=`
    and `ground=`. Watch it: `spritebox gif FILE --sprite NAME --out a.gif`, or its
    frames side by side with `look`.
 
@@ -69,7 +74,7 @@ To go on from art that exists, `spritebox import ART.png --out FILE` makes text 
 
 The full reference: `README.md`, and `docs/figures.md` for rigs and the rest. In the
 repository, `examples/atelier` has creatures, people, furniture, a
-room, a street, tiles and an interface.
+room, a street, a duel, tiles and an interface.
 
 ## Drawing with someone watching
 

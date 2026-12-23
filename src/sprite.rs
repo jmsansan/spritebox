@@ -384,6 +384,46 @@ impl Sprite {
         sprite
     }
 
+    /// Every visible pixel in one key (`:fill(key)`): the flash of a hit, or a shadow.
+    pub fn fill(&self, key: char) -> Result<Sprite> {
+        if self.palette.color(key).is_none() {
+            return Err(Error::new(
+                ErrorCode::UnknownName,
+                format!("Key `{key}` is not in palette `{}`", self.palette.name),
+            ));
+        }
+        let mut sprite = self.clone();
+        sprite.name = format!("{}:fill({key})", self.name);
+        for (i, layer) in sprite.layers.iter_mut().enumerate() {
+            let palette = self.layer_palette(i);
+            for k in &mut layer.keys {
+                if palette.color(*k).is_some_and(|c| c.a > 0) {
+                    *k = key;
+                }
+            }
+            layer.palette = None;
+        }
+        Ok(sprite)
+    }
+
+    /// `percent` of the pixels taken away in an ordered pattern (`:fade(percent)`): what
+    /// goes, or has gone.
+    pub fn fade(&self, percent: u32) -> Sprite {
+        const ORDER: [u32; 16] = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+        let mut sprite = self.clone();
+        sprite.name = format!("{}:fade({percent})", self.name);
+        let wide = self.width as usize;
+        for layer in &mut sprite.layers {
+            for (i, key) in layer.keys.iter_mut().enumerate() {
+                let place = i / wide % 4 * 4 + i % wide % 4;
+                if (ORDER[place] * 100 + 50) / 16 < percent {
+                    *key = EMPTY;
+                }
+            }
+        }
+        sprite
+    }
+
     /// The same keys colored by `palette` (`:swap(palette)`), which must have every
     /// key that the sprite uses. A sprite whose layers use more than one palette
     /// cannot be swapped.

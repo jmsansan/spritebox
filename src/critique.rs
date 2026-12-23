@@ -407,8 +407,16 @@ impl Document {
         let mut critique = Critique::default();
         let mut found: Vec<(NoteCode, String, String)> = Vec::new();
         let mut pixels: BTreeMap<&str, Pixels> = BTreeMap::new();
+        // What is left in the air has neither form nor weight to judge.
+        let airy = |name: &str| {
+            let base = name.rsplit_once('.').map_or(name, |n| n.0);
+            self.effects.iter().any(|e| e == base)
+        };
         for sprite in self.sprites.iter().chain(&self.frame_sprites) {
             let name = sprite.name();
+            if airy(name) {
+                continue;
+            }
             if (used.contains(name) && !framed.contains(name))
                 || sprite.slice.is_some()
                 || sprite.layers.iter().any(|l| l.text)
@@ -663,7 +671,8 @@ fn judge_motion(animation: &Animation, frames: &[&Pixels]) -> Vec<(NoteCode, Str
         bottoms.iter().min().copied().unwrap_or(0),
         bottoms.iter().max().copied().unwrap_or(0),
     );
-    if (1..=3).contains(&(high - low)) {
+    // What is done once may leap, kneel or fall.
+    if animation.looping() && (1..=3).contains(&(high - low)) {
         say(
             NoteCode::Ground,
             format!(

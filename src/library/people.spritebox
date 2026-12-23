@@ -184,25 +184,25 @@ item hair_bob main=hair
 item hair_braids main=hair tie=tie
   head front
     part fringe blob 11,17 11.5,9 18,4 27,5.4 30,12 29.4,16 26,12.5 22,11.5 18,13.5 15,17 13.6,21 ramp=main rim=1 edge=auto
-    part braid tube 13,19,2 12,24,2.2 13,29,2 14,33,1.2 ramp=main tone=1 stripes=main,3,1,1 edge=auto
-    part braid_b tube 28,18,1.6 28.4,23,1.8 27.4,28,1.5 26.6,31,0.9 ramp=main edge=auto
+    part braid tube 13,19,2 12,24,2.2 13,29,2 14,33,1.2 ramp=main tone=1 stripes=main,3,1,1 drag=1.5,0.3 edge=auto
+    part braid_b tube 28,18,1.6 28.4,23,1.8 27.4,28,1.5 26.6,31,0.9 ramp=main drag=1.5,0.3 edge=auto
     part bow ellipse at=13.8,31.6 r=1.8,1.3 ramp=tie edge=auto
   head back
     part crown blob 11,14 13,7 20,3.5 27,6 29.5,13 28,20 22,24 15,23 11.5,19 ramp=main rim=1 edge=auto
     part parting tube 20,4,0.6 20.4,13,0.6 20,22,0.6 ramp=main tone=-2 in=crown outline=none
-    part braid tube 14.4,19,2 13.4,25,2.2 14,31,2 14.6,34,1 ramp=main tone=1 stripes=main,3,1,1 edge=auto
-    part braid_b tube 26,19,2 27,25,2.2 26,31,2 25.6,34,1 ramp=main tone=1 stripes=main,3,1,1 edge=auto
+    part braid tube 14.4,19,2 13.4,25,2.2 14,31,2 14.6,34,1 ramp=main tone=1 stripes=main,3,1,1 drag=1.5,0.3 edge=auto
+    part braid_b tube 26,19,2 27,25,2.2 26,31,2 25.6,34,1 ramp=main tone=1 stripes=main,3,1,1 drag=1.5,0.3 edge=auto
     part bow ellipse at=14.4,32.4 r=1.8,1.3 ramp=tie edge=auto
     part bow_b ellipse at=25.8,32.4 r=1.8,1.3 ramp=tie edge=auto
 
 item hair_long main=hair
   behind with=head front
-    part fall blob 9.6,12 20,4 31,12 32,26 30,35 24,37 14,36.6 9,33 8.4,24 ramp=main tone=-1 edge=auto
+    part fall blob 9.6,12 20,4 31,12 32,26 30,35 24,37 14,36.6 9,33 8.4,24 ramp=main tone=-1 drag=1.5,0.2 edge=auto
   head front
     part fringe blob 10,24 9.6,12 14,4.6 21,2.4 28.4,5 31.4,12 31,23 29.4,17 27.6,11.4 22,8.6 17,12 15.4,18 14.4,26 12,30 ramp=main rim=1 edge=auto
     part shine tube 13,10,0.8 18,5.6,0.9 25,5.6,0.6 ramp=main tone=2 in=fringe outline=none
   head back
-    part fall blob 9.6,14 13,5.6 20.4,2.6 28,5.4 31,13 32,26 30.6,35 25,36.4 20,38 15,36.4 9.4,35 8.6,25 ramp=main rim=1 edge=auto
+    part fall blob 9.6,14 13,5.6 20.4,2.6 28,5.4 31,13 32,26 30.6,35 25,36.4 20,38 15,36.4 9.4,35 8.6,25 ramp=main rim=1 drag=1.5,0.2 edge=auto
     part shine tube 13,10.6,0.9 20,8.4,1 27.6,10.6,0.7 ramp=main tone=2 in=fall outline=none
     part line tube 16,14,0.7 14.4,34,0.6 ramp=main tone=-1 in=fall outline=none
     part line_b tube 21,14,0.7 20.4,35,0.6 ramp=main tone=-1 in=fall outline=none
@@ -269,14 +269,14 @@ item hair_crest main=hair
 
 item hair_tail main=hair tie=tie
   behind with=head front
-    part tail tube 12,9,2.6 5.6,12,3 4.4,20,2.8 7,27,1.2 ramp=main rim=1 edge=auto
+    part tail tube 12,9,2.6 5.6,12,3 4.4,20,2.8 7,27,1.2 ramp=main rim=1 drag=2,0.3 edge=auto
   head front
     part cap blob 11,18 11,9.6 17,4.6 25,4.4 30,9.6 30.4,17 27.4,12.4 22.4,9 17.6,12.4 14.4,18.6 ramp=main rim=1 edge=auto
     part band ellipse at=11.6,8.6 r=1.7,2.2 ramp=tie edge=auto
     part shine tube 15,8,0.6 20,6,0.8 25,7,0.5 ramp=main tone=2 in=cap outline=none
   head back
     part cap blob 11,15 12.6,7.4 20,4 27.4,6.4 29.6,13 27.6,19.6 20,21.6 13,19.6 ramp=main rim=1 edge=auto
-    part tail tube 20,9,2.6 22.4,15,3.2 21,23,3 23,30,1.2 ramp=main tone=1 rim=1 edge=auto
+    part tail tube 20,9,2.6 22.4,15,3.2 21,23,3 23,30,1.2 ramp=main tone=1 rim=1 drag=2,0.3 edge=auto
     part band ellipse at=20,8.6 r=2.4,1.5 ramp=tie edge=auto
 
 ; Around a bald top.
@@ -444,7 +444,7 @@ item coat main=cloth
   far_forearm
     part cuff tube 26.6,33.4,2.3 26.8,37.8,2.3 ramp=main tone=-1
   torso
-    part body blob 13.6,27 20,25 26.4,27 27.6,38 29,46.4 20,48.6 11.4,46.4 12.4,37 ramp=main rim=1 edge=auto
+    part body blob 13.6,27 20,25 26.4,27 27.6,38 29,46.4 20,48.6 11.4,46.4 12.4,37 ramp=main rim=1 drag=1,0.4 edge=auto
   torso front
     part placket tube 21.4,28,0.7 22,37,0.7 22,47,0.7 ramp=main tone=-2 in=body outline=none
     part button ellipse at=20,32 r=0.8,0.8 ramp=main tone=3 in=body outline=none
@@ -483,7 +483,7 @@ item dress main=cloth trim=trim
   far_arm
     part sleeve tube 24.5,28.5,2.4 25.6,31.4,2.4 ramp=main tone=-1
   torso
-    part skirt blob 15,34 20,33 25.4,34 28,42 30,49.6 24,51 20,50 15,51.2 10.4,49.6 12.6,42 ramp=main rim=1 edge=auto
+    part skirt blob 15,34 20,33 25.4,34 28,42 30,49.6 24,51 20,50 15,51.2 10.4,49.6 12.6,42 ramp=main rim=1 drag=1.2,0.4 edge=auto
     part fold tube 17.6,38,0.6 15.4,50,0.6 ramp=main tone=-2 in=skirt outline=none
     part fold_b tube 22.6,38,0.6 24.6,50,0.6 ramp=main tone=-2 in=skirt outline=none
     part body blob 14.6,27 20,25.6 25.6,27 25.4,33 24.6,36.4 20,37 15.6,36.4 14.8,33 ramp=main rim=1
@@ -499,7 +499,7 @@ item robe main=cloth trim=trim
   far_forearm
     part cuff tube 26.8,33.4,2.6 27.2,37.6,3.2 ramp=main tone=-1
   torso
-    part body blob 13.8,27 20,25 26.2,27 27,38 29.6,50 30.4,56.6 20,58 10,56.6 11,50 13,38 ramp=main rim=1 edge=auto
+    part body blob 13.8,27 20,25 26.2,27 27,38 29.6,50 30.4,56.6 20,58 10,56.6 11,50 13,38 ramp=main rim=1 drag=1.5,0.4 edge=auto
     part fold tube 17,42,0.6 15,57,0.6 ramp=main tone=-2 in=body outline=none
     part fold_b tube 24,42,0.6 26,57,0.6 ramp=main tone=-2 in=body outline=none
     part sash tube 13.6,37.4,1.3 20,38.8,1.3 27,37.4,1.3 ramp=trim edge=auto
@@ -554,11 +554,11 @@ item breastplate main=trim
 
 item cape main=cloth
   behind front
-    part fall blob 14,26 26,26 29.6,40 31.6,52 21,54 9,52 10.6,40 ramp=main tone=-1 edge=auto
+    part fall blob 14,26 26,26 29.6,40 31.6,52 21,54 9,52 10.6,40 ramp=main tone=-1 drag=2.5,0.25 edge=auto
   over front
     part clasp tube 15,27,1.4 20.5,29,1.5 25.6,26.8,1.2 ramp=main tone=1 edge=auto
   over back
-    part fall blob 14,25.6 20,25 26.4,25.6 29,38 31,52 26,54 20,53 14,54.2 9.4,52 11.2,38 ramp=main rim=1 edge=auto
+    part fall blob 14,25.6 20,25 26.4,25.6 29,38 31,52 26,54 20,53 14,54.2 9.4,52 11.2,38 ramp=main rim=1 drag=2.5,0.25 edge=auto
     part fold tube 17,32,0.7 14.4,53,0.7 ramp=main tone=-2 in=fall outline=none
     part fold_b tube 23,32,0.7 25.6,53,0.7 ramp=main tone=-2 in=fall outline=none
 
@@ -572,9 +572,9 @@ item scarf main=trim
   over
     part wrap tube 14.8,26.2,2.2 20.5,28,2.3 26,26,2 ramp=main rim=1 edge=auto
   over front
-    part end tube 17,28,1.8 15.8,34,2 16.6,38,1.8 ramp=main tone=1 stripes=main,4,1.4 edge=auto
+    part end tube 17,28,1.8 15.8,34,2 16.6,38,1.8 ramp=main tone=1 stripes=main,4,1.4 drag=2,0.3 edge=auto
   over back
-    part end tube 23,28,1.8 24.6,34,2 24,39,1.8 ramp=main tone=1 stripes=main,4,1.4 edge=auto
+    part end tube 23,28,1.8 24.6,34,2 24,39,1.8 ramp=main tone=1 stripes=main,4,1.4 drag=2,0.3 edge=auto
 
 item satchel main=leather
   over front
@@ -629,6 +629,62 @@ item spoon main=leather
   held
     part shaft tube 13.4,42.6,0.8 13.2,30,0.8 ramp=main edge=auto
     part bowl ellipse at=13.2,28 r=2.2,2.6 ramp=main tone=1 edge=auto
+
+; Long ends that stream behind.
+item long_scarf main=trim
+  behind front
+    part end tube 17,27.5,2 10,33,2.5 7.6,42,2.6 9.6,50,1.6 ramp=main stripes=main,6,1.6 drag=3,0.3 edge=auto
+    part end_b tube 16.4,28,1.7 8,31,2.1 4.4,38,2.2 5,44.6,1.4 ramp=main tone=-1 drag=2.4,0.3 edge=auto
+  over
+    part wrap tube 14.8,26.2,2.2 20.5,28,2.3 26,26,2 ramp=main rim=1 edge=auto
+  over back
+    part end tube 22,28,2 25.4,35,2.5 24,43,2.6 26.4,51,1.6 ramp=main tone=1 stripes=main,6,1.6 drag=3,0.3 edge=auto
+    part end_b tube 20,28,1.7 17.4,35,2.1 18.6,41,2.2 16.4,46.6,1.4 ramp=main drag=2.4,0.3 edge=auto
+
+item sash main=trim
+  over
+    part band tube 13.8,37.6,1.5 20,38.8,1.6 26.6,37.6,1.5 ramp=main rim=1 edge=auto
+  over front
+    part end tube 15.4,38.6,1.7 14,44,2 14.8,50,1.4 ramp=main tone=1 drag=2,0.3 edge=auto
+  over back
+    part end tube 21,38.8,1.7 23,44,2.1 22,51,1.4 ramp=main tone=1 drag=2,0.3 edge=auto
+
+; ---- Weapons ----
+;
+; At rest they point ahead and down, from the hand at 13.8,40.3. What an action turns
+; `held` by is the same for all of them.
+
+item sword main=metal grip=leather
+  held
+    part blade tube 16.6,42.2,2 28.4,50.5,1.8 35.6,55.4,0.4 ramp=main tone=1 edge=auto
+    part fuller line from=18,43 to=29,51 key=main@2
+    part guard tube 14.9,45,1 18.4,39.8,1 ramp=grip tone=1 edge=auto
+    part haft tube 11.4,38.6,1.1 16,41.8,0.9 ramp=grip edge=auto
+    part hand tube 13.3,39.3,1.4 14.6,40.9,1.4 ramp=skin edge=auto
+
+item dagger main=metal grip=leather
+  held
+    part blade tube 16.4,42.1,1.5 21.4,45.6,1.2 24.6,47.8,0.4 ramp=main tone=1 edge=auto
+    part guard tube 15.2,43.8,0.8 17.4,40.4,0.8 ramp=grip tone=1 edge=auto
+    part hand tube 13.3,39.3,1.4 14.6,40.9,1.4 ramp=skin edge=auto
+
+item axe main=metal grip=leather
+  held
+    part haft tube 9.8,37.5,1 27.6,49.8,1 ramp=grip edge=auto
+    part head blob 22.6,45 27.4,48.4 31.6,43.4 30.4,38.6 26.6,37.8 ramp=main tone=1 rim=1 edge=auto
+    part hand tube 13.3,39.3,1.4 14.6,40.9,1.4 ramp=skin edge=auto
+
+item spear main=metal grip=leather tassel=tie
+  held
+    part shaft tube 3.4,33.1,0.9 33.4,53.9,0.9 ramp=grip edge=auto
+    part point blob 31.4,50.4 35,52 41.4,59.4 32.6,56.6 30.6,54.2 ramp=main tone=1 rim=1 edge=auto
+    part tuft tube 30.8,52,1.6 29.4,55.6,1.4 28,58.4,0.6 ramp=tassel drag=2,0.5 edge=auto
+    part hand tube 13.3,39.3,1.4 14.6,40.9,1.4 ramp=skin edge=auto
+
+item shield main=cloth rim=metal
+  far_forearm
+    part face ellipse at=28.6,37 r=5,6.4 ramp=main rim=1 edge=auto
+    part boss ellipse at=29,37 r=1.8,2.2 ramp=rim tone=1 edge=auto
 
 ; ---- What they do ----
 
@@ -702,3 +758,161 @@ action work frames=8 ticks=6 room=12,8
   swing held 44 -20
   turn torso 5
   swing torso 5
+
+; ---- Fighting ----
+;
+; Blows begin and end in the pose of `ready`, so that one can follow another. The
+; blow is the frame that `hold` keeps longest: a game hurts what it hits then.
+
+action ready frames=8 ticks=8 feet=near_shin,far_shin
+  turn torso 6
+  swing torso 1.5
+  turn near_arm -20
+  swing near_arm 3 60
+  turn near_forearm -35
+  turn far_arm -12
+  turn far_forearm -50
+  turn far_leg -16
+  turn far_shin 14
+  turn near_leg 12
+  turn near_shin 10
+  hide eyes 7
+  show shut 7
+
+; Down from over the shoulder.
+action slash once frames=12 ticks=3 room=26,18 feet=near_shin,far_shin
+  turn torso 1:6 4:-12 6:20:hit 8:23:settle 12:6
+  turn head 1:0 4:8 6:-10:hit 12:0
+  turn near_arm 1:-20 4:-160 6:-50:hit 8:-38:settle 12:-20
+  turn near_forearm 1:-35 4:-55 6:-8:hit 8:-8 12:-35
+  turn held 1:0 4:-10 6:36:hit 8:30:settle 12:0
+  turn far_arm 1:-12 4:-60 6:42:hit 8:48 12:-12
+  turn far_forearm 1:-50 4:-20 6:-30:hit 12:-50
+  turn far_leg 1:-16 4:-6 6:-40:hit 8:-42 12:-16
+  turn far_shin 1:14 4:12 6:30:hit 12:14
+  turn near_leg 1:12 4:4 6:36:hit 8:38 12:12
+  turn near_shin 1:10 4:16 6:8:hit 12:10
+  move all 1:0,0 4:-3,0 6:7,0:hit 8:8,0 12:0,0
+  trail held 5-7
+  hold 4 5
+  hold 7 7
+
+; Back up from below: what follows a `slash`.
+action backslash once frames=12 ticks=3 room=26,18 feet=near_shin,far_shin
+  turn torso 1:6 4:22 6:-10:hit 8:-13:settle 12:6
+  turn head 1:0 4:-8 6:6:hit 12:0
+  turn near_arm 1:-20 4:28 6:-120:hit 8:-150:settle 12:-20
+  turn near_forearm 1:-35 4:-6 6:-20:hit 8:-34 12:-35
+  turn held 1:0 4:66 6:-10:hit 8:-26:settle 12:0
+  turn far_arm 1:-12 4:-40 6:30:hit 12:-12
+  turn far_leg 1:-16 4:-30 6:-22:hit 12:-16
+  turn far_shin 1:14 4:34 6:12:hit 12:14
+  turn near_leg 1:12 4:22 6:30:hit 12:12
+  turn near_shin 1:10 4:26 6:4:hit 12:10
+  move all 1:0,0 4:2,0 6:5,0:hit 12:0,0
+  trail held 5-7
+  hold 4 4
+  hold 7 7
+
+action thrust once frames=11 ticks=3 room=30,6 feet=near_shin,far_shin
+  turn torso 1:6 4:-6 6:24:hit 8:26:settle 11:6
+  turn head 1:0 4:4 6:-16:hit 11:0
+  turn near_arm 1:-20 4:46 6:-106:hit 8:-108 11:-20
+  turn near_forearm 1:-35 4:-112 6:-6:hit 11:-35
+  turn held 1:0 4:36 6:50:hit 8:50 11:0
+  turn far_arm 1:-12 4:-50 6:50:hit 11:-12
+  turn far_leg 1:-16 4:-8 6:-50:hit 8:-52 11:-16
+  turn far_shin 1:14 4:18 6:44:hit 11:14
+  turn near_leg 1:12 4:16 6:46:hit 8:48 11:12
+  turn near_shin 1:10 4:24 6:4:hit 11:10
+  move all 1:0,0 4:-5,0 6:11,0:hit 8:12,0 11:0,0
+  hold 4 5
+  hold 7 7
+
+; A leap, and all its weight behind the blow.
+action slam once frames=15 ticks=3 room=26,26 feet=near_shin,far_shin
+  turn torso 1:6 3:24 6:-16 8:-20 9:26:hit 11:30:settle 15:6
+  turn head 1:0 3:-10 8:10 9:-14:hit 15:0
+  turn near_arm 1:-20 3:20 6:-165 8:-178 9:-52:hit 11:-40:settle 15:-20
+  turn near_forearm 1:-35 3:-20 8:-50 9:-6:hit 11:-6 15:-35
+  turn held 1:0 3:-10 8:-15 9:32:hit 11:20:settle 15:0
+  turn far_arm 1:-12 3:30 6:-140 8:-150 9:20:hit 15:-12
+  turn far_leg 1:-16 3:-40 6:-62 8:-50 9:-52:hit 11:-54 15:-16
+  turn far_shin 1:14 3:62 6:80 8:50 9:62:hit 15:14
+  turn near_leg 1:12 3:-12 6:24 8:34 9:32:hit 15:12
+  turn near_shin 1:10 3:58 6:72 8:60 9:40:hit 15:10
+  move all 1:0,0 3:-2,0 6:2,-17:settle 8:5,-14 9:9,0:hit 11:9,0 15:0,0
+  stretch all 1:1,1 3:1.06,0.92 5:0.95,1.07 8:0.96,1.05 9:1.1,0.88:hit 12:1,1:over 15:1,1
+  trail held 8-10
+  hold 7 5
+  hold 10 8
+
+; All the way round, with the arms out.
+action whirl once frames=14 ticks=2 room=26,8 feet=near_shin,far_shin
+  turn torso 1:6 3:-8 5:4 11:4 14:6
+  turn near_arm 1:-20 3:30 5:-72:hit 11:-78 14:-20
+  turn near_forearm 1:-35 3:-20 5:-4:hit 11:-4 14:-35
+  turn held 1:0 3:20 5:42:hit 11:46 14:0
+  turn far_arm 1:-12 3:-60 5:-84:hit 11:-84 14:-12
+  turn far_forearm 1:-50 5:-6 11:-6 14:-50
+  turn far_leg 1:-16 3:-24 5:-8 11:-12 14:-16
+  turn far_shin 1:14 3:40 5:10 11:20 14:14
+  turn near_leg 1:12 5:22 11:20 14:12
+  turn near_shin 1:10 5:50 11:30 14:10
+  spin 5-11 2
+  hold 3 5
+  hold 12 5
+
+action cast once frames=14 ticks=4 room=8,16 feet=near_shin,far_shin
+  turn torso 1:0 4:12 7:-10:over 11:-10 14:0
+  turn head 1:0 4:10 7:-12:over 11:-12 14:0
+  turn near_arm 1:0 4:20 7:-128:over 11:-130 14:0
+  turn near_forearm 1:0 4:-60 7:-14:over 11:-14 14:0
+  turn held 1:0 4:20 7:140:over 11:140 14:0
+  turn far_arm 1:0 4:10 7:-118:over 11:-122 14:0
+  turn far_forearm 1:0 4:-80 7:-20:over 11:-20 14:0
+  stretch all 1:1,1 4:1.05,0.93 7:0.97,1.05:over 11:1,1 14:1,1
+  hide eyes 4-6
+  show shut 4-6
+  hold 7-10 5
+
+action hurt once frames=8 ticks=3 room=10,4 feet=near_shin,far_shin
+  turn torso 1:-4 2:-26:settle 4:-22 8:6
+  turn head 1:-6 2:-22:settle 4:-10 8:0
+  turn near_arm 1:-20 2:-70:settle 8:-20
+  turn near_forearm 1:-35 2:-50:settle 8:-35
+  turn far_arm 1:-12 2:-80:settle 8:-12
+  turn far_leg 1:-16 2:-30:settle 8:-16
+  turn far_shin 1:14 2:6:settle 8:14
+  turn near_leg 1:12 2:6:settle 8:12
+  turn near_shin 1:10 2:30:settle 8:10
+  move all 1:-2,0 3:-8,0:settle 8:0,0
+  hide eyes 1-5
+  show shut 1-5
+  hold 2 6
+
+; It ends lying down, and stays so.
+action fall once frames=12 ticks=3 room=44,2
+  turn all 1:0 3:-10 8:-88:hit 10:-80:settle 12:-88:hit
+  turn torso 1:0 3:-14 8:4 12:4
+  turn near_arm 1:0 3:-60 8:-150 12:-165
+  turn far_arm 1:0 3:-70 8:-120 12:-140
+  turn far_leg 1:0 4:-24 8:-14 12:-6
+  turn far_shin 1:0 4:40 8:24 12:12
+  turn near_shin 1:0 4:26 8:10 12:4
+  move all 1:0,0 3:-3,0 8:4,-8:hit 10:4,-10 12:4,-9
+  hide eyes 1-12
+  show shut 1-12
+  hold 2 5
+
+action jump once frames=12 ticks=4 room=4,22 feet=near_shin,far_shin
+  turn torso 1:0 3:18 5:-4 9:10 12:0
+  turn near_arm 1:0 3:40 5:-150:settle 8:-120 10:20 12:0
+  turn far_arm 1:0 3:36 5:-140:settle 8:-110 10:20 12:0
+  turn far_leg 1:0 3:-46 5:6 7:-44 9:-10 10:-40 12:0
+  turn far_shin 1:0 3:78 5:4 7:70 9:14 10:66 12:0
+  turn near_leg 1:0 3:-34 5:10 7:-14 9:-4 10:-30 12:0
+  turn near_shin 1:0 3:74 5:10 7:64 9:14 10:60 12:0
+  move all 1:0,0 4:0,0 7:0,-20:settle 10:0,0:hit 12:0,0
+  stretch all 1:1,1 3:1.08,0.9 5:0.94,1.08 9:0.95,1.06 10:1.1,0.88:hit 12:1,1:over
+  hold 3 5

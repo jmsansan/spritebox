@@ -24,6 +24,8 @@ impl<'a> Parser<'a, '_> {
     pub(super) fn animation_sets(&self) -> Vec<SetDef<'a>> {
         self.animations
             .iter()
+            // Effects come and go: no frame is like the others.
+            .filter(|a| !self.effects.iter().any(|e| e == a.name.text))
             .map(|a| {
                 let frames = a
                     .frames
@@ -117,21 +119,37 @@ impl<'a> Parser<'a, '_> {
         Ok(())
     }
 
-    /// An animation of generated sprites, each shown for the same time.
+    /// The sprite that an animation which ends shows after some ticks; `None` for
+    /// others.
+    pub(super) fn once_sprite(&self, name: &str, ticks: u32) -> Option<&'a str> {
+        let mut found = self.animations.iter();
+        let def = found.find(|a| a.name.text == name && !a.looping)?;
+        let mut left = ticks;
+        for (chain, long) in &def.frames {
+            if left < *long {
+                return Some(chain.base.text);
+            }
+            left -= long;
+        }
+        Some(def.frames.last()?.0.base.text)
+    }
+
+    /// An animation of generated sprites, each with how long it is shown.
     pub(super) fn generated_animation(
         &mut self,
         name: Token<'a>,
         frames: &[Token<'a>],
-        ticks: u32,
+        ticks: &[u32],
+        looping: bool,
     ) {
-        let frame = |&base: &Token<'a>| {
+        let frame = |(&base, &ticks): (&Token<'a>, &u32)| {
             let ops = Vec::new();
             (Chain { base, ops }, ticks)
         };
         self.animations.push(AnimationDef {
             name,
-            looping: true,
-            frames: frames.iter().map(frame).collect(),
+            looping,
+            frames: frames.iter().zip(ticks).map(frame).collect(),
             complete: true,
         });
     }

@@ -26,6 +26,7 @@ jobs += [("gif", "folk", n + ".gif", "--sprite", n, "--scale", "3") for n, _ in 
 jobs += [("gif", "street", "town.gif", "--sprite", "town", "--scale", "3")]
 jobs += [("gif", "street", n + ".gif", "--sprite", n, "--scale", "3") for n in ("van", "cat_idle", "street_lamp", "postbox", "table_set")]
 jobs += [("gif", "home", "home.gif", "--sprite", "home", "--scale", "3")]
+jobs += [("gif", "duel", "ring.gif", "--sprite", "ring", "--scale", "3")]
 cast = ["pip", "lila", "astrid", "otis", "boris", "vera", "marga", "tobias", "eloy", "rosa", "kai", "ines"]
 parade = [(f"{p}.walk.{d}", p.capitalize()) for p in cast for d in ("se", "nw")]
 jobs += [("gif", "cast", n + ".gif", "--sprite", n, "--scale", "3") for n, _ in parade]
@@ -71,6 +72,7 @@ figcaption{{text-align:center;padding-top:.25rem}}.night{{background:#1c2350;pad
 <h1>spritebox atelier</h1>
 <h2>A corner of the town at night</h2><div class="night">{img("town.gif", "A cafe at night, with people passing by")}</div>
 <h2>A flat, put together from the catalogue</h2><div class="night">{img("home.gif", "A flat with its neighbours")}</div>
+<h2>Practice at the mushroom ring</h2><div class="night">{img("ring.gif", "A swordswoman strikes a large mushroom")}</div>
 <h2>Walking in four directions</h2>{cards(walks)}
 <h2>Twelve more, from templates</h2>{cards(parade)}
 <h2>On the street</h2>{cards(same(["van", "cat_idle", "street_lamp", "postbox", "table_set"]))}

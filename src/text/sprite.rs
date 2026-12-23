@@ -33,6 +33,8 @@ pub(crate) enum Body<'a> {
     Figure(std::rc::Rc<super::figure::FigureDef<'a>>, bool),
     /// A figure at one moment of a motion.
     Moved(std::rc::Rc<super::figure::Motion<'a>>, u32),
+    /// A frame of an effect; false when some line had an error, which was reported.
+    Effect(std::rc::Rc<super::effect::EffectDef<'a>>, u32, bool),
     /// A pose of a rig, by its place.
     Pose(std::rc::Rc<super::rig::RigDef<'a>>, usize),
     /// Isometric solids; false as for a figure.
@@ -90,7 +92,11 @@ impl SpriteDef<'_> {
             Body::Pose(rig, i) => rig.chains(*i).iter().map(|c| c.base).collect(),
             Body::Iso(iso, _) => iso.chains().iter().map(|c| c.base).collect(),
             Body::Isomap(map) => map.chains().iter().map(|c| c.base).collect(),
-            Body::Texture { .. } | Body::Text(_) | Body::Figure(..) | Body::Moved(..) => Vec::new(),
+            Body::Texture { .. }
+            | Body::Text(_)
+            | Body::Figure(..)
+            | Body::Moved(..)
+            | Body::Effect(..) => Vec::new(),
             Body::Grid { layers, .. } => layers
                 .iter()
                 .filter_map(|l| match &l.source {
@@ -590,6 +596,10 @@ impl<'a> Parser<'a, '_> {
             }
             Body::Moved(motion, i) => {
                 self.figure_sprite(def.name, &motion.figure, Some((motion, *i)), palettes)
+            }
+            Body::Effect(effect, i, ok) => {
+                let sprite = self.effect_sprite(def.name, effect, *i, palettes);
+                sprite.filter(|_| *ok).map(|s| (s, 0))
             }
             Body::Figure(figure, ok) => {
                 let sprite = self.figure_sprite(def.name, figure, None, palettes);

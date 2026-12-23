@@ -175,6 +175,36 @@ impl Shape {
         }
     }
 
+    /// Each of its points, in the order written.
+    pub fn points(&self) -> Vec<Point> {
+        match self {
+            Shape::Ellipse { at, .. } => vec![*at],
+            Shape::Capsule { from, to, .. } => vec![*from, *to],
+            Shape::Tube(points) => points.iter().map(|p| p.0).collect(),
+            Shape::Polygon { points, .. } | Shape::Blob(points) => points.clone(),
+            Shape::Fin { base, tips, .. } => base.iter().chain(tips).copied().collect(),
+            Shape::Line { from, to } => [from, to]
+                .map(|p| (p.0 as f64 + 0.5, p.1 as f64 + 0.5))
+                .to_vec(),
+        }
+    }
+
+    /// Where it hangs from, for a part that trails behind what carries it.
+    pub fn hung(&self) -> Hung {
+        match self {
+            Shape::Polygon { points, .. } | Shape::Blob(points) => {
+                let ys = || points.iter().map(|p| p.1);
+                let top = ys().fold(f64::MAX, f64::min);
+                Hung::Along(top, ys().fold(f64::MIN, f64::max))
+            }
+            _ => {
+                let at = self.pivot();
+                let far = self.points().into_iter().map(|p| away(p, at));
+                Hung::From(at, far.fold(0.0, f64::max))
+            }
+        }
+    }
+
     /// How much work drawing the shape is, on a canvas of this size. A test against an
     /// edge is an eighth of what drawing a pixel is.
     pub fn cost(&self, width: u32, height: u32) -> u64 {
@@ -274,6 +304,35 @@ impl Shape {
     }
 }
 
+/// What holds a part that trails: cloth hangs from the line of its top, and the rest
+/// from a point.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Hung {
+    /// The heights of its top and its bottom.
+    Along(f64, f64),
+    /// The point, and how far the farthest is from it.
+    From(Point, f64),
+}
+
+impl Hung {
+    /// What a point of the part hangs from, and how loose it is there, 0 to 1.
+    pub fn point(&self, p: Point) -> (Point, f64) {
+        match *self {
+            Hung::Along(top, bottom) => {
+                let t = ((p.1 - top) / (bottom - top).max(1.0)).clamp(0.0, 1.0);
+                ((p.0, top), t * t)
+            }
+            Hung::From(at, far) => (at, (away(p, at) / far.max(1.0)).min(1.0)),
+        }
+    }
+}
+
+/// How far a point is from another.
+pub(crate) fn away(p: Point, from: Point) -> f64 {
+    let (x, y) = (p.0 - from.0, p.1 - from.1);
+    (x * x + y * y).sqrt()
+}
+
 /// How a figure is bent: each point goes up and down as a wave along the figure, and
 /// sideways as a wave down it, more the farther it is from where it is held.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -366,7 +425,7 @@ fn each(width: u32, height: u32, mut f: impl FnMut(u32, u32, f64, f64)) {
     }
 }
 
-fn lerp(a: Point, b: Point, t: f64) -> Point {
+pub(crate) fn lerp(a: Point, b: Point, t: f64) -> Point {
     (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t)
 }
 
@@ -825,7 +884,7 @@ fn wrap(a: f64, b: f64) -> f64 {
 }
 
 /// A number from 0 to 99 for a place, always the same.
-fn chance(x: i64, y: i64, seed: u32) -> u32 {
+pub(crate) fn chance(x: i64, y: i64, seed: u32) -> u32 {
     let mut n = (x as u32).wrapping_mul(0x9e37_79b1)
         ^ (y as u32).wrapping_mul(0x85eb_ca6b)
         ^ seed.wrapping_mul(0xc2b2_ae35);

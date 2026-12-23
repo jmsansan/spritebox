@@ -3,6 +3,7 @@
 mod animation;
 mod chain;
 mod character;
+mod effect;
 mod figure;
 mod font;
 mod group;
@@ -17,6 +18,7 @@ mod sprite;
 mod texture;
 mod themes;
 mod tiles;
+mod track;
 mod widgets;
 
 use std::collections::HashMap;
@@ -72,7 +74,7 @@ use sprite::SpriteDef;
 use tiles::{TilemapDef, TilesetDef};
 
 /// The directives that start a definition.
-const DIRECTIVES: &str = "`import`, `palette`, `sprite`, `figure`, `motion`, `body`, `item`, `action`, `character`, `rig`, `iso`, `isomap`, `texture`, `animation`, `tileset`, \
+const DIRECTIVES: &str = "`import`, `palette`, `sprite`, `figure`, `motion`, `effect`, `body`, `item`, `action`, `character`, `rig`, `iso`, `isomap`, `texture`, `animation`, `tileset`, \
     `tilemap`, `font`, `text`, `states`, `icons`, `theme`, `screen`, `surface`, `background`, `group` or `lint`";
 
 /// Parses `text`, loading the files it imports through `loader`. Returns the
@@ -155,7 +157,7 @@ pub(crate) fn parse_with(
     let cast = cast.into_iter().flat_map(|c| c.1);
     for node in written.chain(cast).filter(|n| {
         let mut tokens = n.line.tokens.iter();
-        n.keyword() == "motion"
+        matches!(n.keyword(), "motion" | "effect")
             || n.keyword() == "iso"
                 && tokens.any(|t| t.text.starts_with("frames=") || t.text.starts_with("turns="))
     }) {
@@ -200,10 +202,13 @@ pub(crate) fn parse_with(
         cast: &made,
         characters: Vec::new(),
         floats: Vec::new(),
+        effects: Vec::new(),
         widgets: Vec::new(),
         figure_work: 0,
         iso_frame: 0,
         iso_frames: 1,
+        iso_since: 1,
+        iso_ticks: 6,
         iso_ground: None,
         put_isos: Default::default(),
         depths: HashMap::new(),
@@ -338,6 +343,8 @@ struct Parser<'a, 'l> {
     characters: Vec<String>,
     /// Motions of what swims or hangs in the air.
     floats: Vec<String>,
+    /// Animations that are effects, which have no form to judge.
+    effects: Vec<String>,
     widgets: Vec<widgets::WidgetDef<'a>>,
     /// The work of drawing the figures so far.
     figure_work: u64,
@@ -345,6 +352,9 @@ struct Parser<'a, 'l> {
     iso_frame: usize,
     /// How many it has.
     iso_frames: usize,
+    /// The first frame of the line being read, from 1, and the ticks of each frame.
+    iso_since: usize,
+    iso_ticks: u32,
     /// The ground of the iso that is being read, and how far it is turned.
     iso_ground: Option<iso::Ground>,
     /// The isos that others put, whose depths are kept for them.
@@ -562,6 +572,7 @@ impl<'a> Parser<'a, '_> {
             "sprite" => self.sprite(node),
             "figure" => self.figure(node),
             "motion" => self.motion(node),
+            "effect" => self.effect(node),
             "body" | "item" | "action" => self.template(node),
             "character" => self.character(node),
             "rig" => self.rig(node),
@@ -1020,6 +1031,7 @@ impl<'a> Parser<'a, '_> {
             placements: std::mem::take(&mut self.placements),
             characters: std::mem::take(&mut self.characters),
             floats: std::mem::take(&mut self.floats),
+            effects: self.effects.clone(),
             sources: Sources::default(),
             trail: Default::default(),
         };
