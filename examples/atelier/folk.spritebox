@@ -1,0 +1,426 @@
+; The neighbours: three heads tall, turned a little to the side, and each known by
+; their outline alone. A walk each way, and a breath in place.
+import palette.spritebox
+
+; Bruno: a mustard jumper, a satchel and hair that never lies down.
+figure bruno 40x62 palette=atelier outline=0
+  part arm_r tube 24.5,28.5,2 26.6,33,1.9 26.6,37.5,1.7 ramp=gold tone=-1
+  part hand_r tube 26.6,38.6,1.5 26.4,40.4,1.4 ramp=skin
+  part thigh_r tube 22.6,41,2.7 22.6,47.5,2.4 ramp=blue tone=-1
+  part shin_r tube 22.6,47.5,2.4 22.6,54,2.1 ramp=blue tone=-1
+  part shoe_r tube 22.4,56.4,2.1 25.6,57,1.7 ramp=pearl tone=-1
+  part thigh_l tube 17,41,2.8 17,47.5,2.5 ramp=blue edge=auto
+  part shin_l tube 17,47.5,2.5 17,54,2.2 ramp=blue
+  part shoe_l tube 16.8,56.6,2.2 20.2,57.2,1.8 ramp=pearl edge=auto
+  part torso blob 14,27 20,25.5 26,27 26.4,34 26.4,41 20,42.5 13.6,41 13.8,34 ramp=gold rim=1 edge=auto
+  part hem rect at=12,39 size=16x3 ramp=gold tone=-1 in=torso
+  part neck tube 20.5,23,1.8 20.5,26,1.8 ramp=skin tone=-1
+  part collar_a polygon 16,25 20.5,27.5 17,29.5 key=r edge=n
+  part collar_b polygon 20.5,27.5 25,25 24.6,29 key=q edge=n
+  part arm_l tube 14.6,28.5,2.2 13,33.2,2.1 13.4,38,1.9 ramp=gold tone=0 edge=auto
+  part cuff_l tube 13.2,36.6,2 13.4,38.2,2 ramp=gold in=arm_l
+  part hand_l tube 13.5,39.2,1.6 13.8,41,1.5 ramp=skin edge=auto
+  part strap tube 15.5,27,0.7 21,34,0.7 26.4,40,0.7 ramp=umber
+  part bag blob 24,39 30,38.5 31,45 24.5,46 ramp=umber tone=1 rim=1 edge=auto
+  part flap blob 24,39 30,38.5 30.4,41.6 24.4,42.4 ramp=umber tone=2 in=bag
+  part clasp rect at=27,42 size=1x2 key=w shadow=no outline=none
+  part hair_back blob 10.5,15 12,7 19,3 27,5 30,12 29,18 26,21 17,23 11.5,21 ramp=honey tone=-1
+  part face blob 13,13 16,9 25,9 29.4,13 29.2,18 26.4,22.4 22,24 17,22.6 13.5,18.5 ramp=skin tone=1 edge=auto
+  part ear ellipse at=13.6,16.6 r=1.5,2 ramp=skin edge=auto
+  part fringe blob 10.5,16 11,8 18,2.5 27,4 30.5,11 30,17 28,13 25.5,11.5 24,14 21.5,10.5 18.5,14 17,11.5 14.5,14 14,18.5 12,20 ramp=honey rim=1 edge=auto
+  part tuft tube 17,4,1.4 14,1.5,0.6 ramp=honey
+  part strand tube 23,5,0.7 26,8,0.8 27,11,0.5 ramp=honey tone=2 in=fringe outline=none
+  part strand_b tube 19,5,0.7 16,8,0.8 15,12,0.5 ramp=honey tone=2 in=fringe outline=none
+  pixels brows at=17,11
+    333.....33
+  pixels eyes at=17,13
+    .00....00
+    .10....10
+    .0c....0c
+    ..c....c.
+  pixels shut hide=yes at=17,15
+    0..0...0.0
+    .00.....0.
+  pixels blush at=16,18
+    $$........$
+  pixels mouth at=22,19
+    !!
+figure bruno_back 40x62 palette=atelier outline=0
+  part arm_r tube 24.5,28.5,2 26.6,33,1.9 26.6,37.5,1.7 ramp=gold tone=-1
+  part hand_r tube 26.6,38.6,1.5 26.4,40.4,1.4 ramp=skin
+  part thigh_r tube 22.6,41,2.7 22.6,47.5,2.4 ramp=blue tone=-1
+  part shin_r tube 22.6,47.5,2.4 22.6,54,2.1 ramp=blue tone=-1
+  part shoe_r tube 22.4,56.4,2.1 25.6,57,1.7 ramp=pearl tone=-1
+  part thigh_l tube 17,41,2.8 17,47.5,2.5 ramp=blue edge=auto
+  part shin_l tube 17,47.5,2.5 17,54,2.2 ramp=blue
+  part shoe_l tube 16.8,56.6,2.2 20.2,57.2,1.8 ramp=pearl edge=auto
+  part torso blob 14,27 20,25.5 26,27 26.4,34 26.4,41 20,42.5 13.6,41 13.8,34 ramp=gold rim=1 edge=auto
+  part hem rect at=12,39 size=16x3 ramp=gold tone=-1 in=torso
+  part neck tube 20.5,23,1.8 20.5,26,1.8 ramp=skin tone=-1
+  part collar_a polygon 16,25 20.5,27.5 17,29.5 key=r edge=n
+  part collar_b polygon 20.5,27.5 25,25 24.6,29 key=q edge=n
+  part arm_l tube 14.6,28.5,2.2 13,33.2,2.1 13.4,38,1.9 ramp=gold tone=0 edge=auto
+  part cuff_l tube 13.2,36.6,2 13.4,38.2,2 ramp=gold in=arm_l
+  part hand_l tube 13.5,39.2,1.6 13.8,41,1.5 ramp=skin edge=auto
+  part strap tube 25,27,0.7 19,34,0.7 13.6,40,0.7 ramp=umber
+  part head blob 10.5,14 12,7 20,3 28,6 30,13 29.4,19 27.6,23.6 25.6,20.8 23,25 20.6,21.4 17.4,25 15.6,21 12.8,23.4 11,19 ramp=honey rim=1
+  part tuft tube 21,4,1.4 24,1.4,0.6 ramp=honey
+  part swirl tube 18,8,0.7 21.6,8.4,0.8 22.6,11.6,0.6 ramp=honey tone=-1 in=head outline=none
+  part lock tube 15,8,1 13.5,14,1.3 15,20,0.8 ramp=honey tone=-1 in=head outline=none
+  part lock_b tube 22,7,1 24,13,1.3 23,20,0.8 ramp=honey tone=-1 in=head outline=none
+  part lock_c tube 19,6,0.8 18.5,12,1 19.5,18,0.6 ramp=honey tone=2 in=head outline=none
+motion bruno_se bruno frames=8 ticks=5 feet=shoe_l,shoe_r
+  swing thigh_l,shin_l,shoe_l 27
+  swing thigh_r,shin_r,shoe_r 27 180
+  bend shin_l,shoe_l 50 90
+  bend shin_r,shoe_r 50 270
+  swing arm_l,cuff_l,hand_l 24 180
+  swing arm_r,hand_r 24
+motion bruno_sw bruno frames=8 ticks=5 feet=shoe_l,shoe_r mirror=yes
+  swing thigh_l,shin_l,shoe_l 27
+  swing thigh_r,shin_r,shoe_r 27 180
+  bend shin_l,shoe_l 50 90
+  bend shin_r,shoe_r 50 270
+  swing arm_l,cuff_l,hand_l 24 180
+  swing arm_r,hand_r 24
+motion bruno_ne bruno_back frames=8 ticks=5 feet=shoe_l,shoe_r
+  swing thigh_l,shin_l,shoe_l 27
+  swing thigh_r,shin_r,shoe_r 27 180
+  bend shin_l,shoe_l 50 90
+  bend shin_r,shoe_r 50 270
+  swing arm_l,cuff_l,hand_l 24 180
+  swing arm_r,hand_r 24
+motion bruno_nw bruno_back frames=8 ticks=5 feet=shoe_l,shoe_r mirror=yes
+  swing thigh_l,shin_l,shoe_l 27
+  swing thigh_r,shin_r,shoe_r 27 180
+  bend shin_l,shoe_l 50 90
+  bend shin_r,shoe_r 50 270
+  swing arm_l,cuff_l,hand_l 24 180
+  swing arm_r,hand_r 24
+motion bruno_idle bruno frames=8 ticks=9
+  swing arm_l,cuff_l,hand_l 3
+  swing arm_r,hand_r -3
+  hide eyes 6
+  show shut 6
+motion bruno_idle_sw bruno frames=8 ticks=9 mirror=yes
+  swing arm_l,cuff_l,hand_l 3
+  swing arm_r,hand_r -3
+  hide eyes 6
+  show shut 6
+
+; Iris: a straw hat, two braids and garden dungarees.
+figure iris 40x62 palette=atelier outline=0
+  part arm_r tube 24.5,28.5,2 26.6,33,1.9 26.6,37.5,1.7 ramp=pearl tone=0
+  part hand_r tube 26.6,38.6,1.5 26.4,40.4,1.4 ramp=skin
+  part thigh_r tube 22.6,41,2.7 22.6,47.5,2.4 ramp=green tone=-1
+  part shin_r tube 22.6,47.5,2.4 22.6,54,2.1 ramp=skin tone=-1
+  part shoe_r tube 22.4,56.4,2.1 25.6,57,1.7 ramp=umber tone=-1
+  part thigh_l tube 17,41,2.8 17,47.5,2.5 ramp=green edge=auto
+  part shin_l tube 17,47.5,2.5 17,54,2.2 ramp=skin
+  part shoe_l tube 16.8,56.6,2.2 20.2,57.2,1.8 ramp=umber edge=auto
+  part torso blob 15,27 20,25.5 25.4,27 25.4,33 27.6,43 26,46 20,47 14,46 12.6,43 14.6,33 ramp=green rim=1 edge=auto
+  part bib polygon 16.5,28 24.5,28 25,34 16,34 ramp=green tone=1 in=torso
+  part blouse blob 14.6,27 20,25.5 26,27 25,30 21,28.6 16,30 ramp=pearl tone=1
+  part belt tube 14.6,34.4,0.8 20,35.4,0.8 25.6,34.4,0.8 ramp=umber tone=1 in=torso outline=none
+  part fold tube 18,38,0.6 17,46,0.6 ramp=green tone=-2 in=torso outline=none
+  part fold_b tube 23,38,0.6 24,46,0.6 ramp=green tone=-2 in=torso outline=none
+  part neck tube 20.5,23,1.8 20.5,26,1.8 ramp=skin tone=-1
+  part collar polygon 17,25.4 20.5,28 24.4,25.4 23.6,28.6 17.8,28.6 key=r edge=o
+  part arm_l tube 14.6,28.5,2.2 13,33.2,2.1 13.4,38,1.9 ramp=pearl tone=1 edge=auto
+  part hand_l tube 13.5,39.2,1.6 13.8,41,1.5 ramp=skin edge=auto
+  part hair_back blob 10.5,15 12,7 19,3 27,5 30,12 29,18 26,21 17,23 11.5,21 ramp=red tone=-1
+  part face blob 13,13 16,9 25,9 29.4,13 29.2,18 26.4,22.4 22,24 17,22.6 13.5,18.5 ramp=skin tone=1 edge=auto
+  part fringe blob 11,17 11.5,9 18,5 27,6 30,12 29.4,16 26,12.5 22,11.5 18,13.5 15,17 13.6,21 ramp=red rim=1 edge=auto
+  part braid tube 13,19,2 12,24,2.2 13,29,2 14,33,1.2 ramp=red tone=1 stripes=red,3,1,1 edge=auto
+  part tie rect at=13,32 size=2x2 key=O shadow=no outline=none
+  part braid_b tube 28,18,1.6 28.4,23,1.8 27.4,28,1.5 26.6,31,0.9 ramp=red edge=auto
+  pixels brows at=17,11
+    hhh.....hh
+  pixels eyes at=17,13
+    .00....00
+    .10....10
+    .0I....0I
+    ..I....I.
+  pixels shut hide=yes at=17,15
+    0..0...0.0
+    .00.....0.
+  pixels blush at=16,18
+    jj........j
+  pixels mouth at=22,19
+    hh
+  part brim blob 5,13 12,8.4 21,6.6 31,8 35,11.6 28,11.4 20,11 12,13.6 ramp=honey tone=1 rim=1 edge=auto
+  part crown blob 11.4,9.6 12.6,2.6 20,0.8 27.6,2.4 29,8.8 20,9 ramp=honey tone=1 rim=1 edge=auto
+  part ribbon tube 11.6,9,1.3 20,7.8,1.3 28.8,8.2,1.3 ramp=aqua in=crown outline=none
+figure iris_back 40x62 palette=atelier outline=0
+  part arm_r tube 24.5,28.5,2 26.6,33,1.9 26.6,37.5,1.7 ramp=pearl tone=0
+  part hand_r tube 26.6,38.6,1.5 26.4,40.4,1.4 ramp=skin
+  part thigh_r tube 22.6,41,2.7 22.6,47.5,2.4 ramp=green tone=-1
+  part shin_r tube 22.6,47.5,2.4 22.6,54,2.1 ramp=skin tone=-1
+  part shoe_r tube 22.4,56.4,2.1 25.6,57,1.7 ramp=umber tone=-1
+  part thigh_l tube 17,41,2.8 17,47.5,2.5 ramp=green edge=auto
+  part shin_l tube 17,47.5,2.5 17,54,2.2 ramp=skin
+  part shoe_l tube 16.8,56.6,2.2 20.2,57.2,1.8 ramp=umber edge=auto
+  part torso blob 15,27 20,25.5 25.4,27 25.4,33 27.6,43 26,46 20,47 14,46 12.6,43 14.6,33 ramp=green rim=1 edge=auto
+  part straps tube 17,27,1 20,34,0.8 ramp=green tone=-1 in=torso
+  part belt tube 14.6,34.4,0.8 20,35.4,0.8 25.6,34.4,0.8 ramp=umber tone=1 in=torso outline=none
+  part bow blob 17,34 20,36 23,34 23.6,38.6 20,37 16.4,38.6 ramp=pearl tone=1 edge=auto
+  part neck tube 20.5,23,1.8 20.5,26,1.8 ramp=skin tone=-1
+  part collar polygon 17,25.4 20.5,28 24.4,25.4 23.6,28.6 17.8,28.6 key=r edge=o
+  part arm_l tube 14.6,28.5,2.2 13,33.2,2.1 13.4,38,1.9 ramp=pearl tone=1 edge=auto
+  part hand_l tube 13.5,39.2,1.6 13.8,41,1.5 ramp=skin edge=auto
+  part head blob 11,14 13,7 20,3.5 27,6 29.5,13 28,20 22,24 15,23 11.5,19 ramp=red rim=1
+  part braid tube 14.4,19,2 13.4,25,2.2 14,31,2 14.6,34,1 ramp=red tone=1 edge=auto
+  part braid_b tube 26,19,2 27,25,2.2 26,31,2 25.6,34,1 ramp=red tone=1 edge=auto
+  part brim blob 5,12 12,9 20,8 30,9 35,12 29,15.6 20,17 11,15.6 ramp=honey tone=1 rim=1 edge=auto
+  part crown blob 11.4,11.6 12.6,3 20,1 27.6,3 28.8,11.6 20,13.2 ramp=honey tone=1 rim=1 edge=auto
+  part ribbon tube 11.6,10.6,1.3 20,12,1.3 28.6,10.6,1.3 ramp=aqua in=crown outline=none
+  part tail tube 21,13,1 23,18,1.2 22,22,0.8 ramp=aqua edge=auto
+motion iris_se iris frames=8 ticks=5 feet=shoe_l,shoe_r
+  swing thigh_l,shin_l,shoe_l 27
+  swing thigh_r,shin_r,shoe_r 27 180
+  bend shin_l,shoe_l 50 90
+  bend shin_r,shoe_r 50 270
+  swing arm_l,hand_l 24 180
+  swing arm_r,hand_r 24
+  swing braid 5 60
+motion iris_sw iris frames=8 ticks=5 feet=shoe_l,shoe_r mirror=yes
+  swing thigh_l,shin_l,shoe_l 27
+  swing thigh_r,shin_r,shoe_r 27 180
+  bend shin_l,shoe_l 50 90
+  bend shin_r,shoe_r 50 270
+  swing arm_l,hand_l 24 180
+  swing arm_r,hand_r 24
+  swing braid 5 60
+motion iris_ne iris_back frames=8 ticks=5 feet=shoe_l,shoe_r
+  swing thigh_l,shin_l,shoe_l 27
+  swing thigh_r,shin_r,shoe_r 27 180
+  bend shin_l,shoe_l 50 90
+  bend shin_r,shoe_r 50 270
+  swing arm_l,hand_l 24 180
+  swing arm_r,hand_r 24
+  swing braid 5 60
+motion iris_nw iris_back frames=8 ticks=5 feet=shoe_l,shoe_r mirror=yes
+  swing thigh_l,shin_l,shoe_l 27
+  swing thigh_r,shin_r,shoe_r 27 180
+  bend shin_l,shoe_l 50 90
+  bend shin_r,shoe_r 50 270
+  swing arm_l,hand_l 24 180
+  swing arm_r,hand_r 24
+  swing braid 5 60
+motion iris_idle iris frames=8 ticks=9
+  swing arm_l,hand_l 3
+  swing arm_r,hand_r -3
+  hide eyes 6
+  show shut 6
+  swing braid 5 60
+motion iris_idle_sw iris frames=8 ticks=9 mirror=yes
+  swing arm_l,hand_l 3
+  swing arm_r,hand_r -3
+  hide eyes 6
+  show shut 6
+  swing braid 5 60
+
+; Nilo: a yellow oilskin, its hat, and a beard with stories in it.
+figure nilo 40x62 palette=atelier outline=0
+  part arm_r tube 24.5,28.5,2 26.6,33,1.9 26.6,37.5,1.7 ramp=gold tone=-1
+  part hand_r tube 26.6,38.6,1.5 26.4,40.4,1.4 ramp=skin
+  part thigh_r tube 22.6,41,2.7 22.6,47.5,2.4 ramp=aqua tone=-1
+  part shin_r tube 22.6,47.5,2.4 22.6,54,2.1 ramp=aqua tone=-1
+  part shoe_r tube 22.4,56.4,2.1 25.6,57,1.7 ramp=gold tone=-1
+  part thigh_l tube 17,41,2.8 17,47.5,2.5 ramp=aqua edge=auto
+  part shin_l tube 17,47.5,2.5 17,54,2.2 ramp=aqua
+  part shoe_l tube 16.8,56.6,2.2 20.2,57.2,1.8 ramp=gold edge=auto
+  part torso blob 13.6,27 20,25 26.4,27 28,38 29,45 20,47.4 11.4,45 12.4,37 ramp=gold rim=1 edge=auto
+  part placket tube 21.4,28,0.7 22,37,0.7 22,46,0.7 ramp=gold tone=-2 in=torso outline=none
+  part pocket blob 14.6,37 18.6,37.6 18.8,42 14.4,41.6 ramp=gold tone=-1 in=torso edge=t
+  part neck tube 20.5,23,1.8 20.5,26,1.8 ramp=skin tone=-1
+  part arm_l tube 14.6,28.5,2.2 13,33.2,2.1 13.4,38,1.9 ramp=gold tone=0 edge=auto
+  part hand_l tube 13.5,39.2,1.6 13.8,41,1.5 ramp=skin edge=auto
+  part hair_back blob 10.5,15 12,7 19,3 27,5 30,12 29,18 26,21 17,23 11.5,21 ramp=pearl tone=-1
+  part face blob 13,13 16,9 25,9 29.4,13 29.2,18 26.4,22.4 22,24 17,22.6 13.5,18.5 ramp=skin tone=1 edge=auto
+  part ear ellipse at=13.6,16.6 r=1.5,2 ramp=skin edge=auto
+  part side blob 12,13 15,10 15.4,16 14.6,20 12.4,18 ramp=pearl edge=auto
+  part beard blob 14.4,17 17,19 21,18.4 24,18.8 28.6,17 28.4,23 24.6,28.6 20,28 15.6,24 ramp=pearl tone=1 rim=1 edge=auto
+  part moustache tube 20,18.9,1 23.4,18.1,1.2 27,18.9,0.9 ramp=pearl tone=2 edge=o
+  pixels brows at=17,11
+    rrr.....rr
+  pixels eyes at=17,13
+    .00....00
+    .10....10
+    .0b....0b
+    ..b....b.
+  pixels shut hide=yes at=17,15
+    0..0...0.0
+    .00.....0.
+  pixels blush at=16,18
+    $$........$
+  pixels mouth at=22,19
+    ..
+  pixels nose at=24,16
+    %
+    $%
+  part crown blob 11,11 12.4,3.6 20,1 28,3 30,9.6 20,10 ramp=gold rim=1 edge=auto
+  part brim blob 6,15.6 11,10 20,8.6 29,9 34.4,12 28,12 19,11.8 12,14 ramp=gold tone=1 rim=1 edge=auto
+figure nilo_back 40x62 palette=atelier outline=0
+  part arm_r tube 24.5,28.5,2 26.6,33,1.9 26.6,37.5,1.7 ramp=gold tone=-1
+  part hand_r tube 26.6,38.6,1.5 26.4,40.4,1.4 ramp=skin
+  part thigh_r tube 22.6,41,2.7 22.6,47.5,2.4 ramp=aqua tone=-1
+  part shin_r tube 22.6,47.5,2.4 22.6,54,2.1 ramp=aqua tone=-1
+  part shoe_r tube 22.4,56.4,2.1 25.6,57,1.7 ramp=gold tone=-1
+  part thigh_l tube 17,41,2.8 17,47.5,2.5 ramp=aqua edge=auto
+  part shin_l tube 17,47.5,2.5 17,54,2.2 ramp=aqua
+  part shoe_l tube 16.8,56.6,2.2 20.2,57.2,1.8 ramp=gold edge=auto
+  part torso blob 13.6,27 20,25 26.4,27 28,38 29,45 20,47.4 11.4,45 12.4,37 ramp=gold rim=1 edge=auto
+  part yoke tube 13,31,0.7 20,33,0.7 27.6,31,0.7 ramp=gold tone=-2 in=torso outline=none
+  part arm_l tube 14.6,28.5,2.2 13,33.2,2.1 13.4,38,1.9 ramp=gold tone=0 edge=auto
+  part hand_l tube 13.5,39.2,1.6 13.8,41,1.5 ramp=skin edge=auto
+  part head blob 11,14 13,7 20,3.5 27,6 29.5,13 28,20 22,24 15,23 11.5,19 ramp=pearl rim=1
+  part curl tube 13,18,1.4 20,21.6,1.6 27,18,1.4 ramp=pearl tone=1 edge=auto
+  part crown blob 11,12 12.4,3.6 20,1 28,3 29.4,12 20,14 ramp=gold rim=1 edge=auto
+  part brim blob 6,13 12,10.6 20,11.4 28,10.6 34,13 30,18.6 20,21.6 10,18.6 ramp=gold tone=1 rim=1 edge=auto
+motion nilo_se nilo frames=8 ticks=5 feet=shoe_l,shoe_r
+  swing thigh_l,shin_l,shoe_l 27
+  swing thigh_r,shin_r,shoe_r 27 180
+  bend shin_l,shoe_l 50 90
+  bend shin_r,shoe_r 50 270
+  swing arm_l,hand_l 24 180
+  swing arm_r,hand_r 24
+motion nilo_sw nilo frames=8 ticks=5 feet=shoe_l,shoe_r mirror=yes
+  swing thigh_l,shin_l,shoe_l 27
+  swing thigh_r,shin_r,shoe_r 27 180
+  bend shin_l,shoe_l 50 90
+  bend shin_r,shoe_r 50 270
+  swing arm_l,hand_l 24 180
+  swing arm_r,hand_r 24
+motion nilo_ne nilo_back frames=8 ticks=5 feet=shoe_l,shoe_r
+  swing thigh_l,shin_l,shoe_l 27
+  swing thigh_r,shin_r,shoe_r 27 180
+  bend shin_l,shoe_l 50 90
+  bend shin_r,shoe_r 50 270
+  swing arm_l,hand_l 24 180
+  swing arm_r,hand_r 24
+motion nilo_nw nilo_back frames=8 ticks=5 feet=shoe_l,shoe_r mirror=yes
+  swing thigh_l,shin_l,shoe_l 27
+  swing thigh_r,shin_r,shoe_r 27 180
+  bend shin_l,shoe_l 50 90
+  bend shin_r,shoe_r 50 270
+  swing arm_l,hand_l 24 180
+  swing arm_r,hand_r 24
+motion nilo_idle nilo frames=8 ticks=9
+  swing arm_l,hand_l 3
+  swing arm_r,hand_r -3
+  hide eyes 6
+  show shut 6
+motion nilo_idle_sw nilo frames=8 ticks=9 mirror=yes
+  swing arm_l,hand_l 3
+  swing arm_r,hand_r -3
+  hide eyes 6
+  show shut 6
+
+; Zoe: two puffs, big headphones and a violet hoodie.
+figure zoe 40x62 palette=atelier outline=0
+  part arm_r tube 24.5,28.5,2 26.6,33,1.9 26.6,37.5,1.7 ramp=violet tone=-1
+  part hand_r tube 26.6,38.6,1.5 26.4,40.4,1.4 ramp=umber
+  part thigh_r tube 22.6,41,2.7 22.6,47.5,2.4 ramp=pearl tone=-1
+  part shin_r tube 22.6,47.5,2.4 22.6,54,2.1 ramp=pearl tone=-1
+  part shoe_r tube 22.4,56.4,2.1 25.6,57,1.7 ramp=red tone=-1
+  part thigh_l tube 17,41,2.8 17,47.5,2.5 ramp=pearl edge=auto
+  part shin_l tube 17,47.5,2.5 17,54,2.2 ramp=pearl
+  part shoe_l tube 16.8,56.6,2.2 20.2,57.2,1.8 ramp=red edge=auto
+  part torso blob 14,27 20,25.5 26,27 26.4,34 26.4,41 20,42.5 13.6,41 13.8,34 ramp=violet rim=1 edge=auto
+  part pouch blob 16.6,34.6 24,34.6 25.6,39.6 15,39.6 ramp=violet tone=1 in=torso edge=B
+  part cord tube 18.6,28,0.5 18.6,32,0.5 key=r outline=none
+  part cord_b tube 22.6,28,0.5 22.6,31,0.5 key=r outline=none
+  part neck tube 20.5,23,1.8 20.5,26,1.8 ramp=umber tone=-1
+  part hood_rim tube 14.6,26.6,1.8 20.5,28.6,1.8 26,26.4,1.6 ramp=violet tone=1 edge=auto
+  part arm_l tube 14.6,28.5,2.2 13,33.2,2.1 13.4,38,1.9 ramp=violet tone=0 edge=auto
+  part hand_l tube 13.5,39.2,1.6 13.8,41,1.5 ramp=umber edge=auto
+  part puff_a ellipse at=11,8 r=6.4,6 ramp=wood edge=auto
+  part puff_b ellipse at=29.6,7 r=6,5.8 ramp=wood edge=auto
+  part hair_back blob 10.5,15 12,7 19,3 27,5 30,12 29,18 26,21 17,23 11.5,21 ramp=wood tone=-1
+  part face blob 13,13 16,9 25,9 29.4,13 29.2,18 26.4,22.4 22,24 17,22.6 13.5,18.5 ramp=umber tone=1 edge=auto
+  part fringe blob 11.4,17 11.6,9 18,4 26,5 30,11 29.4,14.4 25,11 20,10.4 15.6,13 14,18 ramp=wood rim=1 edge=auto
+  part curl_a ellipse at=9.4,6 r=2,1.6 key=U in=puff_a outline=none
+  part curl_b ellipse at=13,9.6 r=1.6,1.2 key=U in=puff_a outline=none
+  part curl_c ellipse at=29,4.6 r=2,1.6 key=U in=puff_b outline=none
+  part curl_d ellipse at=32,8.6 r=1.4,1.2 key=U in=puff_b outline=none
+  part band_a rect at=14,7 size=2x3 key=x shadow=no outline=none
+  part band_b rect at=25,6 size=2x3 key=x shadow=no outline=none
+  pixels brows at=17,11
+    SSS.....SS
+  pixels eyes at=17,13
+    .00....00
+    .10....10
+    .0u....0u
+    ..u....u.
+  pixels shut hide=yes at=17,15
+    0..0...0.0
+    .00.....0.
+  pixels blush at=16,18
+    jj........j
+  pixels mouth at=22,19
+    ++
+  part cup_a ellipse at=13.4,16.6 r=2.4,3 ramp=aqua tone=1 edge=auto
+  part phones tube 13.6,13.6,1 15,6.4,1 21,3.6,1 27.4,5.4,1 29.6,10,0.8 ramp=aqua tone=1 edge=auto
+figure zoe_back 40x62 palette=atelier outline=0
+  part arm_r tube 24.5,28.5,2 26.6,33,1.9 26.6,37.5,1.7 ramp=violet tone=-1
+  part hand_r tube 26.6,38.6,1.5 26.4,40.4,1.4 ramp=umber
+  part thigh_r tube 22.6,41,2.7 22.6,47.5,2.4 ramp=pearl tone=-1
+  part shin_r tube 22.6,47.5,2.4 22.6,54,2.1 ramp=pearl tone=-1
+  part shoe_r tube 22.4,56.4,2.1 25.6,57,1.7 ramp=red tone=-1
+  part thigh_l tube 17,41,2.8 17,47.5,2.5 ramp=pearl edge=auto
+  part shin_l tube 17,47.5,2.5 17,54,2.2 ramp=pearl
+  part shoe_l tube 16.8,56.6,2.2 20.2,57.2,1.8 ramp=red edge=auto
+  part torso blob 14,27 20,25.5 26,27 26.4,34 26.4,41 20,42.5 13.6,41 13.8,34 ramp=violet rim=1 edge=auto
+  part hood blob 14,26 20,25 26,26 24.6,31.6 20,33.6 15.4,31.6 ramp=violet tone=1 edge=auto
+  part neck tube 20.5,23,1.8 20.5,26,1.8 ramp=umber tone=-1
+  part hood_rim tube 14.6,26.6,1.8 20.5,28.6,1.8 26,26.4,1.6 ramp=violet tone=1 edge=auto
+  part arm_l tube 14.6,28.5,2.2 13,33.2,2.1 13.4,38,1.9 ramp=violet tone=0 edge=auto
+  part hand_l tube 13.5,39.2,1.6 13.8,41,1.5 ramp=umber edge=auto
+  part head blob 11,14 13,7 20,3.5 27,6 29.5,13 28,20 22,24 15,23 11.5,19 ramp=wood rim=1
+  part puff_a ellipse at=11,8 r=6.4,6 ramp=wood edge=auto
+  part puff_b ellipse at=29.6,7 r=6,5.8 ramp=wood edge=auto
+  part part_line tube 20,4,0.6 20,13,0.6 20,22,0.6 ramp=umber tone=1 in=head outline=none
+  part curl_a ellipse at=9.4,6 r=2,1.6 key=U in=puff_a outline=none
+  part curl_c ellipse at=29,4.6 r=2,1.6 key=U in=puff_b outline=none
+  part phones tube 12,14,1 13.4,6,1 20,3.4,1 27,6,1 28.8,14,1 ramp=aqua tone=1 edge=auto
+  part cup_a ellipse at=12,16.6 r=2,3 ramp=aqua tone=1 edge=auto
+  part cup_b ellipse at=28.6,16.6 r=2,3 ramp=aqua tone=1 edge=auto
+motion zoe_se zoe frames=8 ticks=5 feet=shoe_l,shoe_r
+  swing thigh_l,shin_l,shoe_l 27
+  swing thigh_r,shin_r,shoe_r 27 180
+  bend shin_l,shoe_l 50 90
+  bend shin_r,shoe_r 50 270
+  swing arm_l,hand_l 24 180
+  swing arm_r,hand_r 24
+motion zoe_sw zoe frames=8 ticks=5 feet=shoe_l,shoe_r mirror=yes
+  swing thigh_l,shin_l,shoe_l 27
+  swing thigh_r,shin_r,shoe_r 27 180
+  bend shin_l,shoe_l 50 90
+  bend shin_r,shoe_r 50 270
+  swing arm_l,hand_l 24 180
+  swing arm_r,hand_r 24
+motion zoe_ne zoe_back frames=8 ticks=5 feet=shoe_l,shoe_r
+  swing thigh_l,shin_l,shoe_l 27
+  swing thigh_r,shin_r,shoe_r 27 180
+  bend shin_l,shoe_l 50 90
+  bend shin_r,shoe_r 50 270
+  swing arm_l,hand_l 24 180
+  swing arm_r,hand_r 24
+motion zoe_nw zoe_back frames=8 ticks=5 feet=shoe_l,shoe_r mirror=yes
+  swing thigh_l,shin_l,shoe_l 27
+  swing thigh_r,shin_r,shoe_r 27 180
+  bend shin_l,shoe_l 50 90
+  bend shin_r,shoe_r 50 270
+  swing arm_l,hand_l 24 180
+  swing arm_r,hand_r 24
+motion zoe_idle zoe frames=8 ticks=9
+  swing arm_l,hand_l 3
+  swing arm_r,hand_r -3
+  hide eyes 6
+  show shut 6
+motion zoe_idle_sw zoe frames=8 ticks=9 mirror=yes
+  swing arm_l,hand_l 3
+  swing arm_r,hand_r -3
+  hide eyes 6
+  show shut 6

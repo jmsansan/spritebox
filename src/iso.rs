@@ -50,6 +50,28 @@ pub(crate) struct Scene<'s> {
     pub origin: (f64, f64),
     /// Its ramps are what textures are shaded along.
     pub palette: &'s crate::Palette,
+    /// How near each pixel is: `x + y + z`, which grows toward the viewer.
+    pub depth: Vec<f32>,
+    /// Whether what is nearer covers what is farther, rather than the later the earlier.
+    pub sorted: bool,
+}
+
+/// What is this much farther still covers, when it is written later: things that lie
+/// on others, and textures over the box they are on.
+const TIE: f32 = 0.5;
+
+fn near(p: Vec3) -> f64 {
+    p[0] + p[1] + p[2]
+}
+
+/// The place of a texel of a top face before `turns` quarter turns, where the face is
+/// now `size`.
+fn unturned(mut at: (f64, f64), mut size: (f64, f64), turns: usize) -> (f64, f64) {
+    for _ in 0..turns {
+        at = (at.1, (size.0 - at.0 - 1e-9).max(0.0));
+        size = (size.1, size.0);
+    }
+    at
 }
 
 impl Scene<'_> {
@@ -58,6 +80,82 @@ impl Scene<'_> {
             self.origin.0 + p[0] - p[1],
             self.origin.1 + (p[0] + p[1]) / 2.0 - p[2],
         )
+    }
+
+    /// Whether something this near shows at a pixel; it is then the nearest there.
+    fn reach(&mut self, x: i64, y: i64, depth: f64) -> bool {
+        if x < 0 || y < 0 || x >= self.grid.width as i64 || y >= self.grid.height as i64 {
+            return false;
+        }
+        let depth = depth as f32;
+        let old = &mut self.depth[y as usize * self.grid.width as usize + x as usize];
+        if self.sorted && depth < *old - TIE {
+            return false;
+        }
+        *old = depth;
+        true
+    }
+
+    /// Starts a drawing apart, to give it an edge; [`Scene::join`] puts it back.
+    pub fn part(&mut self) -> (Grid, Vec<f32>) {
+        let mut empty = Grid::new(self.grid.width, self.grid.height);
+        if !self.grid.marks.is_empty() {
+            empty = empty.traced(true);
+        }
+        empty.pen = self.grid.pen;
+        let depth = vec![f32::MIN; self.depth.len()];
+        (
+            std::mem::replace(&mut self.grid, empty),
+            std::mem::replace(&mut self.depth, depth),
+        )
+    }
+
+    /// Outlines what was drawn since [`Scene::part`] with `key`, over what was before.
+    pub fn join(&mut self, below: (Grid, Vec<f32>), key: char) {
+        let before = self.grid.clone();
+        self.grid.outline(key);
+        let top = std::mem::replace(&mut self.grid, below.0);
+        let depth = std::mem::replace(&mut self.depth, below.1);
+        let wide = top.width as i64;
+        for y in 0..top.height as i64 {
+            for x in 0..wide {
+                let key = top.get(x, y);
+                if key == EMPTY {
+                    continue;
+                }
+                // An edge is as near as what it goes around.
+                let near = [(0, 0), (0, -1), (-1, 0), (1, 0), (0, 1)]
+                    .into_iter()
+                    .map(|(dx, dy)| (x + dx, y + dy))
+                    .find(|p| before.get(p.0, p.1) != EMPTY)
+                    .map_or(f32::MIN, |p| depth[(p.1 * wide + p.0) as usize]);
+                if self.reach(x, y, near as f64) {
+                    self.grid.copy(x, y, key, &top, (x, y));
+                }
+            }
+        }
+    }
+
+    /// Draws `other` with its corner at `(x, y)`; `depth` gives each pixel's.
+    pub fn draw(&mut self, other: &Grid, x: i64, y: i64, depth: impl Fn(i64, i64) -> f64) {
+        for sy in 0..other.height as i64 {
+            for sx in 0..other.width as i64 {
+                let key = other.get(sx, sy);
+                if key != EMPTY && self.reach(x + sx, y + sy, depth(sx, sy)) {
+                    self.grid.copy(x + sx, y + sy, key, other, (sx, sy));
+                }
+            }
+        }
+    }
+
+    /// Draws a sprite standing on `at`, facing the viewer.
+    pub fn stand(&mut self, at: Vec3, sprite: &Grid) {
+        // It stands on the middle of its bottom edge.
+        let (x, y) = self.project(at);
+        let x = (x - sprite.width as f64 / 2.0 + 0.5).floor() as i64;
+        let y = (y + 0.5).floor() as i64 - sprite.height as i64;
+        let tall = sprite.height as i64;
+        self.draw(sprite, x, y, |_, sy| near(at) + (tall - sy) as f64);
     }
 
     /// Covers the face from `p` along `a` and `b`, one texel each, `size` texels.
@@ -74,7 +172,9 @@ impl Scene<'_> {
         tone: i32,
         mask: impl Fn(f64, f64) -> bool,
         edge: impl Fn(f64, f64) -> bool,
+        turns: usize,
     ) {
+        let depth = (near(p), near(a), near(b));
         let flat = |v: Vec3| (v[0] - v[1], (v[0] + v[1]) / 2.0 - v[2]);
         let (o, a, b) = (self.project(p), flat(a), flat(b));
         let det = a.0 * b.1 - a.1 * b.0;
@@ -98,6 +198,7 @@ impl Scene<'_> {
                 if u < 0.0 || v < 0.0 || u >= size.0 || v >= size.1 || !mask(u, v) {
                     continue;
                 }
+                let depth = depth.0 + depth.1 * u + depth.2 * v;
                 let key = match cover {
                     Cover::Ramp(ramp) => {
                         let light = tone + i32::from(edge(u, v));
@@ -105,8 +206,9 @@ impl Scene<'_> {
                     }
                     Cover::Texture(t) => {
                         let (w, h) = (t.width as i64, t.height as i64);
+                        let (u, v) = unturned((u, v), size, turns);
                         let key = t.get(u as i64 % w, v as i64 % h);
-                        if key == EMPTY {
+                        if key == EMPTY || !self.reach(x, y, depth) {
                             continue;
                         }
                         let key = self.palette.shifted(key, shade.shift + tone);
@@ -114,13 +216,16 @@ impl Scene<'_> {
                         continue;
                     }
                 };
-                self.grid.set(x, y, key);
+                if self.reach(x, y, depth) {
+                    self.grid.set(x, y, key);
+                }
             }
         }
     }
 
-    /// A box with its far top corner over `at`, by its faces: top, left, right.
-    pub fn solid(&mut self, at: Vec3, size: Vec3, covers: [&Cover; 3], tone: i32) {
+    /// A box with its far top corner over `at`, by its faces: top, left, right. The
+    /// top's texture is turned by `turns` quarters.
+    pub fn solid(&mut self, at: Vec3, size: Vec3, covers: [&Cover; 3], tone: i32, turns: usize) {
         let ([x, y, z], [w, d, h]) = (at, size);
         let all = |_: f64, _: f64| true;
         self.face(
@@ -134,6 +239,7 @@ impl Scene<'_> {
             all,
             // The edges where the top meets the faces below catch the light.
             |u, v| u >= w - 1.0 || v >= d - 1.0,
+            turns,
         );
         self.face(
             [x, y + d, z + h],
@@ -145,6 +251,7 @@ impl Scene<'_> {
             tone,
             all,
             |u, _| u >= w - 1.0,
+            0,
         );
         self.face(
             [x + w, y + d, z + h],
@@ -156,6 +263,7 @@ impl Scene<'_> {
             tone,
             all,
             |_, _| false,
+            0,
         );
     }
 
@@ -195,6 +303,7 @@ impl Scene<'_> {
                 tone,
                 along(w, ly),
                 eave(f64::MAX),
+                0,
             );
         }
         if kind != Roof::AlongX {
@@ -211,6 +320,7 @@ impl Scene<'_> {
                 tone,
                 along(d, lx),
                 eave(f64::MAX),
+                0,
             );
         }
         match kind {
@@ -224,6 +334,7 @@ impl Scene<'_> {
                 tone,
                 |u, v| (u - d / 2.0).abs() * h <= v * d / 2.0,
                 |_, _| false,
+                0,
             ),
             Roof::AlongY => self.face(
                 [x, y + d, top],
@@ -235,6 +346,7 @@ impl Scene<'_> {
                 tone,
                 |u, v| (u - w / 2.0).abs() * h <= v * w / 2.0,
                 |_, _| false,
+                0,
             ),
             Roof::Point => {}
         }
@@ -243,35 +355,63 @@ impl Scene<'_> {
             let from = [x, my, top];
             let e = [1.0, 0.0, 0.0];
             let m = along(w, ly);
-            self.face(from, e, b, (w, ly), slope, LEFT_SLOPE, tone, m, eave(ly));
+            self.face(from, e, b, (w, ly), slope, LEFT_SLOPE, tone, m, eave(ly), 0);
         }
         if kind != Roof::AlongX {
             let b = [w / 2.0 / lx, 0.0, -h / lx];
             let from = [mx, y + d, top];
             let e = [0.0, -1.0, 0.0];
             let m = along(d, lx);
-            self.face(from, e, b, (d, lx), slope, RIGHT_SLOPE, tone, m, eave(lx));
+            self.face(
+                from,
+                e,
+                b,
+                (d, lx),
+                slope,
+                RIGHT_SLOPE,
+                tone,
+                m,
+                eave(lx),
+                0,
+            );
         }
     }
 
-    /// An awning: a slope from the far top edge of its volume down to the near low
-    /// one, over a wall on the left or the right.
-    pub fn slope(&mut self, at: Vec3, size: Vec3, right: bool, cover: &Cover, tone: i32) {
+    /// An awning: a slope from one top edge of its volume down to the low one on the
+    /// side `to`.
+    pub fn slope(&mut self, at: Vec3, size: Vec3, to: Side, cover: &Cover, tone: i32) {
         let ([x, y, z], [w, d, h]) = (at, size);
-        let out = if right { w } else { d };
+        let along_x = matches!(to, Side::Right | Side::RightBack);
+        let (out, wide) = if along_x { (w, d) } else { (d, w) };
         let long = (out * out + h * h).sqrt();
+        let (step, drop) = (out / long, -h / long);
+        let top = z + h;
+        // Those that fall away from the viewer are seen from above, if at all.
+        let (from, down, shade) = match to {
+            Side::Right => ([x, y + d, top], [step, 0.0, drop], RIGHT_SLOPE),
+            Side::Left => ([x, y, top], [0.0, step, drop], LEFT_SLOPE),
+            Side::RightBack => ([x + w, y + d, top], [-step, 0.0, drop], TOP),
+            Side::LeftBack => ([x, y + d, top], [0.0, -step, drop], TOP),
+        };
+        let e = if along_x {
+            [0.0, -1.0, 0.0]
+        } else {
+            [1.0, 0.0, 0.0]
+        };
         let all = |_: f64, _: f64| true;
         let edge = move |_: f64, v: f64| v >= long - 1.0;
-        let (step, drop) = (out / long, -h / long);
-        if right {
-            let (from, e) = ([x, y + d, z + h], [0.0, -1.0, 0.0]);
-            let b = [step, 0.0, drop];
-            self.face(from, e, b, (d, long), cover, RIGHT_SLOPE, tone, all, edge);
-        } else {
-            let (from, e) = ([x, y, z + h], [1.0, 0.0, 0.0]);
-            let b = [0.0, step, drop];
-            self.face(from, e, b, (w, long), cover, LEFT_SLOPE, tone, all, edge);
-        }
+        self.face(
+            from,
+            e,
+            down,
+            (wide, long),
+            cover,
+            shade,
+            tone,
+            all,
+            edge,
+            0,
+        );
     }
 
     /// Darkens everything drawn by `steps`, less the nearer it is to a light: its
@@ -318,7 +458,9 @@ impl Scene<'_> {
             // A circle on the ground is an ellipse √2 as wide, half as tall as wide.
             let rx = radius * std::f64::consts::SQRT_2;
             let last = level == levels;
-            self.ellipse((cx, base - z), (rx, rx / 2.0), |u, v| {
+            let axis = near(at) + z;
+            let depth = move |_: f64, v: f64| axis + v * rx;
+            self.ellipse((cx, base - z), (rx, rx / 2.0), depth, |u, v| {
                 let by = if last {
                     let rim = i32::from(v > 0.0 && u * u + v * v > 0.72 && rx > 3.0);
                     return ramp[step(ramp, TOP.level, tone + rim)];
@@ -334,7 +476,9 @@ impl Scene<'_> {
     /// A ball standing on `at`, of radius `r` pixels.
     pub fn ball(&mut self, at: Vec3, r: f64, ramp: &[char], tone: i32) {
         let (cx, base) = self.project(at);
-        self.ellipse((cx, base - r), (r, r), |u, v| {
+        let middle = near(at) + r;
+        let depth = move |u: f64, v: f64| middle + 1.4 * r * (1.0 - u * u - v * v).max(0.0).sqrt();
+        self.ellipse((cx, base - r), (r, r), depth, |u, v| {
             let n = (1.0 - u * u - v * v).max(0.0).sqrt();
             let facing = -0.54 * u - 0.64 * v + 0.54 * n;
             let by = ((facing + 0.25) * 0.72).clamp(0.0, 0.99);
@@ -342,24 +486,50 @@ impl Scene<'_> {
         });
     }
 
-    /// Moves what is drawn by some shades, in a circle on the ground: a shadow, or
-    /// light.
-    pub fn shadow(&mut self, at: Vec3, r: f64, steps: i32) {
+    /// Moves what is drawn by some shades, on the ground at `at`: a shadow, or light.
+    /// In a sorted scene, only what lies as high as `at` takes it.
+    pub fn shadow(&mut self, at: Vec3, area: Area, steps: i32) {
         let c = self.project(at);
-        let rx = r * std::f64::consts::SQRT_2;
         for y in 0..self.grid.height as i64 {
             for x in 0..self.grid.width as i64 {
-                let u = (x as f64 + 0.5 - c.0) / rx;
-                let v = (y as f64 + 0.5 - c.1) / (rx / 2.0);
+                let (dx, dy) = (x as f64 + 0.5 - c.0, y as f64 + 0.5 - c.1);
+                let within = match area {
+                    Area::Round(r) => {
+                        let rx = r * std::f64::consts::SQRT_2;
+                        let (u, v) = (dx / rx, dy / (rx / 2.0));
+                        u * u + v * v <= 1.0
+                    }
+                    Area::Square(w, d) => {
+                        let (u, v) = (dy + dx / 2.0, dy - dx / 2.0);
+                        u >= 0.0 && v >= 0.0 && u < w && v < d
+                    }
+                };
                 let key = self.grid.get(x, y);
-                if key != EMPTY && u * u + v * v <= 1.0 {
-                    self.grid.tint(x, y, self.palette.shifted(key, steps));
+                if key == EMPTY || !within {
+                    continue;
                 }
+                if self.sorted {
+                    // Where the pixel is, from its place on the screen and its depth.
+                    let i = y as usize * self.grid.width as usize + x as usize;
+                    let down = y as f64 + 0.5 - self.origin.1;
+                    let depth = self.depth[i] as f64;
+                    let height = depth - (down + depth) / 1.5;
+                    if (height - at[2]).abs() > 1.25 {
+                        continue;
+                    }
+                }
+                self.grid.tint(x, y, self.palette.shifted(key, steps));
             }
         }
     }
 
-    fn ellipse(&mut self, c: (f64, f64), r: (f64, f64), key: impl Fn(f64, f64) -> char) {
+    fn ellipse(
+        &mut self,
+        c: (f64, f64),
+        r: (f64, f64),
+        depth: impl Fn(f64, f64) -> f64,
+        key: impl Fn(f64, f64) -> char,
+    ) {
         if r.0 <= 0.0 || r.1 <= 0.0 {
             return;
         }
@@ -369,12 +539,53 @@ impl Scene<'_> {
             for x in 0..self.grid.width as i64 {
                 let u = (x as f64 + 0.5 - c.0) / r.0;
                 let v = (y as f64 + 0.5 - c.1) / r.1;
-                if u * u + v * v <= 1.0 {
+                if u * u + v * v <= 1.0 && self.reach(x, y, depth(u, v)) {
                     self.grid.set(x, y, key(u, v));
                 }
             }
         }
     }
+}
+
+/// The ground that a shadow covers: a circle around its place, or from it on.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Area {
+    Round(f64),
+    Square(f64, f64),
+}
+
+/// A side of a box, by where it is seen when the box is not turned.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum Side {
+    Right,
+    Left,
+    RightBack,
+    LeftBack,
+}
+
+impl Side {
+    /// In the order a clockwise quarter turn takes them.
+    pub const ALL: [Side; 4] = [Side::Right, Side::Left, Side::RightBack, Side::LeftBack];
+
+    pub fn turned(self, turns: usize) -> Side {
+        Side::ALL[(self as usize + turns) % 4]
+    }
+}
+
+/// Where a volume is after `turns` quarter turns of the ground it stands on, which is
+/// `ground` before them.
+pub(crate) fn turned(
+    mut at: Vec3,
+    mut size: (f64, f64),
+    mut ground: (f64, f64),
+    turns: usize,
+) -> (Vec3, (f64, f64)) {
+    for _ in 0..turns {
+        at = [ground.1 - at[1] - size.1, at[0], at[2]];
+        size = (size.1, size.0);
+        ground = (ground.1, ground.0);
+    }
+    (at, size)
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

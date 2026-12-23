@@ -7,7 +7,8 @@ use super::lex::{Node, Token};
 use super::rig::{flatten, grid_sprite};
 use super::sprite::{Body, SpriteDef};
 use super::{Header, Parsed, Parser, size};
-use crate::iso::{Cover, Roof, Scene, Vec3};
+use crate::iso::{Area, Cover, Roof, Scene, Side, Vec3, turned};
+use crate::placement::{Facing, Placement};
 use crate::rig::Grid;
 use crate::{ErrorCode, Palette, Sprite};
 
@@ -18,6 +19,71 @@ pub(crate) struct IsoDef<'a> {
     origin: (f64, f64),
     outline: Option<Token<'a>>,
     items: Vec<Item<'a>>,
+    /// Whether what is nearer covers what is farther, in whatever order it is written.
+    sorted: bool,
+    /// The ground it stands on, when it says.
+    ground: Option<Ground>,
+}
+
+/// The tiles that an iso stands on, and the way it is turned.
+#[derive(Clone, Copy)]
+pub(super) struct Ground {
+    /// Tiles along `x` and `y`, before it is turned.
+    tiles: (u32, u32),
+    /// The side of a tile.
+    tile: u32,
+    /// The way it faces as written, when it is drawn from its four sides.
+    front: Option<Facing>,
+    /// Quarter turns clockwise.
+    turns: usize,
+}
+
+impl Ground {
+    /// Its sides before it is turned.
+    fn sides(&self) -> (f64, f64) {
+        let side = |n: u32| (n * self.tile) as f64;
+        (side(self.tiles.0), side(self.tiles.1))
+    }
+    fn place(&self, name: &str, origin: (f64, f64)) -> Placement {
+        let (w, d) = self.tiles;
+        Placement {
+            name: name.to_owned(),
+            origin: (origin.0 as i32, origin.1 as i32),
+            footprint: if self.turns % 2 == 0 { (w, d) } else { (d, w) },
+            tile: self.tile,
+            facing: self.front.map(|f| f.turned(self.turns)),
+        }
+    }
+}
+
+/// The way an iso with `turns=` faces as written, for the names of its sides.
+pub(super) fn front(node: &Node) -> Option<Facing> {
+    let mut tokens = node.line.tokens.iter();
+    let turns = tokens.find_map(|t| t.text.strip_prefix("turns="))?;
+    Some(Facing::named(turns).unwrap_or(Facing::SouthEast))
+}
+
+/// The names that an iso makes from its own: what follows it, and the column where each
+/// is kept. One for each side, followed by those of its frames.
+pub(super) fn made_names(node: &Node) -> Vec<(usize, String)> {
+    let moving = node.line.tokens.iter();
+    let moving = moving.clone().any(|t| t.text.starts_with("frames="));
+    let count = if moving {
+        super::figure::frames(node)
+    } else {
+        0
+    };
+    let Some(front) = front(node) else {
+        return (0..count).map(|i| (i, format!(".{}", i + 1))).collect();
+    };
+    let mut names = Vec::new();
+    for turn in 0..4 {
+        let side = front.turned(turn).name();
+        let from = turn * (count + 1);
+        names.push((from, format!(".{side}")));
+        names.extend((0..count).map(|i| (from + 1 + i, format!(".{side}.{}", i + 1))));
+    }
+    names
 }
 
 struct Item<'a> {
@@ -36,6 +102,8 @@ enum ItemKind<'a> {
     Solid {
         size: Vec3,
         covers: [CoverDef<'a>; 3],
+        /// Quarter turns of the top's texture.
+        turns: usize,
     },
     Roof {
         size: Vec3,
@@ -54,7 +122,7 @@ enum ItemKind<'a> {
     },
     /// Moves the shades of the ground by `steps`.
     Shadow {
-        r: f64,
+        area: Area,
         steps: i32,
     },
     /// Another iso sprite, its origin at the item's place.
@@ -63,7 +131,7 @@ enum ItemKind<'a> {
     /// An awning, over a wall on the right or the left.
     Slope {
         size: Vec3,
-        right: bool,
+        to: Side,
         cover: CoverDef<'a>,
     },
     /// Darkens what is drawn by some steps, but for lights: places and reaches.
@@ -148,82 +216,184 @@ impl<'a> Parser<'a, '_> {
     pub(super) fn iso(&mut self, node: &Node<'a>) -> Parsed<()> {
         let mut header = Header::new(node, "iso")?;
         let name = header.name;
-        let &[size_token] = &header.args[..] else {
-            return Err(name.end_error("Expected a size, such as `iso hut 64x64`".into()));
-        };
-        let (width, height) = size(size_token, self.limits.max_sprite_side)?;
         let palette = header.option("palette");
-        let origin = header.option("origin").ok_or_else(|| {
-            name.error(
-                ErrorCode::Syntax,
-                "An iso needs `origin=X,Y`: where 0,0,0, the far corner of the ground, is drawn",
-            )
-        })?;
-        let origin = point(origin)?;
+        let ground = self.iso_ground(&mut header)?;
+        let origin = header.option("origin");
+        let tall = header.option("height");
+        let ((width, height), origin) = match (&header.args[..], ground, tall) {
+            (&[size_token], _, None) => {
+                let origin = origin.ok_or_else(|| {
+                    name.error(
+                        ErrorCode::Syntax,
+                        "An iso needs `origin=X,Y`: where 0,0,0, the far corner of the ground, is drawn",
+                    )
+                })?;
+                let at = point(origin)?;
+                if ground.is_some() && (at.0.fract() != 0.0 || at.1.fract() != 0.0) {
+                    return Err(origin.error(
+                        ErrorCode::InvalidArgument,
+                        "The origin of an iso with a footprint is a whole pixel",
+                    ));
+                }
+                (size(size_token, self.limits.max_sprite_side)?, at)
+            }
+            // The canvas that holds its volume, with room for an outline and eaves.
+            (&[], Some(g), Some(t)) if origin.is_none() => {
+                const ROOM: u32 = 4;
+                let max = self.limits.max_sprite_side;
+                let tall = whole_number(t, 1, 1024)? as u32;
+                let across = (g.tiles.0 + g.tiles.1) * g.tile;
+                let canvas = (across + 2 * ROOM, across / 2 + tall + 2 * ROOM);
+                if canvas.0 > max || canvas.1 > max {
+                    return Err(t.error(
+                        ErrorCode::LimitExceeded,
+                        format!(
+                            "Its canvas is {}x{}, more than the limit of {max} a side",
+                            canvas.0, canvas.1
+                        ),
+                    ));
+                }
+                let left = ROOM + g.tiles.1 * g.tile;
+                (canvas, (left as f64, (ROOM + tall) as f64))
+            }
+            _ => {
+                return Err(name.end_error(
+                    "Expected a size and `origin=X,Y`, such as `iso hut 64x64 origin=32,20`, \
+                     or `footprint=CxR height=N` alone"
+                        .into(),
+                ));
+            }
+        };
+        let front = ground.and_then(|g| g.front);
+        let sorted = match header.option("order") {
+            None => front.is_some(),
+            Some(t) if t.text == "depth" => true,
+            Some(t) if t.text == "written" && front.is_none() => false,
+            Some(t) => {
+                return Err(t.error(
+                    ErrorCode::Syntax,
+                    "An order is `depth`, or `written` for an iso without `turns=`",
+                ));
+            }
+        };
         let outline = header.option("outline");
         let moving = header.option("frames").is_some();
         let ticks = header.option("ticks");
         let ticks = ticks.map_or(Ok(6), |t| whole_number(t, 1, 3600))? as u32;
         header.finish(
             "iso",
-            "`palette=`, `origin=`, `outline=`, `frames=` or `ticks=`",
+            "`palette=`, `origin=`, `height=`, `footprint=`, `tile=`, `turns=`, `order=`, \
+             `outline=`, `frames=` or `ticks=`",
         )?;
         if node.children.is_empty() {
             return Err(name.end_error("An iso needs solids or sprites under it".into()));
         }
-        let mut names = Vec::new();
         let count = if moving {
             super::figure::frames(node)
         } else {
             1
         };
         self.iso_frames = count;
-        for frame in 0..count {
-            self.iso_frame = frame;
-            let (mut items, mut ok) = (Vec::new(), true);
-            for child in &node.children {
-                match self.iso_item(child) {
-                    Ok(item) if !item.shown => {}
-                    Ok(item) => items.push(item),
-                    Err(e) => {
-                        self.errors.push(e);
-                        ok = false;
+        let step = if moving { count + 1 } else { 1 };
+        for turn in 0..if front.is_some() { 4 } else { 1 } {
+            let ground = ground.map(|g| Ground { turns: turn, ..g });
+            // What is left of the origin is as deep as the ground.
+            let origin = match ground {
+                Some(g) if turn % 2 == 1 => {
+                    let (w, d) = g.sides();
+                    (origin.0 - d + w, origin.1)
+                }
+                _ => origin,
+            };
+            let made = |i: usize| Token {
+                text: name.text,
+                pos: name.at(turn * step + i),
+            };
+            let side = match front {
+                Some(_) => self.generated(made(0))?,
+                None => name,
+            };
+            if let Some(g) = ground {
+                self.placements.push(g.place(side.text, origin));
+            }
+            self.iso_ground = ground;
+            let mut names = Vec::new();
+            for frame in 0..count {
+                self.iso_frame = frame;
+                let (mut items, mut ok) = (Vec::new(), true);
+                for child in &node.children {
+                    match self.iso_item(child) {
+                        Ok(item) if !item.shown => {}
+                        Ok(item) => items.push(item),
+                        Err(e) => {
+                            self.errors.push(e);
+                            ok = false;
+                        }
                     }
                 }
+                let made = match moving {
+                    true => self.generated(made(frame + usize::from(front.is_some())))?,
+                    false => side,
+                };
+                names.push(made);
+                self.sprites.push(SpriteDef {
+                    name: made,
+                    slice: None,
+                    body: Body::Iso(
+                        IsoDef {
+                            width,
+                            height,
+                            palette,
+                            origin,
+                            outline,
+                            items,
+                            sorted,
+                            ground,
+                        },
+                        ok,
+                    ),
+                });
+                // Its errors are the same in every frame, and from every side.
+                if !ok {
+                    return Ok(());
+                }
             }
-            let made = if moving {
-                self.generated(Token {
-                    text: name.text,
-                    pos: name.at(frame),
-                })?
-            } else {
-                name
-            };
-            names.push(made);
-            self.sprites.push(SpriteDef {
-                name: made,
-                slice: None,
-                body: Body::Iso(
-                    IsoDef {
-                        width,
-                        height,
-                        palette,
-                        origin,
-                        outline,
-                        items,
-                    },
-                    ok,
-                ),
-            });
-            // Its errors are the same in every frame.
-            if !ok {
-                break;
+            if moving {
+                self.generated_animation(side, &names, ticks);
             }
-        }
-        if moving {
-            self.generated_animation(name, &names, ticks);
         }
         Ok(())
+    }
+
+    /// `footprint=CxR [tile=N] [turns=se|sw|nw|ne]`.
+    fn iso_ground(&self, header: &mut Header<'a>) -> Parsed<Option<Ground>> {
+        let tile = header.option("tile");
+        let turns = header.option("turns");
+        let Some(footprint) = header.option("footprint") else {
+            return match tile.or(turns) {
+                None => Ok(None),
+                Some(t) => Err(t.error(
+                    ErrorCode::Syntax,
+                    "`tile=` and `turns=` need `footprint=CxR`, the tiles it stands on",
+                )),
+            };
+        };
+        let tile = tile.map_or(Ok(16), |t| whole_number(t, 2, 128))? as u32;
+        let front = turns.map(|t| {
+            Facing::named(t.text).ok_or_else(|| {
+                t.error(
+                    ErrorCode::Syntax,
+                    "`turns=` is the way it faces as written: `se` for the right, `sw` for the \
+                     left, `nw` or `ne`",
+                )
+            })
+        });
+        Ok(Some(Ground {
+            tiles: size(footprint, 64)?,
+            tile,
+            front: front.transpose()?,
+            turns: 0,
+        }))
     }
 
     /// A sprite and its modifiers, where `NAME.*` is the frame of a motion, or of
@@ -269,6 +439,17 @@ impl<'a> Parser<'a, '_> {
                 format!("Expected options after `{}`", name.text)
             }));
         }
+        // How far it is turned, and the ground it is turned on.
+        let (turns, ground) = match self.iso_ground {
+            Some(g) => (g.turns, g.sides()),
+            None => (0, (0.0, 0.0)),
+        };
+        let mut wide = (0.0, 0.0);
+        let mut spread = |v: Vec3| {
+            wide = (v[0], v[1]);
+            let (_, (w, d)) = turned([0.0; 3], wide, ground, turns);
+            [w, d, v[2]]
+        };
         let mut need = |key: &str| {
             header.option(key).ok_or_else(|| {
                 name.error(
@@ -282,21 +463,39 @@ impl<'a> Parser<'a, '_> {
         } else {
             split3(need("at")?, ',', "at=X,Y,Z")?
         };
-        let volume = |t: Token<'a>| {
+        let mut volume = |t: Token<'a>| {
             let v = split3(t, 'x', "size=WxDxH")?;
             if v.iter().any(|n| *n <= 0.0) {
                 return Err(t.error(ErrorCode::InvalidArgument, "Every size must be more than 0"));
             }
-            Ok(v)
+            Ok(spread(v))
         };
         let kind = match keyword.text {
             "box" => {
                 let size = volume(need("size")?)?;
                 let ramp = header.option("ramp");
                 let mut face = |key: &str| self.cover(&mut header, key, ramp, name);
+                let (top, left, right) = (face("top")?, face("left")?, face("right")?);
+                // What the sides away from the viewer have, for when it is turned.
+                let mut behind = |key: &str, front: &CoverDef<'a>| -> Parsed<CoverDef<'a>> {
+                    Ok(match (header.option(key), ramp) {
+                        (Some(t), _) => CoverDef::Texture(self.iso_chain(t)?),
+                        (None, Some(ramp)) => CoverDef::Ramp(ramp),
+                        (None, None) => front.clone(),
+                    })
+                };
+                let left_back = behind("left_back", &left)?;
+                let right_back = behind("right_back", &right)?;
+                // By the sides they are on: see `Side::ALL`.
+                let sides = [right, left, right_back, left_back];
+                let seen = |side: Side| {
+                    let from = Side::ALL.iter().position(|s| s.turned(turns) == side);
+                    sides[from.unwrap_or(0)].clone()
+                };
                 ItemKind::Solid {
                     size,
-                    covers: [face("top")?, face("left")?, face("right")?],
+                    covers: [top, seen(Side::Left), seen(Side::Right)],
+                    turns,
                 }
             }
             "roof" => {
@@ -312,6 +511,11 @@ impl<'a> Parser<'a, '_> {
                             format!("A ridge is `x`, `y` or `point`, not `{other}`"),
                         ));
                     }
+                };
+                let kind = match (kind, turns % 2) {
+                    (Roof::AlongX, 1) => Roof::AlongY,
+                    (Roof::AlongY, 1) => Roof::AlongX,
+                    (kind, _) => kind,
                 };
                 let ramp = header.option("ramp");
                 let slope = self.cover(&mut header, "slope", ramp, name)?;
@@ -329,15 +533,22 @@ impl<'a> Parser<'a, '_> {
             "slope" => {
                 let size = volume(need("size")?)?;
                 let side = need("side")?;
-                let right = match side.text {
-                    "left" => false,
-                    "right" => true,
-                    _ => return Err(side.error(ErrorCode::Syntax, "A side is `left` or `right`")),
+                let to = match side.text {
+                    "left" => Side::Left,
+                    "right" => Side::Right,
+                    "left_back" => Side::LeftBack,
+                    "right_back" => Side::RightBack,
+                    _ => {
+                        return Err(side.error(
+                            ErrorCode::Syntax,
+                            "A side is `left`, `right`, `left_back` or `right_back`",
+                        ));
+                    }
                 };
                 let ramp = header.option("ramp");
                 ItemKind::Slope {
                     size,
-                    right,
+                    to: to.turned(turns),
                     cover: self.cover(&mut header, "slope", ramp, name)?,
                 }
             }
@@ -363,7 +574,8 @@ impl<'a> Parser<'a, '_> {
                             text: place,
                             ..light
                         };
-                        lights.push((split3(place, ',', "X,Y,Z,REACH")?, reach.0));
+                        let place = split3(place, ',', "X,Y,Z,REACH")?;
+                        lights.push((turned(place, (0.0, 0.0), ground, turns).0, reach.0));
                     }
                     if lights.len() > 64 {
                         return Err(t.error(ErrorCode::LimitExceeded, "More than 64 lights"));
@@ -393,26 +605,67 @@ impl<'a> Parser<'a, '_> {
                 r: radii(need("r")?)?.0,
                 ramp: need("ramp")?,
             },
-            "shadow" | "glow" => ItemKind::Shadow {
-                r: radii(need("r")?)?.0,
-                steps: if keyword.text == "glow" { 1 } else { -1 },
-            },
+            "shadow" | "glow" => {
+                let area = match header.option("size") {
+                    None => {
+                        let r = header.option("r").ok_or_else(|| {
+                            name.error(
+                                ErrorCode::Syntax,
+                                format!("A {} needs `r=` or `size=WxD`", keyword.text),
+                            )
+                        })?;
+                        Area::Round(radii(r)?.0)
+                    }
+                    Some(t) => {
+                        let (w, d) = size(t, 4096)?;
+                        let [w, d, _] = spread([w as f64, d as f64, 0.0]);
+                        Area::Square(w, d)
+                    }
+                };
+                let steps = if keyword.text == "glow" { 1 } else { -1 };
+                ItemKind::Shadow { area, steps }
+            }
             "put" => {
-                let chain = self.iso_chain(header.args[0])?;
-                let origin = self
-                    .sprites
-                    .iter()
-                    .find(|s| s.name.text == chain.base.text && chain.ops.is_empty())
-                    .and_then(|s| match &s.body {
-                        super::sprite::Body::Iso(iso, _) => Some(iso.origin),
+                let mut chain = self.iso_chain(header.args[0])?;
+                let find = |name: &str| {
+                    let mut all = self.sprites.iter();
+                    all.find_map(|s| match &s.body {
+                        Body::Iso(iso, _) if s.name.text == name => Some((s.name.text, iso)),
                         _ => None,
                     })
+                };
+                let (text, mut iso) = find(chain.base.text)
+                    .filter(|_| chain.ops.is_empty())
                     .ok_or_else(|| {
                         chain.base.error(
                             ErrorCode::UnknownName,
-                            "Expected an `iso` written before this, without modifiers",
+                            "Expected an `iso` written before this, without modifiers; one with \
+                             `turns=` is put by its side, such as `chair.se`",
                         )
                     })?;
+                if let Some(g) = iso.ground {
+                    let (w, d) = g.place("", iso.origin).footprint;
+                    spread([(w * g.tile) as f64, (d * g.tile) as f64, 0.0]);
+                }
+                if turns > 0 {
+                    // Another of its sides is seen: `NAME.SIDE`, and the frame.
+                    let seen = iso.ground.and_then(|g| {
+                        let side = g.front?.turned(g.turns);
+                        let mut parts: Vec<&str> = text.split('.').collect();
+                        *parts.get_mut(1)? = side.turned(turns).name();
+                        find(&parts.join("."))
+                    });
+                    let (text, other) = seen.ok_or_else(|| {
+                        chain.base.error(
+                            ErrorCode::InvalidArgument,
+                            "What is put in an iso with `turns=` needs `turns=` as well",
+                        )
+                    })?;
+                    chain.base.text = text;
+                    iso = other;
+                }
+                let origin = iso.origin;
+                self.put_isos.insert(chain.base.text);
                 ItemKind::Put(chain, origin)
             }
             "sprite" => ItemKind::Sprite(self.iso_chain(header.args[0])?),
@@ -457,9 +710,28 @@ impl<'a> Parser<'a, '_> {
                 [0, 1, 2].map(|i| at[i] + (to[i] - at[i]) * part)
             }
         };
+        let at = turned(at, wide, ground, turns).0;
+        // Seen from some sides only, by the way it then faces.
+        let mut seen = true;
+        if let Some(t) = header.option("only") {
+            let front = self.iso_ground.and_then(|g| g.front);
+            let front = front.ok_or_else(|| {
+                t.error(
+                    ErrorCode::InvalidArgument,
+                    "`only=` is for an iso with `turns=`",
+                )
+            })?;
+            let mut sides = Vec::new();
+            for side in t.text.split(',') {
+                sides.push(Facing::named(side).ok_or_else(|| {
+                    t.error(ErrorCode::Syntax, "Expected sides, such as `only=se,sw`")
+                })?);
+            }
+            seen = sides.contains(&front.turned(turns));
+        }
         header.finish(
             keyword.text,
-            "`at=`, its size, its materials, `tone=`, `edge=`, `to=` or `during=`",
+            "`at=`, its size, its materials, `tone=`, `edge=`, `to=`, `during=` or `only=`",
         )?;
         Ok(Item {
             pos: name.pos,
@@ -467,7 +739,7 @@ impl<'a> Parser<'a, '_> {
             at,
             tone,
             edge,
-            shown: (first..=until).contains(&now),
+            shown: seen && (first..=until).contains(&now),
         })
     }
 
@@ -513,7 +785,7 @@ impl<'a> Parser<'a, '_> {
         if !self.charge(name, work) {
             return None;
         }
-        let drawn = self.draw_iso(def, drawings, palette);
+        let drawn = self.draw_iso(name, def, drawings, palette);
         match drawn {
             Ok(grid) => Some(grid_sprite(name, grid, palette, &mut self.trail)),
             Err(e) => {
@@ -523,7 +795,13 @@ impl<'a> Parser<'a, '_> {
         }
     }
 
-    fn draw_iso(&mut self, def: &IsoDef, drawings: &[Sprite], palette: &Palette) -> Parsed<Grid> {
+    fn draw_iso(
+        &mut self,
+        name: Token,
+        def: &IsoDef,
+        drawings: &[Sprite],
+        palette: &Palette,
+    ) -> Parsed<Grid> {
         let ramp = |t: Token| {
             let found = palette.ramp(t.text);
             found.map(|r| r.keys.as_slice()).ok_or_else(|| {
@@ -552,20 +830,22 @@ impl<'a> Parser<'a, '_> {
             grid: Grid::new(def.width, def.height).traced(self.trail.on),
             origin: def.origin,
             palette,
+            depth: vec![f32::MIN; def.width as usize * def.height as usize],
+            sorted: def.sorted,
         };
         for item in &def.items {
             scene.grid.pen = self.trail.mark(item.pos, 0);
             // Drawn apart when it has an edge, to put it over the rest.
-            let behind = item.edge.map(|_| {
-                let mut empty = Grid::new(def.width, def.height).traced(self.trail.on);
-                empty.pen = scene.grid.pen;
-                std::mem::replace(&mut scene.grid, empty)
-            });
+            let behind = item.edge.map(|_| scene.part());
             match &item.kind {
-                ItemKind::Solid { size, covers } => {
+                ItemKind::Solid {
+                    size,
+                    covers,
+                    turns,
+                } => {
                     let [a, b, c] = covers;
                     let (a, b, c) = (cover(a)?, cover(b)?, cover(c)?);
-                    scene.solid(item.at, *size, [&a, &b, &c], item.tone);
+                    scene.solid(item.at, *size, [&a, &b, &c], item.tone, *turns);
                 }
                 ItemKind::Roof {
                     size,
@@ -576,45 +856,41 @@ impl<'a> Parser<'a, '_> {
                     let (slope, end) = (cover(slope)?, cover(end)?);
                     scene.roof(item.at, *size, *kind, &slope, &end, item.tone);
                 }
-                ItemKind::Slope {
-                    size,
-                    right,
-                    cover: c,
-                } => {
+                ItemKind::Slope { size, to, cover: c } => {
                     let c = cover(c)?;
-                    scene.slope(item.at, *size, *right, &c, item.tone);
+                    scene.slope(item.at, *size, *to, &c, item.tone);
                 }
                 ItemKind::Night { steps, lights } => scene.night(*steps, lights),
                 ItemKind::Column { r, height, ramp: t } => {
                     scene.column(item.at, *r, *height, ramp(*t)?, item.tone);
                 }
                 ItemKind::Ball { r, ramp: t } => scene.ball(item.at, *r, ramp(*t)?, item.tone),
-                ItemKind::Shadow { r, steps } => scene.shadow(item.at, *r, *steps),
+                ItemKind::Shadow { area, steps } => scene.shadow(item.at, *area, *steps),
                 ItemKind::Put(chain, origin) => {
                     let Cover::Texture(grid) = cover(&CoverDef::Texture(chain.clone()))? else {
                         continue;
                     };
                     let (x, y) = scene.project(item.at);
                     let place = |a: f64, b: f64| (a - b + 0.5).floor() as i64;
-                    scene
-                        .grid
-                        .draw(grid, place(x, origin.0), place(y, origin.1));
+                    let (x, y) = (place(x, origin.0), place(y, origin.1));
+                    let inner = self.depths.get(chain.base.text);
+                    let here = item.at[0] + item.at[1] + item.at[2];
+                    scene.draw(grid, x, y, |sx, sy| {
+                        let i = sy as usize * grid.width as usize + sx as usize;
+                        inner.map_or(here, |d| here + d[i] as f64)
+                    });
                 }
                 ItemKind::Sprite(chain) => {
                     let Cover::Texture(grid) = cover(&CoverDef::Texture(chain.clone()))? else {
                         continue;
                     };
-                    // It stands on the middle of its bottom edge.
-                    let (x, y) = scene.project(item.at);
-                    let x = (x - grid.width as f64 / 2.0 + 0.5).floor() as i64;
-                    let y = (y + 0.5).floor() as i64 - grid.height as i64;
-                    scene.grid.draw(grid, x, y);
+                    scene.stand(item.at, grid);
                 }
             }
-            if let (Some(t), Some(mut below)) = (item.edge, behind) {
+            if let (Some(t), Some(below)) = (item.edge, behind) {
                 let mut chars = t.text.chars();
                 match (chars.next(), chars.next()) {
-                    (Some(k), None) if palette.color(k).is_some() => scene.grid.outline(k),
+                    (Some(k), None) if palette.color(k).is_some() => scene.join(below, k),
                     _ => {
                         return Err(t.error(
                             ErrorCode::UnknownName,
@@ -622,8 +898,6 @@ impl<'a> Parser<'a, '_> {
                         ));
                     }
                 }
-                below.draw(&scene.grid, 0, 0);
-                scene.grid = below;
             }
         }
         if let Some(t) = def.outline {
@@ -637,6 +911,11 @@ impl<'a> Parser<'a, '_> {
                     ));
                 }
             }
+        }
+        if self.put_isos.contains(name.text) {
+            // Its outline is as near as what it goes around, which is near enough at 0.
+            let depth = scene.depth.iter().map(|d| d.max(0.0)).collect();
+            self.depths.insert(name.text.to_owned(), depth);
         }
         // A ramp counts as used whole.
         for ramp in &palette.ramps {

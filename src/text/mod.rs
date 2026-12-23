@@ -142,20 +142,27 @@ pub(crate) fn parse_with(
     for node in lexed.iter().flatten().filter(|n| {
         let mut tokens = n.line.tokens.iter();
         n.keyword() == "motion"
-            || n.keyword() == "iso" && tokens.any(|t| t.text.starts_with("frames="))
+            || n.keyword() == "iso"
+                && tokens.any(|t| t.text.starts_with("frames=") || t.text.starts_with("turns="))
     }) {
         let Some(name) = node.line.tokens.get(1) else {
             continue;
         };
-        for i in 0..figure::frames(node) {
-            let length = name.text.len() + 4;
+        let made = match node.keyword() {
+            "iso" => iso::made_names(node),
+            _ => (1..=figure::frames(node))
+                .map(|i| (i - 1, format!(".{i}")))
+                .collect(),
+        };
+        for (i, end) in made {
+            let length = name.text.len() + end.len();
             if generated_names.len() >= limits.max_definitions
                 || length > limits.max_text_bytes.saturating_sub(name_bytes)
             {
                 break;
             }
             name_bytes += length;
-            generated_names.insert(name.at(i), format!("{}.{}", name.text, i + 1));
+            generated_names.insert(name.at(i), format!("{}{end}", name.text));
         }
     }
     let mut parser = Parser {
@@ -180,6 +187,10 @@ pub(crate) fn parse_with(
         figure_work: 0,
         iso_frame: 0,
         iso_frames: 1,
+        iso_ground: None,
+        put_isos: Default::default(),
+        depths: HashMap::new(),
+        placements: Vec::new(),
         cut: Vec::new(),
         trail: crate::trace::Trail {
             on: trace,
@@ -306,10 +317,17 @@ struct Parser<'a, 'l> {
     figure_work: u64,
     /// The frame of an animated iso that is being read.
     iso_frame: usize,
-    /// Where pixels come from.
-    trail: crate::trace::Trail,
     /// How many it has.
     iso_frames: usize,
+    /// The ground of the iso that is being read, and how far it is turned.
+    iso_ground: Option<iso::Ground>,
+    /// The isos that others put, whose depths are kept for them.
+    put_isos: std::collections::HashSet<&'a str>,
+    /// How near each pixel of an iso is, from its origin; see [`crate::iso::Scene`].
+    depths: HashMap<String, Vec<f32>>,
+    placements: Vec<crate::Placement>,
+    /// Where pixels come from.
+    trail: crate::trace::Trail,
     /// Poses and their pieces that reach off the canvas; see [`Sources`].
     cut: Vec<(String, String)>,
     extra_definitions: usize,
@@ -971,6 +989,7 @@ impl<'a> Parser<'a, '_> {
             groups,
             states,
             icon_sets,
+            placements: std::mem::take(&mut self.placements),
             sources: Sources::default(),
             trail: Default::default(),
         };

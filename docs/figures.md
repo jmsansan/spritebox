@@ -151,12 +151,55 @@ Written order is drawing order: the far and the low first. `box` and `roof` take
 the ground by a shade, as `shadow` darkens it. `put NAME ISO at=X,Y,Z` places another
 iso written before, its origin there: furniture in a room.
 
+### Furniture for a game
+
+```text
+iso sofa footprint=3x2 height=34 turns=sw outline=0
+  box base at=2,4,3 size=44x26x6 ramp=aqua
+  box back at=2,2,3 size=44x8x27 ramp=aqua left=buttons left_back=velvet
+  box arm_a at=1,4,3 size=7x26x17 ramp=aqua edge=M
+  box arm_b at=40,4,3 size=7x26x17 ramp=aqua edge=M
+
+iso room 408x292 origin=204,76 order=depth outline=0
+  box floor at=0,0,-10 size=192x192x10 top=parquet left=brick right=brick
+  shadow under at=4,62,0 size=36x60
+  put seat sofa.se at=0,64,0
+  sprite iris iris_idle at=84,84,0
+```
+
+- **`footprint=CxR [tile=N]`**: the tiles it stands on, along `x` and `y`, of `N` units a
+  side (16 when it does not say: 32×16 pixels). With `height=N` and no size or `origin=`,
+  the canvas is the one that holds that volume, with 4 pixels around it.
+- **`turns=se|sw|nw|ne`**, the way it faces as written (`se` for its right faces, `sw`
+  for its left ones), draws it from its four sides: the sprites `sofa.se`, `sofa.sw`,
+  `sofa.nw` and `sofa.ne`. With `frames=`, those are animations of `sofa.se.1` and on.
+  The light stays where it is.
+- A box's **`left_back=`** and **`right_back=`** cover the sides opposite `left` and
+  `right`, seen when it turns; without them they take `ramp=`, or what the front has.
+  **`only=se,sw`** has a line there only when it faces those ways.
+- **`order=depth`** draws what is nearer over what is farther, pixel by pixel, whatever
+  the order of the lines; `turns=` brings it. Things that touch or share a place go by the
+  order written, so a rug or a cloth goes after what it lies on. Write a `shadow` after the
+  floor it falls on: it darkens only what lies at its height.
+- **`shadow`** and **`glow`** take `size=WxD` from their place on, instead of `r=`.
+- **`put`** needs the side: `put seat sofa.se at=...`. `at=` is the far corner of its
+  tiles, `16 * column, 16 * row`. Put in an iso with `turns=`, it turns as well.
+
+The game gets each side's `origin`, `footprint` and `facing` in `atlas.iso` of
+`spritebox.json`, or from `Document::placements`. With the far corner of tile `(0, 0)` at
+`(x, y)`, a thing on tile `(c, r)` is drawn with its top left corner at
+`x + (c - r) * tile - origin.x`, `y + (c + r) * tile / 2 - origin.y`. Draw `a` before `b`
+when `a` ends where `b` starts, or before, along columns or rows, and `b` does not so with
+`a`: `Placement::behind`.
+
+### Animated scenes
+
 With `frames=N [ticks=N]` an iso is an animation: `NAME.*` in it is the frame of a motion,
 or of another animated iso, for each of its own, as in `put hearth fireplace.* at=0,20,0`.
 
 - **`during=A-B`** has an item there only in those frames. **`to=X,Y,Z`** takes it from
   `at=` to there meanwhile; for a walk without sliding feet, make it as long as the steps.
-- **`slope NAME at= size=WxDxH side=left|right ramp=|slope=`** is an awning over a wall.
+- **`slope NAME at= size=WxDxH side=left|right|left_back|right_back ramp=|slope=`** is an awning over a wall.
 - **`night NAME steps=N [lights=X,Y,Z,REACH/...]`** darkens what is written before it by
   `N` shades, less near each light, and never lighter than by day. Keys that are in no
   ramp keep their color: use them for lit glass.

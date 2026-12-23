@@ -114,6 +114,8 @@ pub struct Atlas {
     pub animations: Vec<AtlasAnimation>,
     /// The groups, each naming sprites of `regions`.
     pub groups: Vec<Group>,
+    /// Where isometric things stand, each naming a sprite of `regions` or an animation.
+    pub placements: Vec<crate::Placement>,
 }
 
 impl Atlas {
@@ -179,6 +181,25 @@ impl Atlas {
                     w.string(None, name);
                 }
                 w.close(']');
+            }
+            w.close('}');
+        }
+        if !self.placements.is_empty() {
+            w.object(Some("iso"));
+            for p in &self.placements {
+                let ((x, y), (columns, rows)) = (p.origin, p.footprint);
+                let facing = match p.facing {
+                    Some(f) => format!(", \"facing\": {}", quote(f.name())),
+                    None => String::new(),
+                };
+                w.raw(
+                    Some(&p.name),
+                    &format!(
+                        "{{\"origin\": [{x}, {y}], \"footprint\": [{columns}, {rows}], \
+                         \"tile\": {}{facing}}}",
+                        p.tile
+                    ),
+                );
             }
             w.close('}');
         }
@@ -321,6 +342,7 @@ pub(crate) fn build(document: &Document, options: &AtlasOptions, limits: &Limits
         regions,
         animations,
         groups: document.groups.clone(),
+        placements: document.placements.clone(),
         states: document.states.clone(),
         icon_sets: document.icon_sets.clone(),
     })

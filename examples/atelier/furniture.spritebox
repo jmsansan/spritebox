@@ -1,0 +1,514 @@
+; Furniture for a game: each piece says the tiles it stands on, and `turns=` draws it
+; from its four sides. Tiles are 16 units a side, 32x16 pixels on the screen.
+import palette.spritebox
+import house.spritebox
+
+; --- Fabric and doors, drawn flat ---------------------------------------------------
+figure cushion 16x22 palette=atelier light=front outline=none
+  part a rect at=0,0 size=16x22 key=O shadow=no
+  part b rect at=0,0 size=16x1 key=P shadow=no
+  part c rect at=0,21 size=16x1 key=P shadow=no
+  part d rect at=15,0 size=1x22 key=N shadow=no
+  part e rect at=0,0 size=1x22 key=P shadow=no
+  pixels weave at=3,4
+    P.........
+    ....P.....
+    .........N
+    ..........
+    ..N....P..
+    ..........
+    P.........
+    .....N....
+    .........P
+    ..........
+    .P........
+    ......P...
+    ...N......
+sprite sofa_back 32x18 palette=atelier
+  PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+  OPPOOOOOOOOOOOONOPPOOOOOOOOOOOON
+  OPOOOOOOOOOOOOONOPOOOOOOOOOOOOON
+  OOOOOOOOOOOOOOONOOOOOOOOOOOOOOON
+  OOOONPOOOONPOOONOOOONPOOOONPOOON
+  OOOOMNOOOOMNOOONOOOOMNOOOOMNOOON
+  OOOOOOOOOOOOOOONOOOOOOOOOOOOOOON
+  OOOOOOOOOOOOOOONOOOOOOOOOOOOOOON
+  OOOOOOONPOOOOOONOOOOOOONPOOOOOON
+  OOOOOOOMNOOOOOONOOOOOOOMNOOOOOON
+  OOOOOOOOOOOOOOONOOOOOOOOOOOOOOON
+  OOOOOOOOOOOOOONNOOOOOOOOOOOOOONN
+  NOOOOOOOOOOOONNNNOOOOOOOOOOOONNN
+  NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+  NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+  NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+  MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
+  MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
+sprite velvet 12x9 palette=atelier
+  OOOOOOOOOOOO
+  OOPOOOOOOOOO
+  OOOOOOOOOOOO
+  OOOOOOONOOOO
+  OOOOOOOOOOOO
+  OOOOOOOOOOPO
+  ONOOOOOOOOOO
+  OOOOOOOOOOOO
+  OOOOOPOOOOOO
+sprite rose 10x8 palette=atelier
+  iiiiiiiiii
+  iijiiiiiii
+  ijkjiiiiii
+  iijiiiiiji
+  iiiiiiijkj
+  iiiiiiiiji
+  iiiihiiiii
+  iiiiiiiiii
+sprite rose_seat 20x20 palette=atelier
+  kkkkkkkkkkkkkkkkkkkk
+  kjjjjjjjjjjjjjjjjjji
+  kjjjjjjjjjjjjjjjjjji
+  kjjjkjjjjjjjkjjjjjji
+  kjjklkjjjjjklkjjjjji
+  kjjjkjjjjjjjkjjjjjji
+  kjjjjjjjjjjjjjjjjjji
+  kjjjjjjjkjjjjjjjjjji
+  kjjjjjjklkjjjjjkjjji
+  kjjjjjjjkjjjjjklkjji
+  kjjjjjjjjjjjjjjkjjji
+  kjjjkjjjjjjjjjjjjjji
+  kjjklkjjjjjkjjjjjjji
+  kjjjkjjjjjklkjjjjjji
+  kjjjjjjjjjjkjjjjjjji
+  kjjjjjjjjjjjjjjkjjji
+  kjjjjjjkjjjjjjklkjji
+  kjjjjjklkjjjjjjkjjji
+  kjjjjjjkjjjjjjjjjjji
+  kkkkkkkkkkkkkkkkkkkk
+sprite drawers 28x26 palette=atelier
+  VVVVVVVVVVVVVVVVVVVVVVVVVVVV
+  TTTTTTTTTTTTTTTTTTTTTTTTTTTT
+  UVWWWWWWWWWWWWWWWWWWWWWWWWVT
+  UVWVVVVVVVVVVVVVVVVVVVVVVUVT
+  UVWVVVVVVVVVVVVVVVVVVVVVVUVT
+  UVWVVVVwuVVVVVVVVVVwuVVVVUVT
+  UVWVVVVutVVVVVVVVVVutVVVVUVT
+  UVWVVVVVVVVVVVVVVVVVVVVVVUVT
+  UVUUUUUUUUUUUUUUUUUUUUUUUUVT
+  UTTTTTTTTTTTTTTTTTTTTTTTTTTT
+  UVWWWWWWWWWWWWWWWWWWWWWWWWVT
+  UVWVVVVVVVVVVVVVVVVVVVVVVUVT
+  UVWVVVVVVVVVVVVVVVVVVVVVVUVT
+  UVWVVVVwuVVVVVVVVVVwuVVVVUVT
+  UVWVVVVutVVVVVVVVVVutVVVVUVT
+  UVWVVVVVVVVVVVVVVVVVVVVVVUVT
+  UVUUUUUUUUUUUUUUUUUUUUUUUUVT
+  UTTTTTTTTTTTTTTTTTTTTTTTTTTT
+  UVWWWWWWWWWWWWWWWWWWWWWWWWVT
+  UVWVVVVVVVVVVVVVVVVVVVVVVUVT
+  UVWVVVVwuVVVVVVVVVVwuVVVVUVT
+  UVWVVVVutVVVVVVVVVVutVVVVUVT
+  UVWVVVVVVVVVVVVVVVVVVVVVVUVT
+  UVUUUUUUUUUUUUUUUUUUUUUUUUVT
+  UUUUUUUUUUUUUUUUUUUUUUUUUUUT
+  TTTTTTTTTTTTTTTTTTTTTTTTTTTT
+sprite teal_doors 32x20 palette=atelier
+  MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
+  NOOOOOOOOOOOOOONNOOOOOOOOOOOOOOM
+  NOPPPPPPPPPPPPONNOPPPPPPPPPPPPOM
+  NOPNNNNNNNNNNOONNOPNNNNNNNNNNOOM
+  NOPNOOOOOOOOPOONNOPNOOOOOOOOPOOM
+  NOPNOOOOOOOOPOONNOPNOOOOOOOOPOOM
+  NOPNOOOOOOOOPwONNOwNOOOOOOOOPOOM
+  NOPNOOOOOOOOPuONNOuNOOOOOOOOPOOM
+  NOPNOOOOOOOOPOONNOPNOOOOOOOOPOOM
+  NOPNOOOOOOOOPOONNOPNOOOOOOOOPOOM
+  NOPNOOOOOOOOPOONNOPNOOOOOOOOPOOM
+  NOPNOOOOOOOOPOONNOPNOOOOOOOOPOOM
+  NOPNOOOOOOOOPOONNOPNOOOOOOOOPOOM
+  NOPNOOOOOOOOPOONNOPNOOOOOOOOPOOM
+  NOPPPPPPPPPPPOONNOPPPPPPPPPPPOOM
+  NOOOOOOOOOOOOOONNOOOOOOOOOOOOOOM
+  NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNM
+  MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
+  00000000000000000000000000000000
+  00000000000000000000000000000000
+sprite teal_plain 16x20 palette=atelier
+  MMMMMMMMMMMMMMMM
+  NOOOOOOOOOOOOOON
+  NOPPPPPPPPPPPPON
+  NOPNNNNNNNNNNOON
+  NOPNOOOOOOOOPOON
+  NOPNOOOOOOOOPOON
+  NOPNOOOOOOOOPOON
+  NOPNOOOOOOOOPOON
+  NOPNOOOOOOOOPOON
+  NOPNOOOOOOOOPOON
+  NOPNOOOOOOOOPOON
+  NOPNOOOOOOOOPOON
+  NOPNOOOOOOOOPOON
+  NOPNOOOOOOOOPOON
+  NOPPPPPPPPPPPOON
+  NOOOOOOOOOOOOOON
+  NNNNNNNNNNNNNNNN
+  MMMMMMMMMMMMMMMM
+  0000000000000000
+  0000000000000000
+sprite worktop 16x18 palette=atelier
+  WWWWWWWWWWWWWWWW
+  WXWWWWWWWVWWWWWW
+  WWWWXXWWWWWWWWWW
+  WWWWWWWWWWWWXXWW
+  VWWWWWWWWWWWWWWW
+  WWWWWWVVWWWWWWWW
+  WWXWWWWWWWWWWWVW
+  WWWWWWWWWXXWWWWW
+  WWWWWWWWWWWWWWWW
+  WWWVVWWWWWWWWWWW
+  WWWWWWWWWWWWXWWW
+  WWWWWWXWWWWWWWWW
+  WXXWWWWWWWVVWWWW
+  WWWWWWWWWWWWWWWW
+  WWWWWWWWWWWWWWWX
+  WWWWVWWWWXWWWWWW
+  WWWWWWWWWWWWWWWW
+  XXXXXXXXXXXXXXXX
+sprite wardrobe_doors 28x56 palette=atelier
+  layer door
+    VVVVVVVVVVVVVVVVVVVVVVVVVVVV
+    TTTTTTTTTTTTTTTTTTTTTTTTTTTT
+    UVVVVVVVVVVVVTTVVVVVVVVVVVVT
+    UVWWWWWWWWWWVTTVWWWWWWWWWWVT
+    UVWVVVVVVVVUVTTVWVVVVVVVVUVT
+    UVWVUUUUUUVUVTTVWVUUUUUUVUVT
+    UVWVUVVVVWVUVTTVWVUVVVVWVUVT
+    UVWVUVVVVWVUVTTVWVUVVVVWVUVT
+    UVWVUVVVVWVUVTTVWVUVVVVWVUVT
+    UVWVUVVVVWVUVTTVWVUVVVVWVUVT
+    UVWVUVVVVWVUVTTVWVUVVVVWVUVT
+    UVWVUVVVVWVUVTTVWVUVVVVWVUVT
+    UVWVUVVVVWVUVTTVWVUVVVVWVUVT
+    UVWVUVVVVWVUVTTVWVUVVVVWVUVT
+    UVWVUVVVVWVUVTTVWVUVVVVWVUVT
+    UVWVUVVVVWVUVTTVWVUVVVVWVUVT
+    UVWVUVVVVWVUVTTVWVUVVVVWVUVT
+    UVWVUVVVVWVUVTTVWVUVVVVWVUVT
+    UVWVUWWWWWVUVTTVWVUWWWWWVUVT
+    UVWVVVVVVVVUVTTVWVVVVVVVVUVT
+    UVUUUUUUUUUUVTTVUUUUUUUUUUVT
+    UVVVVVVVVVVVVTTVVVVVVVVVVVVT
+    UVVVVVVVVVVwVTTVwVVVVVVVVVVT
+    UVVVVVVVVVVwVTTVwVVVVVVVVVVT
+    UVVVVVVVVVVuVTTVuVVVVVVVVVVT
+    UVVVVVVVVVVVVTTVVVVVVVVVVVVT
+    UVWWWWWWWWWWVTTVWWWWWWWWWWVT
+    UVWVVVVVVVVUVTTVWVVVVVVVVUVT
+    UVWVUUUUUUVUVTTVWVUUUUUUVUVT
+    UVWVUVVVVWVUVTTVWVUVVVVWVUVT
+    UVWVUVVVVWVUVTTVWVUVVVVWVUVT
+    UVWVUVVVVWVUVTTVWVUVVVVWVUVT
+    UVWVUVVVVWVUVTTVWVUVVVVWVUVT
+    UVWVUVVVVWVUVTTVWVUVVVVWVUVT
+    UVWVUVVVVWVUVTTVWVUVVVVWVUVT
+    UVWVUVVVVWVUVTTVWVUVVVVWVUVT
+    UVWVUVVVVWVUVTTVWVUVVVVWVUVT
+    UVWVUVVVVWVUVTTVWVUVVVVWVUVT
+    UVWVUVVVVWVUVTTVWVUVVVVWVUVT
+    UVWVUWWWWWVUVTTVWVUWWWWWVUVT
+    UVWVVVVVVVVUVTTVWVVVVVVVVUVT
+    UVUUUUUUUUUUVTTVUUUUUUUUUUVT
+    UVVVVVVVVVVVVTTVVVVVVVVVVVVT
+    TTTTTTTTTTTTTTTTTTTTTTTTTTTT
+    UVWWWWWWWWWWWWWWWWWWWWWWWWVT
+    UVWVVVVVVVVVVVVVVVVVVVVVVUVT
+    UVWVVVVwuVVVVVVVVVVwuVVVVUVT
+    UVWVVVVutVVVVVVVVVVutVVVVUVT
+    UVWVVVVVVVVVVVVVVVVVVVVVVUVT
+    UVUUUUUUUUUUUUUUUUUUUUUUUUVT
+    UUUUUUUUUUUUUUUUUUUUUUUUUUUT
+    TTTTTTTTTTTTTTTTTTTTTTTTTTTT
+    TTTTTTTTTTTTTTTTTTTTTTTTTTTT
+    SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+    SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+    SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+sprite mirror 20x24 palette=atelier
+  .....uuuuuuuuuu.....
+  ...uuwwwwwwwwwvuu...
+  ..uwvvQQQQQQQQvvwu..
+  .uwvQQQQQQRRQQQQvvu.
+  .uwQQQQQQRRQQQQPQvu.
+  uwvQQQQQRRQQQQPPQvtt
+  uwQQQQQRRQQQQQPPPQvt
+  uwQQQQRRQQQQQQPPPQvt
+  uwQQQRRQQQQQQPPPPQvt
+  uwQQRRQQQQRQQPPPPQvt
+  uwQQRQQQQRRQQPPPPPvt
+  uwQQQQQQRRQQPPPPPPvt
+  uwQQQQQRRQQQPPPPPPvt
+  uwQQQQRRQQQPPPPPPPvt
+  uwQQQQRQQQQPPPPPPPvt
+  uwvQQQQQQQPPPPPPPvvt
+  .uwQQQQQQPPPPPPPPvt.
+  .uwvQQQQPPPPPPPPvvt.
+  ..uwvvPPPPPPPPvvvt..
+  ...uuvvvvvvvvvvtt...
+  .....tttttttttt.....
+  ....tuuuuuuuuuut....
+  ....tvvvvvvvvvut....
+  ....tttttttttttt....
+
+sprite planks 14x28 palette=atelier
+  TWVVVVVTWVVVVV
+  TWVVVVVTWVVVVV
+  TWVUVVVTWVVVVV
+  TWVUVVVTWVVVVV
+  TWVUVVVTWVUVVV
+  TWVUVVVTWVUVVV
+  TWVUVVVTWVUVVV
+  TWVUVVVTWVUVVV
+  TWVVVVVTWVUVVV
+  TWVVVWVTWVVVVV
+  TWVVVWVTWVVVVV
+  TWVVVWVTWVVVUV
+  TWVVVWVTWVVVUV
+  TWVVVVVTWVVVUV
+  TWVVVVVTWVWVUV
+  TWVVVVVTWVWVUV
+  TWVVUVVTWVWVUV
+  TWVVUVVTWVVVVV
+  TWVVUVVTWUVVVV
+  TWVVUVVTWUVVVV
+  TWVVUVVTWUVVVV
+  TWVVUVVTWUVVVV
+  TWUVUVVTWUVVVV
+  TWUVVVVTWVVVVV
+  TWUVVVVTWVVWVV
+  TWUVVVVTWVVWVV
+  TWVVVVVTWVVWVV
+  TWVVVVVTWVVVVV
+sprite clear 2x2 palette=atelier
+  ..
+  ..
+sprite mirror_back 20x24 palette=atelier
+  .....TTTTTTTTTT.....
+  ...TTTTTTTTTTTTTT...
+  ..TTTTUUUUUUUUTTTT..
+  .TTTUUUUUUUUUUUUTTT.
+  .TTUUUUUUUUUUUUUUTT.
+  TTTUUUUUUUUUUUUUUTTT
+  TTUUUUUUUUUUUUUUUUTT
+  TTUUUUUUUUUUUUUUUUTT
+  TTUUUUUUUUUUUUUUUUTT
+  TTUUUUUUUUUUUUUUUUTT
+  TTUUUUUUUUUUUUUUUUTT
+  TTUUUUUUUUUUUUUUUUTT
+  TTUUUUUUUUUUUUUUUUTT
+  TTUUUUUUUUUUUUUUUUTT
+  TTUUUUUUUUUUUUUUUUTT
+  TTTUUUUUUUUUUUUUUTTT
+  .TTUUUUUUUUUUUUUUTT.
+  .TTTUUUUUUUUUUUUTTT.
+  ..TTTTUUUUUUUUTTTT..
+  ...TTTTTTTTTTTTTT...
+  .....TTTTTTTTTT.....
+  ....TTTTTTTTTTTT....
+  ....TTTTTTTTTTTT....
+  ....TTTTTTTTTTTT....
+
+; --- Small things --------------------------------------------------------------------
+sprite tulips 13x19 palette=atelier
+  ...jj...k....
+  ..jkkj.klk...
+  ..jkjj.kkk.jj
+  ...jj...kJjkj
+  .kk.J...J.jjj
+  klkkJ..JJ..J.
+  .kk.JJ.J..JJ.
+  ..J..J.J.JJ..
+  ..JI.JJJ.JI..
+  ...JIIJJIJ...
+  ....IIIII....
+  ...cddddcb...
+  ..cdeffedcb..
+  ..cdefeddcb..
+  ..cdeeddccb..
+  ..ccdddccbb..
+  ...cccccbb...
+  ...aabbbba...
+  ....aaaaa....
+sprite teapot 14x10 palette=atelier
+  .....xx.......
+  ....wvvv......
+  ...rrrqqp..pp.
+  .prrrrqqqppp.p
+  pprrjrqqqpp..p
+  .prjkjqqqpo..p
+  .prrjrqqqpo.p.
+  ..prrqqqppopp.
+  ..oppqqppoo...
+  ...ooooooo....
+sprite cup 7x5 palette=atelier
+  prrrp..
+  oTTTopp
+  orrqo.p
+  .oqopp.
+  ..oo...
+sprite loaf 12x8 palette=atelier
+  ....6666....
+  ..66776655..
+  .6677467755.
+  677466546754
+  665566455654
+  455555555543
+  .4444444443.
+  VVVVVVVVVVUU
+sprite faucet 9x11 palette=atelier
+  ..qrro...
+  .qro.oo..
+  .qo...o..
+  .qo...n..
+  .qo......
+  .qo......
+  .qo..j...
+  .qo.jj...
+  nqonnnn..
+  nqqoooon.
+  .nnnnnn..
+sprite papers 11x8 palette=atelier
+  .rrrrr.....
+  rrrrrrrr...
+  rqnnnnqrrr.
+  .rrqnnnnqrr
+  ...rrrqnrrq
+  .....rrrqo.
+  .......o...
+  ...........
+sprite inkwell 7x10 palette=atelier
+  .....rr
+  ....rrq
+  ....rq.
+  ...qp..
+  ...o...
+  .bdeb..
+  abcdcb.
+  abbccb.
+  abbbbb.
+  .aaaa..
+figure desk_lamp 17x24 palette=atelier outline=0
+  part foot ellipse at=8,21 r=5,2 ramp=gold
+  part pole tube 8,20,0.9 8,13,0.9 ramp=gold
+  part shade blob 1,12 4,5 8,3 12,5 16,12 8,14 ramp=green tone=1 rim=1
+  part glow rect at=4,12 size=9x1 key=x shadow=no outline=none
+figure fern 28x34 palette=atelier outline=0
+  part a tube 14,19,1.4 8,12,2 2,14,0.8 ramp=green tone=-1
+  part b tube 14,19,1.4 20,12,2 26,15,0.8 ramp=green tone=-1
+  part c tube 14,19,1.6 9,8,2.2 4,5,0.8 ramp=green edge=auto
+  part d tube 14,19,1.6 19,8,2.2 24,6,0.8 ramp=green edge=auto
+  part e tube 14,19,1.8 13,8,2.4 15,2,0.8 ramp=green tone=1 edge=auto
+  part f tube 14,19,1.6 7,18,2.2 3,23,0.8 ramp=green tone=1 edge=auto
+  part g tube 14,19,1.6 21,18,2.2 25,23,0.8 ramp=green edge=auto
+  part pot blob 7,21 21,21 19,32 9,32 ramp=pearl rim=1 edge=auto
+  part band tube 7,26,1 14,27.4,1 21,26,1 ramp=blue tone=1 in=pot
+  part rim capsule from=8,21.5 to=20,21.5 r=1.6 ramp=pearl tone=1 edge=auto
+
+; --- The catalogue --------------------------------------------------------------------
+iso sofa footprint=3x2 height=34 turns=sw outline=0
+  box foot_a at=2,5,0 size=3x3x3 ramp=wood
+  box foot_b at=43,5,0 size=3x3x3 ramp=wood
+  box foot_c at=2,26,0 size=3x3x3 ramp=wood
+  box foot_d at=43,26,0 size=3x3x3 ramp=wood
+  box base at=2,4,3 size=44x26x6 top=velvet left=velvet:shade(-1) right=velvet:shade(-1)
+  box back at=2,2,3 size=44x8x27 top=velvet:shade(1) left=sofa_back right=velvet left_back=velvet edge=M
+  box seat_a at=8,9,9 size=16x22x6 top=cushion left=velvet right=velvet edge=M
+  box seat_b at=24,9,9 size=16x22x6 top=cushion left=velvet right=velvet edge=M
+  box arm_a at=1,4,3 size=7x26x17 top=velvet:shade(1) left=velvet right=velvet edge=M
+  box arm_b at=40,4,3 size=7x26x17 top=velvet:shade(1) left=velvet right=velvet edge=M
+  box pillow at=10,10,15 size=10x4x10 ramp=gold tone=1 edge=t
+iso armchair footprint=2x2 height=34 turns=sw outline=0
+  box foot_a at=3,4,0 size=3x3x3 ramp=wood
+  box foot_b at=26,4,0 size=3x3x3 ramp=wood
+  box foot_c at=3,26,0 size=3x3x3 ramp=wood
+  box foot_d at=26,26,0 size=3x3x3 ramp=wood
+  box base at=3,4,3 size=26x25x6 top=rose left=rose:shade(-1) right=rose:shade(-1)
+  box back at=3,2,3 size=26x7x28 top=rose:shade(1) left=rose right=rose edge=h
+  box seat at=8,8,9 size=16x22x6 top=rose_seat left=rose:shade(1) right=rose edge=h
+  box arm_a at=2,4,3 size=6x25x16 top=rose:shade(1) left=rose right=rose edge=h
+  box arm_b at=24,4,3 size=6x25x16 top=rose:shade(1) left=rose right=rose edge=h
+iso chair footprint=1x1 height=34 turns=sw outline=0
+  box leg_a at=2,2,0 size=2x2x12 ramp=wood
+  box leg_b at=12,2,0 size=2x2x12 ramp=wood
+  box leg_c at=2,12,0 size=2x2x12 ramp=wood
+  box leg_d at=12,12,0 size=2x2x12 ramp=wood
+  box seat at=1,1,12 size=14x14x2 ramp=wood tone=1 edge=S
+  box pad at=2,3,14 size=12x11x2 ramp=red tone=1
+  box post_a at=1,1,14 size=2x2x18 ramp=wood
+  box post_b at=13,1,14 size=2x2x18 ramp=wood
+  box bar_a at=3,1,20 size=10x1x3 ramp=wood tone=1
+  box bar_b at=1,1,28 size=14x2x4 ramp=wood tone=1 edge=S
+iso table footprint=2x2 height=44 turns=sw outline=0
+  box leg_a at=4,4,0 size=3x3x18 ramp=wood
+  box leg_b at=25,4,0 size=3x3x18 ramp=wood
+  box leg_c at=4,25,0 size=3x3x18 ramp=wood
+  box leg_d at=25,25,0 size=3x3x18 ramp=wood
+  box apron at=4,4,14 size=24x24x4 ramp=wood
+  box top at=1,1,18 size=30x30x2 ramp=wood tone=1 top=worktop
+  box cloth at=8,1,17 size=16x30x4 top=quilt left=quilt right=quilt left_back=quilt
+  sprite flowers tulips at=11,11,21 edge=a
+  sprite pot teapot at=20,20,21 edge=a
+  sprite cup cup at=25,9,20 edge=a
+iso shelf_case footprint=2x1 height=62 turns=sw outline=0
+  box body at=2,2,0 size=28x12x56 top=planks left=shelves right=planks left_back=planks right_back=planks
+  box top at=1,1,56 size=30x14x3 ramp=wood tone=1
+iso drawers_case footprint=2x1 height=56 turns=sw outline=0
+  box body at=2,2,2 size=28x13x26 top=planks left=drawers right=planks left_back=planks right_back=planks
+  box foot at=2,2,0 size=28x12x2 ramp=wood tone=-1
+  box top at=1,1,28 size=30x15x2 ramp=wood tone=1
+  box glass at=5,4,30 size=20x1x24 top=clear left=mirror right=clear left_back=mirror_back edge=S
+  sprite fern_small tulips at=26,10,30
+iso wardrobe footprint=2x1 height=66 turns=sw outline=0
+  box body at=2,1,0 size=28x14x56 top=planks left=wardrobe_doors right=planks left_back=planks right_back=planks
+  box cap at=1,0,56 size=30x16x3 ramp=wood tone=1
+  box crate at=6,3,59 size=14x9x6 ramp=honey tone=-1 edge=S
+iso counter footprint=3x1 height=40 turns=sw outline=0
+  box body at=0,1,0 size=48x14x20 top=worktop left=teal_doors right=teal_plain left_back=teal_plain
+  box top at=0,0,20 size=48x16x3 top=worktop ramp=wood
+  box sink at=16,3,22 size=16x12x2 ramp=pearl tone=1
+  box bowl at=18,5,23 size=12x8x1 ramp=pearl tone=-2
+  sprite tap faucet at=24,5,24 edge=a
+  sprite bread loaf at=8,10,23 edge=a
+  sprite kettle teapot at=41,9,23 edge=a
+iso desk footprint=2x1 height=48 turns=sw outline=0
+  box side_a at=1,1,0 size=10x14x20 top=planks left=drawers right=planks left_back=planks right_back=planks
+  box side_b at=28,1,0 size=3x14x20 ramp=wood left=planks right=planks left_back=planks right_back=planks
+  box back at=11,1,8 size=17x2x12 ramp=wood left=planks right=planks left_back=planks right_back=planks
+  box top at=0,0,20 size=32x16x3 top=worktop ramp=wood
+  sprite light desk_lamp at=6,6,23
+  sprite letters papers at=18,11,23 edge=a
+  sprite ink inkwell at=26,5,23 edge=a
+iso hearth_place footprint=3x2 height=72 turns=sw outline=0 frames=8 ticks=6
+  box stack at=10,0,40 size=28x10x26 top=brick left=brick right=brick
+  box body at=6,0,0 size=36x18x40 top=brick left=hearth_brick right=brick left_back=brick
+  box front at=6,0,0 size=36x18x40 top=brick left=fire.* right=brick left_back=brick
+  box shelf at=4,0,40 size=40x20x3 ramp=honey tone=1
+  box stone at=8,18,0 size=32x11x2 ramp=pearl
+  sprite clock mantel_clock at=24,12,43 edge=a
+  sprite vase mantel_vase at=36,12,43 edge=a
+iso tank footprint=4x2 height=58 turns=sw outline=0 frames=8 ticks=6
+  box stand at=4,5,0 size=56x20x18 top=cabinet left=cabinet right=cabinet
+  box foot at=3,4,18 size=58x22x2 ramp=wood
+  box water at=4,5,20 size=56x20x30 top=tank_top left=tank_life.* right=tank_side
+  box rim at=3,4,50 size=58x3x2 ramp=wood
+  box rim_b at=3,23,50 size=58x3x2 ramp=wood
+  box rim_c at=3,4,50 size=3x22x2 ramp=wood
+  box rim_d at=58,4,50 size=3x22x2 ramp=wood
+iso double_bed footprint=4x3 height=40 turns=se outline=0
+  box head at=0,2,0 size=4x44x30 ramp=wood left=planks right=planks left_back=planks right_back=planks
+  box cap at=0,1,30 size=5x46x3 ramp=wood tone=1
+  box base at=4,4,3 size=56x40x7 ramp=wood
+  box mattress at=4,5,10 size=55x38x7 ramp=pearl
+  box pillow_a at=6,7,17 size=11x15x5 ramp=pearl tone=1 edge=o
+  box pillow_b at=6,26,17 size=11x15x5 ramp=pearl tone=1 edge=o
+  box quilt at=22,4,8 size=38x40x11 top=quilt left=quilt right=quilt
+  box fold at=20,4,19 size=6x40x1 ramp=pearl tone=1
+  box leg at=60,2,0 size=3x44x18 ramp=wood left=planks right=planks left_back=planks right_back=planks
+  box leg_cap at=59,1,18 size=5x46x2 ramp=wood tone=1
+iso potted footprint=1x1 height=40 outline=0
+  sprite fern fern at=10,10,0

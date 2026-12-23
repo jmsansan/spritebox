@@ -1,0 +1,391 @@
+; What rooms and furniture are covered with, drawn flat, and the small things on them.
+import palette.spritebox
+
+sprite parquet 24x24 palette=atelier
+  444444444444455545554554
+  555565555556445545554554
+  555555555555445545554554
+  555555555555445545554554
+  444444444444445545654554
+  555555565555445545554554
+  555555555555445545554564
+  555555555555445545554554
+  444444444444445545554554
+  565555555555445645554554
+  555555555555445545554554
+  555555555555445545554554
+  455545554554444444444444
+  455545554554555555655555
+  455545564554555555555555
+  455545554554555555555555
+  456545554554444444444444
+  455545554554555555555565
+  455545554554555555555555
+  455545554554555555555555
+  455545554554444444444444
+  455546554554655555555555
+  455545554554555555555555
+  455545554554555555555555
+figure wall 16x64 palette=atelier light=front outline=none
+  part paper rect at=0,0 size=16x64 key=q shadow=no
+  part stripe rect at=2,0 size=5x64 key=p shadow=no
+  part line rect at=11,0 size=1x64 key=p shadow=no
+  part crown rect at=0,0 size=16x3 key=r shadow=no
+  part crown_b rect at=0,3 size=16x1 key=o shadow=no
+  part panel rect at=0,40 size=16x24 key=4 shadow=no
+  part rail rect at=0,39 size=16x2 key=6 shadow=no
+  part rail_b rect at=0,41 size=16x1 key=3 shadow=no
+  part inset rect at=2,45 size=12x12 key=3 shadow=no
+  part inset_b rect at=3,46 size=11x11 key=5 shadow=no
+  part inset_c rect at=3,46 size=10x10 key=4 shadow=no
+  part base rect at=0,60 size=16x4 key=3 shadow=no
+  part base_b rect at=0,60 size=16x1 key=5 shadow=no
+sprite brick 12x8 palette=atelier
+  hiiiiigijiii
+  iiiiijgiiiih
+  iihiiigiiiii
+  gggggggggggg
+  iigijiiiiigi
+  jigiiiihiigi
+  iigiiiiiiigi
+  gggggggggggg
+figure window 32x34 palette=atelier light=front outline=none
+  part frame rect at=0,0 size=32x34 key=r shadow=no
+  part frame_b rect at=1,1 size=30x32 key=p shadow=no
+  part sky rect at=3,3 size=26x26 key=a shadow=no
+  part low rect at=3,17 size=26x12 key=b shadow=no
+  part moon ellipse at=21,10 r=4.5 key=x shadow=no
+  part bite ellipse at=23,9 r=3.6 key=a in=moon shadow=no
+  part hills blob 0,30 6,22 13,25 20,20 32,27 32,34 0,34 key=G in=low shadow=no
+  part bar rect at=15,3 size=2x26 key=r shadow=no
+  part bar_b rect at=3,15 size=26x2 key=r shadow=no
+  part curtain_l blob 0,1 10,1 9,9 4,17 6,31 0,32 ramp=red shadow=no
+  part curtain_r blob 32,1 22,1 23,9 28,17 26,31 32,32 ramp=red shadow=no
+  part rod rect at=0,0 size=32x2 key=u shadow=no
+  part sill rect at=0,31 size=32x3 key=r shadow=no
+  pixels stars at=6,5
+    1.....r
+    .......
+    ...r...
+    .......
+    .......
+    1....1.
+figure painting 26x20 palette=atelier light=front outline=none
+  part frame rect at=0,0 size=26x20 key=u shadow=no
+  part frame_b rect at=1,1 size=25x19 key=w shadow=no
+  part frame_c rect at=1,1 size=24x18 key=v shadow=no
+  part sea rect at=3,3 size=20x14 key=Q shadow=no
+  part water rect at=3,10 size=20x7 key=O shadow=no
+  part sun ellipse at=17,7 r=2.6 key=x shadow=no
+  part sail polygon 9,4 9,11 4,11 key=r shadow=no
+  part sail_b polygon 10,5 14,11 10,11 key=j shadow=no
+  part hull rect at=5,12 size=9x2 key=T shadow=no
+  part foam rect at=4,14 size=12x1 key=R shadow=no
+figure hearth 36x40 palette=atelier light=front outline=none
+  part shelf rect at=0,0 size=36x4 key=X shadow=no
+  part shelf_b rect at=0,4 size=36x1 key=T shadow=no
+  part arch blob 6,42 6,20 11,14 25,14 30,20 30,42 key=h shadow=no
+  part hole blob 8,44 8,21 12,16 24,16 28,21 28,44 key=0 shadow=no
+  part back rect at=10,30 size=16x10 key=g in=hole shadow=no
+  part flame_c blob 11,37 11,29 15,24 17,18 21,24 25,28 25,37 key=k shadow=no
+  part flame_b blob 13,37 13,31 17,24 22,30 23,37 key=w shadow=no
+  part flame_a blob 15,37 15,32 18,28 21,33 20,37 key=1 shadow=no
+  part log rect at=9,35 size=18x3 key=U shadow=no
+  part log_b rect at=11,37 size=14x3 key=T shadow=no
+  part grate rect at=8,39 size=20x1 key=n shadow=no
+motion fire hearth frames=8 ticks=6
+  move flame_a 1,2 40
+  move flame_b -1.5,2 160
+  move flame_c 1,1.5 280
+  move flame_a 1,-1 200
+sprite hearth_brick 36x40 palette=atelier
+  layer brick
+    iiiiigijiiiihiiiiigijiiiihiiiiigijii
+    iiijgiiiihiiiiijgiiiihiiiiijgiiiihii
+    iiiigiiiiiiihiiigiiiiiiihiiigiiiiiii
+    gggggggggggggggggggggggggggggggggggg
+    gijiiiiigiiigijiiiiigiiigijiiiiigiii
+    giiiihiigijigiiiihiigijigiiiihiigiji
+    giiiiiiigiiigiiiiiiigiiigiiiiiiigiii
+    gggggggggggggggggggggggggggggggggggg
+    iiiiigijiiiihiiiiigijiiiihiiiiigijii
+    iiijgiiiihiiiiijgiiiihiiiiijgiiiihii
+    iiiigiiiiiiihiiigiiiiiiihiiigiiiiiii
+    gggggggggggggggggggggggggggggggggggg
+    gijiiiiigiiigijiiiiigiiigijiiiiigiii
+    giiiihiigijigiiiihiigijigiiiihiigiji
+    giiiiiiigiiigiiiiiiigiiigiiiiiiigiii
+    gggggggggggggggggggggggggggggggggggg
+    iiiiigijiiiihiiiiigijiiiihiiiiigijii
+    iiijgiiiihiiiiijgiiiihiiiiijgiiiihii
+    iiiigiiiiiiihiiigiiiiiiihiiigiiiiiii
+    gggggggggggggggggggggggggggggggggggg
+    gijiiiiigiiigijiiiiigiiigijiiiiigiii
+    giiiihiigijigiiiihiigijigiiiihiigiji
+    giiiiiiigiiigiiiiiiigiiigiiiiiiigiii
+    gggggggggggggggggggggggggggggggggggg
+    iiiiigijiiiihiiiiigijiiiihiiiiigijii
+    iiijgiiiihiiiiijgiiiihiiiiijgiiiihii
+    iiiigiiiiiiihiiigiiiiiiihiiigiiiiiii
+    gggggggggggggggggggggggggggggggggggg
+    gijiiiiigiiigijiiiiigiiigijiiiiigiii
+    giiiihiigijigiiiihiigijigiiiihiigiji
+    giiiiiiigiiigiiiiiiigiiigiiiiiiigiii
+    gggggggggggggggggggggggggggggggggggg
+    iiiiigijiiiihiiiiigijiiiihiiiiigijii
+    iiijgiiiihiiiiijgiiiihiiiiijgiiiihii
+    iiiigiiiiiiihiiigiiiiiiihiiigiiiiiii
+    gggggggggggggggggggggggggggggggggggg
+    gijiiiiigiiigijiiiiigiiigijiiiiigiii
+    giiiihiigijigiiiihiigijigiiiihiigiji
+    giiiiiiigiiigiiiiiiigiiigiiiiiiigiii
+    gggggggggggggggggggggggggggggggggggg
+sprite hearth_lit = hearth_brick:shade(1)
+sprite mantel_clock 9x10 palette=atelier
+  ...uuu...
+  .uuwwwuu.
+  .uwrrrwu.
+  uwrr0rrwu
+  uwrr0rrwu
+  uwrr00rwu
+  uwrrrrrwu
+  .uwrrrwu.
+  .uuwwwuu.
+  .ttt.ttt.
+sprite mantel_vase 8x13 palette=atelier
+  .j....k.
+  jkj..kxk
+  .jHk..k.
+  ..HjkjH.
+  ...HkHH.
+  ..HHHH..
+  .bbbbbb.
+  ..edcb..
+  .edddcb.
+  .edddcb.
+  .edddcb.
+  .ddccbb.
+  ..bbbb..
+figure tank_front 56x30 palette=atelier light=front outline=none
+  part water rect at=0,0 size=56x30 key=O shadow=no
+  part light_a rect at=0,0 size=56x7 key=P shadow=no
+  part surface rect at=0,0 size=56x2 key=R shadow=no
+  part deep rect at=0,19 size=56x11 key=N shadow=no
+  part ray_a polygon 8,2 14,2 6,24 0,24 key=P shadow=no
+  part ray_b polygon 30,2 38,2 32,22 26,22 key=P shadow=no
+  part sand blob -4,31 4,25 18,26 34,24 50,26 60,25 60,34 -4,34 ramp=honey tone=1 shadow=no
+  part weed_a tube 5,28,1.2 7,20,1.4 4,13,1.2 7,7,0.6 ramp=green shadow=no
+  part weed_b tube 9,28,1.2 11,22,1.4 9,16,0.8 ramp=green tone=1 shadow=no
+  part weed_c tube 47,28,1.2 45,21,1.4 48,14,1.2 46,8,0.6 ramp=green shadow=no
+  part weed_d tube 51,28,1.2 52,20,1.4 50,15,0.7 ramp=green tone=1 shadow=no
+  part rock blob 14,28 17,22 23,22 27,28 ramp=pearl tone=-2 shadow=no
+  part coral tube 38,28,1.4 38,21,1.3 35,17,1 ramp=red tone=1 shadow=no
+  part coral_b tube 38,24,1.2 41,20,1.2 42,16,0.9 ramp=red tone=1 shadow=no
+  pixels fish_a at=14,6
+    j...jrjj...
+    kj.kkrkkrk.
+    .kkkkrkkr0k
+    kj.kkrkkrk.
+    j...jrjj...
+  pixels fish_b at=29,11
+    v..ccc...
+    wv.cdddc.
+    .wcaad0dc
+    wv.bccca.
+    v..bbb...
+  pixels fish_c at=17,14
+    ..DDD..E
+    .DEE1DE.
+    DE0EEDDE
+    .DDDDDE.
+    ..CCC..D
+  pixels chest at=25,22
+    .uuuuuu.
+    uwvvvvwt
+    ttttttts
+    uvvxxvut
+    uvvxxvut
+    tttttttt
+  pixels bubbles at=42,4
+    1..
+    ..1
+    ...
+    .1.
+    ...
+    1..
+  pixels glass at=2,3
+    ..1
+    .1.
+    1..
+    ...
+    1..
+motion tank_life tank_front frames=8 ticks=6
+  move fish_a 5,1
+  move fish_b -4,1 60
+  move fish_c 4,-1 120
+  move bubbles 0,-3 90
+  swing weed_a 8
+  swing weed_b -7 40
+  swing weed_c 8 80
+  swing weed_d -7 20
+figure tank_side 20x30 palette=atelier light=front outline=none
+  part water rect at=0,0 size=20x30 key=P shadow=no
+  part surface rect at=0,0 size=20x2 key=R shadow=no
+  part deep rect at=0,16 size=20x14 key=O shadow=no
+  part sand blob -4,31 4,26 12,25 24,26 24,34 -4,34 ramp=honey tone=2 shadow=no
+  part weed_a tube 5,28,1.2 7,20,1.4 4,12,0.8 ramp=green tone=1 shadow=no
+  part weed_b tube 15,28,1.2 13,21,1.4 16,15,0.8 ramp=green tone=1 shadow=no
+  pixels fish at=6,9
+    x..www...
+    wx.wwx0w.
+    .wwwwwwwv
+    vw.vvvvv.
+    v..uuu...
+sprite tank_top 12x8 palette=atelier
+  QQQQRRQQQQQQ
+  QRRRQQQQQRRR
+  QQQQQQQQRQQQ
+  QQQQQQQQQQQQ
+  PQQQQRRRQQQQ
+  QQRRRQQQQQQP
+  QQQQQQQQQQQQ
+  RQQQQQQPQQRR
+sprite cabinet 28x18 palette=atelier
+  VVVVVVVVVVVVVVVVVVVVVVVVVVVV
+  TTTTTTTTTTTTTTTTTTTTTTTTTTTT
+  UVVVVVVVVVVVVTUVVVVVVVVVVVVT
+  UVUUUUUUUUUWVTUVUUUUUUUUUWVT
+  UVUVVVVVVVVWVTUVUVVVVVVVVWVT
+  UVUVVVVVVVVWVTUVUVVVVVVVVWVT
+  UVUVVVVVVVVWVTUVUVVVVVVVVWVT
+  UVUVVVVVVVVWVTUVUVVVVVVVVWVT
+  UVUVVVVVVwuWVTUVUwuVVVVVVWVT
+  UVUVVVVVVwuWVTUVUwuVVVVVVWVT
+  UVUVVVVVVVVWVTUVUVVVVVVVVWVT
+  UVUVVVVVVVVWVTUVUVVVVVVVVWVT
+  UVUVVVVVVVVWVTUVUVVVVVVVVWVT
+  UVUWWWWWWWWWVTUVUWWWWWWWWWVT
+  UVVVVVVVVVVVVTUVVVVVVVVVVVVT
+  UUUUUUUUUUUUUTUUUUUUUUUUUUUT
+  TTTTTTTTTTTTTTTTTTTTTTTTTTTT
+  SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+sprite books 28x28 palette=atelier
+  UUUUUUUUUUUUUUUUUUUUUUUUUUUU
+  T..................0000000.T
+  T.iihcc.OOvv..JJbb.0000000.T
+  T.jihdcbPOwvhhKJcb.0ii0000.T
+  T.jihdcbPOwvihKJcbC0jihh00.T
+  T.wihdcbPOwvihKJcbC00jihh0.T
+  T.jihrcbPOwvihxJcbCD0jihh0.T
+  T.jihdcbPOwvihKJcbCD00jihh.T
+  T.wihdcbPOwvihKJcbCD00jihh.T
+  T.jihrcbPOwvihxJcbCD000jih.T
+  T.jihdcbPOwvihKJcbCD000jih.T
+  T.jihdcbPOwvihKJcbCD000jih.T
+  WWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  UUUUUUUUUUUUUUUUUUUUUUUUUUUU
+  UUUUUUUUUUUUUUUUUUUUUUUUUUUU
+  T0000000000000000000000000.T
+  T0000KK0000CC0000uu00000JJ.T
+  T0KKKLK000CDChhccwu00rr0KJ.T
+  T00KJKLK00CDCihdcwubbqr0KJ.T
+  T0KKJJKK00CDCihdcwucbqp0KJ.T
+  T000KJ0000CxCihdcwucbqp0KJ.T
+  T00ijjh000CDCihrcwucbxp0KJ.T
+  T00jkih000CDCihdcwucbqp0KJ.T
+  T00jiih000CxCihdcwucbqp0KJ.T
+  T00iihh000CDCihrcwucbqp0KJ.T
+  T000hh0000CDCihdcwucbqp0KJ.T
+  WWWWWWWWWWWWWWWWWWWWWWWWWWWW
+  UUUUUUUUUUUUUUUUUUUUUUUUUUUU
+sprite shelves 28x28 palette=atelier
+  layer back
+    UUUUUUUUUUUUUUUUUUUUUUUUUUUU
+    SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+    SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+    SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+    SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+    SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+    SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+    SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+    SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+    SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+    SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+    SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+    SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+    SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+    SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+    SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+    SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+    SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+    SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+    SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+    SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+    SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+    SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+    SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+    SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+    SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+    SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+    SSSSSSSSSSSSSSSSSSSSSSSSSSSS
+  layer books = books
+sprite quilt 16x16 palette=atelier
+  jjjjjjjjrrrrrrrr
+  jiiiiiijrqqqqqqr
+  jiiwwiijrqqjjqqr
+  jiwxxwijrqjiijqr
+  jiwxxwijrqjiijqr
+  jiiwwiijrqqjjqqr
+  jiiiiiijrqqqqqqr
+  jjjjjjjjrrrrrrrr
+  rrrrrrrrOOOOOOOO
+  rqqqqqqrONNNNNNO
+  rqqjjqqrONNQQNNO
+  rqjiijqrONQRRQNO
+  rqjiijqrONQRRQNO
+  rqqjjqqrONNQQNNO
+  rqqqqqqrONNNNNNO
+  rrrrrrrrOOOOOOOO
+sprite rug_tex 24x24 palette=atelier
+  rrrrrrrrrrrrrrrrrrrrrrrr
+  rhhhhhhhhhhhhhhhhhhhhhhh
+  rhiiiiiiiiiiiiiiiiiiiiii
+  rhiiiiwiiiiiwiiiiiwiiiii
+  rhiiiwxwiiiwxwiiiwxwiiii
+  rhiiiiwiiiiiwiiiiiwiiiii
+  rhiiiiiiiiiiiiiiiiiiiiii
+  rhiiiiiiqqqqqqqqqqqqqqqq
+  rhiiwiiiqjjjjjjjjjjjjjjj
+  rhiwxwiiqjiiiiiiiiiiiiii
+  rhiiwiiiqjiiiiiiiiiiiiii
+  rhiiiiiiqjiiiiijiiiiiiji
+  rhiiiiiiqjiiiijkjiiiijkj
+  rhiiiiiiqjiiijkxkjiijkxk
+  rhiiwiiiqjiiiijkjiiiijkj
+  rhiwxwiiqjiiiiijiiiiiiji
+  rhiiwiiiqjiiiiiiiiiiiiii
+  rhiiiiiiqjiiijiiiiiijiii
+  rhiiiiiiqjiijkjiiiijkjii
+  rhiiiiiiqjijkxkjiijkxkji
+  rhiiwiiiqjiijkjiiiijkjii
+  rhiwxwiiqjiiijiiiiiijiii
+  rhiiwiiiqjiiiiiiiiiiiiii
+  rhiiiiiiqjiiiiiiiiiiiiii
+sprite rug_half = rug_tex:flip_y
+figure plant 34x46 palette=atelier outline=0
+  part leaf_a fin 17,30 18,28 tips=4,18/1,27 ramp=green rays=2 tone=-1
+  part leaf_b fin 17,30 16,28 tips=30,16/33,25 ramp=green rays=2 tone=-1
+  part leaf_c blob 16,31 7,22 5,11 12,14 17,23 ramp=green edge=auto
+  part leaf_d blob 18,31 19,20 25,9 30,8 28,19 23,27 ramp=green edge=auto
+  part leaf_e blob 16,31 11,18 15,3 20,8 20,21 18,31 ramp=green tone=1 edge=auto
+  part leaf_f blob 15,32 6,31 1,35 7,37 14,35 ramp=green edge=auto
+  part leaf_g blob 19,32 28,29 33,33 27,36 20,35 ramp=green edge=auto
+  part vein tube 17,29,0.5 16,18,0.5 16,8,0.5 key=I in=leaf_e outline=none
+  part pot blob 9,33 25,33 23,45 11,45 ramp=red rim=1 edge=auto
+  part rim capsule from=9.5,33.5 to=24.5,33.5 r=2 ramp=red tone=1 edge=auto
+figure lamp 22x54 palette=atelier outline=0
+  part foot ellipse at=11,51 r=6,2.4 ramp=gold tone=-1
+  part pole capsule from=11,18 to=11,50 r=1 ramp=gold
+  part shade polygon 6,3 16,3 21,19 1,19 ramp=gold tone=2 bevel=3
+  part trim rect at=1,17 size=20x2 key=v shadow=no
+  part bulb ellipse at=11,20 r=3,1.6 key=1 shadow=no

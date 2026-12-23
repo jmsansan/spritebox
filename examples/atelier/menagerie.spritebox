@@ -1,0 +1,397 @@
+; Catches with a story: each has an outline of its own, and one odd thing about it.
+import palette.spritebox
+
+; An old whale that was mistaken for an island, and liked it.
+figure isle_whale 92x66 palette=atelier
+  part fluke_far fin 14,38 17,40 tips=2,18/9,20 ramp=blue tone=-1 rays=2
+  part fluke fin 12,40 18,42 tips=1,27/8,22/20,20/24,25 ramp=blue rays=4 notch=2
+  part trunk tube 53,26,1.7 55,18,1.4 59,11,1.1 ramp=wood tone=1 stripes=wood,3,1
+  part palm_a tube 59,11,0.8 53,6,1.7 46,10,0.7 ramp=green edge=auto
+  part palm_b tube 59,11,0.8 66,6,1.7 73,11,0.7 ramp=green edge=auto
+  part palm_c tube 59,11,0.8 54,10,1.7 51,17,0.7 ramp=green tone=1 edge=auto
+  part palm_d tube 59,11,0.8 65,11,1.7 68,18,0.7 ramp=green tone=1 edge=auto
+  part palm_e tube 59,11,0.8 61,4,1.6 67,1.6,0.7 ramp=green tone=1 edge=auto
+  part body blob 12,40 20,38 30,29 44,24 62,23 78,28 87,38 87,48 78,57 58,61 38,57 24,48 14,44 ramp=blue rim=1 edge=auto spots=blue,2,22,5
+  part belly blob 90,45 76,46 60,49 44,51 34,52 44,61 60,64 80,60 90,50 ramp=pearl tone=1 in=body edge=c
+  part groove_a tube 48,54,0.5 62,53,0.5 80,51,0.5 key=o in=belly outline=none
+  part groove_b tube 50,58,0.5 62,57,0.5 78,55,0.5 key=o in=belly outline=none
+  part sand blob 32,30 38,23 50,21 62,21 74,24 79,30 70,29 62,31 52,29 42,32 ramp=honey tone=1 rim=1 edge=auto
+  part grass blob 37,25 43,21 48,23 46,27 41,26 ramp=green edge=auto
+  part flipper fin 52,50 62,49 tips=44,64/52,65/58,60 ramp=blue rays=3 notch=1 edge=auto
+  part eye ellipse at=74,42 r=2.6,3 key=0
+  pixels glint at=73,40
+    11
+    1.
+  pixels shut hide=yes at=71,41
+    ccccccc
+    0.....0
+    .00000.
+  pixels cheek at=77,46
+    kk
+  pixels hut at=66,17
+    ...ii..
+    ..ijji.
+    .iijjji
+    .TWWWWT
+    .TW0xWT
+    .TW0WWT
+  pixels shell at=41,28
+    .k.
+    kjl
+
+; A frog under the best leaf in the pond.
+figure leaf_frog 58x62 palette=atelier
+  part foot_far tube 40,54,2 47,56,2.2 52,56,1.2 ramp=green tone=-1
+  part thigh_far tube 38,46,5 43,51,4 38,55,3 ramp=green tone=-1
+  part stem tube 13,16,1 14,30,1.2 17,42,1 ramp=green tone=-1
+  part body blob 16,46 18,36 27,31 38,34 43,43 40,53 28,57 18,54 ramp=green rim=1 edge=auto
+  part belly blob 22,42 30,38 40,41 40,52 29,57 21,52 ramp=gold tone=2 in=body
+  part thigh tube 19,49,6 12,53,4.6 18,56,3 ramp=green tone=1 edge=auto spots=green,2,30,3
+  part foot tube 9,57,1.4 15,58,2.4 24,58,1.6 ramp=green tone=1 edge=auto
+  part arm_r tube 37,43,2.4 41,49,2 38,55,1.8 ramp=green edge=auto
+  part head blob 14,30 17,22 26,19 37,20 45,26 46,33 40,38 28,40 18,37 ramp=green tone=1 rim=1 edge=auto
+  part bump_l ellipse at=22,20.5 r=5.4 ramp=green tone=1 edge=auto
+  part bump_r ellipse at=39,21 r=5 ramp=green edge=auto
+  part eye_l ellipse at=23,20.5 r=3.4,3.8 key=0 edge=x
+  part eye_r ellipse at=40,21 r=3,3.6 key=0 edge=x
+  part throat blob 17,33 28,35 44,33 40,40 28,43 19,39 ramp=gold tone=2 in=head
+  part leaf blob 2,17 6,8 18,2 32,3 42,9 46,16 36,13 26,16 16,14 8,19 ramp=green tone=1 rim=1 edge=auto
+  part rib_a tube 14,14,0.6 22,8,0.7 34,6,0.5 key=I in=leaf outline=none
+  part rib_b tube 14,14,0.6 10,9,0.6 8,8,0.5 key=I in=leaf outline=none
+  part rib_c tube 22,8,0.6 22,4,0.5 key=I in=leaf outline=none
+  part rib_d tube 28,7,0.6 36,12,0.5 key=I in=leaf outline=none
+  part arm_l tube 20,43,2.6 15,41,2.2 16,36,2 ramp=green tone=1 edge=auto
+  pixels shine_l at=21,18
+    11
+    1.
+    ...
+    ..1
+  pixels shine_r at=38,18
+    11
+    1.
+    ...
+    ..1
+  pixels mouth at=20,32
+    G......................G
+    .GGG................GGG.
+    ....GGGGGGGGGGGGGGGG....
+  pixels blush at=18,30
+    kk........................kk
+  pixels drip at=46,18
+    .Q.
+    QRQ
+    .Q.
+
+figure axolotl 82x46 palette=atelier
+  part tail fin 30,18 28,32 tips=16,8/4,14/2,24/8,32/18,36 ramp=red tone=1 rays=7
+  part gill_far tube 55,15,2 60,8,1.8 66,4,0.7 ramp=red tone=-1
+  part leg_far tube 34,31,2.6 31,38,2 34,42,1.4 ramp=red tone=0
+  part arm_far tube 58,31,2.6 62,38,2 66,41,1.4 ramp=red tone=0
+  part body tube 9,23,2 22,24,5 36,25,8 50,25,8.6 60,24,8 ramp=red tone=2 belly=pearl,0.4 spots=red,2,18,4
+  part gill_1 tube 50,16,2.2 43,9,2.2 38,3,0.7 ramp=red edge=auto
+  part gill_2 tube 48,20,2.2 39,16,2.2 32,12,0.7 ramp=red edge=auto
+  part gill_3 tube 48,26,2.2 40,26,2 34,23,0.7 ramp=red edge=auto
+  part head blob 46,22 50,13 60,10 71,12 78,20 77,28 69,34 57,35 48,30 ramp=red tone=2 rim=1 edge=auto
+  part leg tube 27,31,3 22,37,2.2 25,42,1.5 ramp=red tone=2 edge=auto
+  part arm tube 51,33,3 50,39,2.2 54,43,1.5 ramp=red tone=2 edge=auto
+  part eye_l ellipse at=57,21 r=2.4,3 key=0
+  part eye_r ellipse at=73,21 r=2,2.8 key=0
+  pixels shine_l at=56,19
+    11
+    1.
+  pixels shine_r at=72,19
+    11
+  pixels shut hide=yes at=54,20
+    llllll..........lllll
+    llllll..........lllll
+    h....h..........h...h
+    .hhhh............hhh.
+  pixels smile at=61,26
+    h.......h
+    .hh...hh.
+    ...hhh...
+  pixels blush at=54,26
+    jj.................j
+
+; A ray made of somebody's lost kite.
+figure kite_ray 88x62 palette=atelier
+  part tail tube 32,31,1.8 23,36,1.4 14,31,1.2 3,37,0.7 ramp=gold
+  part bow_a blob 22,35.6 18,29 25,29 ramp=red edge=auto
+  part bow_b blob 22,35.6 19,43 26,42 ramp=red edge=auto
+  part bow_c blob 11,32 7,26 14,26 ramp=violet tone=1 edge=auto
+  part bow_d blob 11,32 8,39 15,38 ramp=violet tone=1 edge=auto
+  part body blob 28,31 38,24 46,12 52,2 58,10 68,20 82,27 85,31 82,35 68,42 58,52 52,60 46,50 38,38 ramp=aqua rim=1 edge=auto
+  part patch_a polygon 24,31 54,31 54,0 40,0 ramp=red tone=1 in=body
+  part patch_b polygon 24,31 54,31 54,62 40,62 ramp=gold tone=1 in=body
+  part patch_c polygon 54,31 54,62 70,62 90,31 ramp=violet tone=1 in=body
+  part dots_a ellipse at=46,20 r=1.8 key=l in=patch_a outline=none
+  part dots_b ellipse at=40,27 r=1.6 key=l in=patch_a outline=none
+  part dots_c ellipse at=50,11 r=1.4 key=l in=patch_a outline=none
+  part line_a tube 40,38,0.6 46,42,0.6 54,42,0.6 key=u in=patch_b outline=none
+  part line_b tube 45,46,0.6 49,49,0.6 54,49,0.6 key=u in=patch_b outline=none
+  part seam_a rect at=53,0 size=1x62 key=r in=body shadow=no outline=none
+  part seam_b tube 26,31,0.6 54,31,0.6 66,31,0.6 key=r in=body outline=none
+  part face blob 64,24 74,23 86,28 86,34 74,39 64,38 61,31 ramp=aqua tone=1 in=body
+  part eye_a ellipse at=70.5,27 r=2.2,2.6 key=0
+  part eye_b ellipse at=70.5,35 r=2.2,2.6 key=0
+  pixels glint at=69,25
+    11
+    1.
+    ..
+    ..
+    ..
+    ..
+    ..
+    ..
+    11
+    1.
+  pixels shut hide=yes at=68,25
+    QQQQQ
+    0...0
+    .000.
+    QQQQQ
+    QQQQQ
+    QQQQQ
+    QQQQQ
+    QQQQQ
+    QQQQQ
+    0...0
+    .000.
+    PPPPP
+  pixels smile at=78,29
+    .M
+    M.
+    M.
+    M.
+    .M
+
+; A hermit crab whose house still pours.
+figure teapot_hermit 72x60 palette=atelier
+  part leg_a tube 38,48,2.4 32,52,2 30,57,0.8 ramp=red tone=-1
+  part leg_b tube 46,48,2.4 42,53,2 41,58,0.8 ramp=red edge=auto
+  part handle tube 14,22,2 5,22,2 4,33,2 13,38,2 ramp=pearl tone=1
+  part spout tube 40,34,4 48,24,2.8 50,15,2.2 55,13,1.6 ramp=pearl
+  part pot blob 10,30 14,18 26,13 38,17 43,29 41,42 30,50 18,47 11,40 ramp=pearl tone=1 rim=1 edge=auto
+  part band_a tube 9,24,1 26,28,1 44,24,1 ramp=blue tone=1 in=pot outline=none
+  part band_b tube 9,42,1 26,46,1 44,41,1 ramp=blue tone=1 in=pot outline=none
+  part petal_a ellipse at=26,31.6 r=2.4,2.8 ramp=red tone=1 in=pot outline=none
+  part petal_b ellipse at=22,35.6 r=2.8,2.4 ramp=red tone=1 in=pot outline=none
+  part petal_c ellipse at=30,35.6 r=2.8,2.4 ramp=red tone=1 in=pot outline=none
+  part petal_d ellipse at=26,39.6 r=2.4,2.8 ramp=red tone=1 in=pot outline=none
+  part heart ellipse at=26,35.6 r=1.8 key=w in=pot outline=none
+  part lid blob 15,17 19,11 26,9 33,11 37,16 27,18 ramp=pearl tone=1 rim=1 edge=auto
+  part knob ellipse at=26,7 r=2.8,2.6 ramp=gold edge=auto
+  part stalk_a tube 48,40,1.4 50,33,1.2 ramp=red
+  part stalk_b tube 55,40,1.4 58,34,1.2 ramp=red
+  part face blob 38,48 42,40 52,38 61,42 62,49 54,54 43,53 ramp=red tone=1 rim=1 edge=auto
+  part eye_a ellipse at=50,31.6 r=2.8,3.2 key=0 edge=g
+  part eye_b ellipse at=59,32.6 r=2.6,3 key=0 edge=g
+  part claw_far blob 60,48 66,43 70,36 66,32 63,37 61,33 58,39 58,44 ramp=red tone=-1 edge=auto
+  part claw blob 47,55 54,57 63,58 70,53 70,46 64,50 63,45 57,47 50,49 ramp=red tone=1 rim=1 edge=auto
+  pixels shine_a at=49,29
+    11.......11
+    1........1.
+  pixels smile at=48,44
+    g....g
+    .gggg.
+  pixels steam at=56,2
+    ..r.
+    .r..
+    r...
+    r...
+    .r..
+    ..r.
+    ..r.
+
+figure puffer_scarf 66x58 palette=atelier
+  part tail fin 13,28 13,34 tips=2,20/1,30/3,42 ramp=gold rays=4 notch=2
+  part dorsal fin 26,12 36,10 tips=18,4/28,1/36,3 ramp=gold rays=4 notch=2
+  part spines fin 14,30 20,16 34,9 48,14 56,28 52,43 38,51 22,46 14,30 tips=5,25/12,11/22,6/31,3/42,4/53,9/60,19/62,31/60,43/50,52/38,57/25,55/13,46/6,36 ramp=honey rays=13 notch=7
+  part body blob 12,30 17,17 32,10 48,14 57,27 53,42 38,51 21,46 ramp=gold tone=1 rim=1 edge=auto spots=gold,3,26,8
+  part belly blob 14,38 30,35 48,34 60,32 54,46 38,53 20,49 ramp=pearl tone=1 in=body
+  part scarf tube 21,45,2.6 34,42,3 48,40,3 57,33,2.6 ramp=red stripes=pearl,6,2 edge=auto
+  part scarf_end tube 30,44,2.6 28,50,2.6 31,56,2.2 ramp=red stripes=pearl,6,2 edge=auto
+  part pectoral fin 28,30 28,36 tips=16,28/15,34/20,40 ramp=gold rays=4 notch=2 edge=auto
+  part eye ellipse at=43,24 r=4.4,4.8 ramp=pearl tone=2 edge=t
+  part pupil ellipse at=44.6,24.6 r=2.6,3.4 key=0 in=eye
+  pixels glint at=43,22
+    11
+    1.
+  pixels shut hide=yes at=38,20
+    ..wwwwww..
+    .wwwwwwww.
+    wwwwwwwwww
+    wwwwwwwwww
+    s........s
+    .ss....ss.
+    ...ssss...
+    ..wwwwww..
+  pixels mouth at=53,29
+    .hh.
+    hkkh
+    .hh.
+  pixels blush at=46,31
+    kkk
+
+figure narwhal 94x52 palette=atelier
+  part horn tube 71,20,2.2 80,12,1.5 91,2,0.5 ramp=gold tone=1 stripes=gold,3,1
+  part fluke_far fin 12,24 15,26 tips=3,8/10,7 ramp=violet tone=-1 rays=2
+  part fluke fin 10,26 15,28 tips=1,16/6,12/18,8/22,13 ramp=violet rays=4 notch=2
+  part body blob 10,26 20,23 34,16 52,13 68,16 77,24 77,33 68,41 50,43 32,38 18,31 ramp=violet tone=1 rim=1 edge=auto spots=violet,3,30,6
+  part belly blob 80,30 64,32 46,34 30,33 40,43 60,47 78,40 ramp=pearl tone=1 in=body
+  part bow_l blob 71,17 64,11 63,19 ramp=red edge=auto
+  part bow_r blob 71,17 74,24 67,24 ramp=red edge=auto
+  part knot ellipse at=70.6,17.6 r=1.8 ramp=red tone=1 edge=auto
+  part flipper fin 46,36 54,36 tips=36,48/43,50/50,46 ramp=violet rays=3 edge=auto
+  part eye ellipse at=63.5,27 r=2.4,2.8 key=0
+  pixels glint at=62,25
+    11
+    1.
+  pixels shut hide=yes at=61,26
+    DDDDD
+    A...A
+    .AAA.
+  pixels blush at=66,31
+    kk
+  pixels smile at=69,31
+    ....A
+    AAAA.
+
+figure lionfish 86x68 palette=atelier
+  part tail fin 18,32 18,40 tips=3,22/1,34/3,50 ramp=red rays=6 notch=3
+  part under fin 36,48 46,48 tips=26,64/36,67/46,62 ramp=red rays=5 notch=5 tone=-1
+  part wing_far fin 54,26 60,28 tips=62,6/70,8/78,14 ramp=red rays=4 notch=6 tone=-1
+  part crest fin 26,26 36,20 48,17 58,18 tips=10,12/19,4/30,1/42,1/54,3/62,7 ramp=red rays=9 notch=9 tone=1
+  part body blob 16,36 24,26 38,20 54,17 68,22 77,32 76,38 66,46 50,51 34,49 22,42 ramp=red tone=1 stripes=pearl,8,3,0.3 rim=1 edge=auto
+  part cheek blob 62,20 76,28 79,34 74,42 62,46 58,38 59,28 ramp=red tone=1 in=body
+  part mask tube 64,21,1.6 66,30,1.6 62,40,1.4 ramp=pearl tone=1 in=cheek outline=none
+  part wing fin 46,34 48,42 tips=26,18/18,28/15,40/19,52/30,60 ramp=red tone=1 rays=8 notch=9 edge=auto
+  part brow tube 66,20,1.2 68,13,1 72,9,0.5 ramp=red edge=auto
+  part eye ellipse at=69.5,29 r=3.2,3.4 ramp=gold tone=2 edge=g
+  part pupil ellipse at=70.3,29.4 r=1.8,2.6 key=0 in=eye
+  pixels glint at=69,27
+    1
+  pixels mouth at=71,37
+    ..ggg
+    gg...
+
+; Never been past the breakwater, but the hat is real.
+figure duck_captain 62x64 palette=atelier
+  part foot_far tube 34,54,1.4 34,59,1.4 40,60,1.4 ramp=gold tone=-1
+  part foot tube 25,54,1.6 25,60,1.6 32,61,1.6 ramp=gold
+  part tail fin 10,38 13,44 tips=1,27/3,34/5,41 ramp=pearl tone=1 rays=3 notch=2
+  part body blob 8,40 16,35 28,36 38,32 47,36 48,46 40,54 26,57 14,52 ramp=pearl tone=1 rim=1 edge=auto
+  part neck tube 40,40,7 41,28,5.4 ramp=pearl tone=1
+  part head blob 32,22 36,15 44,14 51,18 52,26 46,31 37,31 ramp=pearl tone=1 rim=1 edge=auto
+  part bill blob 49,23 55,23 61,26 58,30 50,30 ramp=gold rim=1 edge=auto
+  part tie tube 34,34,1.8 41,36,1.8 48,33,1.8 ramp=blue edge=auto
+  part tie_a blob 42,36 38,43 43,42 ramp=blue edge=auto
+  part tie_b blob 43,36 49,42 44,43 ramp=blue edge=auto
+  part wing blob 14,42 24,38 34,41 36,47 28,52 18,51 10,46 ramp=pearl edge=auto rim=1
+  part feather_a tube 14,47,0.6 22,50,0.6 30,48,0.6 key=n in=wing outline=none
+  part feather_b tube 16,44,0.6 24,46,0.6 32,44,0.6 key=o in=wing outline=none
+  part cap blob 30,14 31,7 42,3 53,7 54,13 43,13 ramp=pearl tone=2 rim=1 edge=auto
+  part band tube 31,14.6,1.8 42,13.6,1.8 53,14.6,1.8 ramp=blue edge=auto
+  part peak tube 44,17,1 51,17.4,1.4 57,18.6,0.7 key=0
+  part badge ellipse at=45,10 r=2.4,2.4 ramp=gold tone=1 edge=auto
+  part eye ellipse at=44.5,22.5 r=1.8,2.4 key=0
+  pixels glint at=44,21
+    1
+  pixels shut hide=yes at=42,21
+    rrrrrr
+    rrrrrr
+    0...0r
+    .000.r
+  pixels blush at=40,26
+    kkk
+  pixels bill_line at=52,27
+    tttttt
+
+figure otter 88x44 palette=atelier
+  part water blob 0,34 14,30 30,33 46,30 62,33 76,30 88,34 82,41 60,43 28,43 6,41 ramp=aqua tone=1 outline=none
+  part tail tube 6,24,2 14,28,3.4 26,30,4.4 ramp=umber edge=auto
+  part foot_a tube 18,27,2.4 14,20,2.4 16,15,1.8 ramp=umber tone=-1 edge=auto
+  part body blob 18,31 26,22 42,18 58,20 66,27 60,35 42,38 26,37 ramp=umber tone=1 rim=1 edge=auto
+  part belly blob 26,27 38,20 56,21 62,27 50,31 34,31 ramp=umber tone=2 in=body
+  part foot_b tube 24,28,2.6 21,20,2.6 23,14,1.9 ramp=umber edge=auto
+  part head blob 58,24 62,14 71,11 80,15 84,24 80,32 70,35 61,31 ramp=umber tone=1 rim=1 edge=auto
+  part ear_a ellipse at=63,13 r=2.2 ramp=umber edge=auto
+  part ear_b ellipse at=80,14 r=2.2 ramp=umber edge=auto
+  part muzzle blob 68,24 72,21 79,21 82,26 77,30 70,29 ramp=umber tone=3 in=head
+  part shell blob 40,18 44,12 51,12 55,18 48,21 ramp=pearl tone=1 rim=1 edge=auto
+  part rib_a tube 47.5,20,0.5 45,13,0.5 key=o in=shell outline=none
+  part rib_b tube 47.5,20,0.5 50,13,0.5 key=o in=shell outline=none
+  part paw_a tube 58,26,2.4 57,19,2.2 53,17,1.8 ramp=umber tone=1 edge=auto
+  part paw_b tube 38,26,2.4 37,20,2.2 41,17,1.8 ramp=umber tone=1 edge=auto
+  part wash blob 0,36 12,33 24,36 40,34 56,36 72,33 88,36 80,42 44,43 8,42 ramp=aqua tone=1 outline=none
+  part foam_a tube 8,36,0.6 16,34.6,0.6 26,36.6,0.6 key=R in=wash outline=none
+  part foam_b tube 48,36.6,0.6 60,36,0.6 74,34.4,0.6 key=R in=wash outline=none
+  pixels eyes at=68,19
+    00.......00
+    01.......01
+    00.......00
+  pixels shut hide=yes at=68,19
+    >>.......>>
+    >>.......>>
+    00.......00
+  pixels nose at=73,22
+    000
+    .0.
+    0.0
+  pixels blush at=65,24
+    kk..............k
+
+motion isle_whale_swim isle_whale frames=10 ticks=8 bob=1.4
+  swing flipper 10
+  swing fluke 9 40
+  swing fluke_far 9 60
+  swing palm_a 6 20
+  swing palm_b -6 20
+  swing palm_e 5 80
+  show shut 7
+  hide eye 7
+  hide glint 7
+motion leaf_frog_wait leaf_frog frames=8 ticks=9
+  move drip 0,2 0
+  swing arm_r 6
+motion axolotl_swim axolotl frames=8 ticks=7 bob=1
+  swing tail 12
+  swing gill_1 10
+  swing gill_2 10 40
+  swing gill_3 10 80
+  swing leg 16
+  swing arm -14
+  show shut 6
+motion kite_ray_fly kite_ray frames=8 ticks=7 bob=1.5
+  swing bow_a 12
+  swing bow_b -12
+  swing bow_c 12 90
+  swing bow_d -12 90
+  show shut 6
+motion teapot_hermit_wave teapot_hermit frames=8 ticks=7
+  swing claw_far 12
+  swing claw 5 90
+  move steam 0,-1
+motion puffer_scarf_float puffer_scarf frames=8 ticks=8 bob=1.6
+  swing pectoral 18
+  swing tail 12 60
+  swing scarf_end 10 90
+  show shut 6
+motion narwhal_swim narwhal frames=8 ticks=8 bob=1.4
+  swing flipper 14
+  swing fluke 9 40
+  swing fluke_far 9 60
+  show shut 5
+motion lionfish_drift lionfish frames=8 ticks=8 bob=1
+  swing wing 7
+  swing wing_far -7
+  swing tail 9 60
+motion duck_captain_salute duck_captain frames=8 ticks=9
+  swing wing 9
+  show shut 6
+motion otter_float otter frames=8 ticks=9
+  move wash 2,0.6
+  swing foot_a 9
+  swing foot_b -9
+  swing tail 5
+  show shut 6

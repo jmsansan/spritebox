@@ -1,0 +1,84 @@
+; A flat over the harbour, put together from the catalogue as a game would: each piece
+; at a tile, whichever way it faces, in any order. `order=depth` sorts it out.
+import furniture.spritebox
+import folk.spritebox
+
+sprite rug_a 32x32 palette=atelier
+  QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+  QKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+  QKrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+  QKrQQQQrrrrQQQQrrrrQQQQrrrrQQQQr
+  QKrQQQQrrrrQQQQrrrrQQQQrrrrQQQQr
+  QKrQQQQrrrrQQQQrrrrQQQQrrrrQQQQr
+  QKrQQQQrrrrQQQQrrrrQQQQrrrrQQQQr
+  QKrrrrrQQQQrrrrQQQQrrrrQQQQrrrrQ
+  QKrrrrrQQQQrrrrQQQQrrrrQQQQrrrrQ
+  QKrrrrrQQQQrrrrQQQQrrrrQQQQrrrrQ
+  QKrrrrrQQQQrrrrQQQQrrrrQQQQrrrrQ
+  QKrQQQQrrrrQQQQrrrrQQQQrrrrQQQQr
+  QKrQQQQrrrrQQQQrrrrQQQQrrrrQQQQr
+  QKrQQQQrrrrQQQQrrrrQQQQrrrrQQQQr
+  QKrQQQQrrrrQQQQrrrrQQQQrrrrQQQQr
+  QKrrrrrQQQQrrrrQQQQrrrrQQQQrrrrQ
+  QKrrrrrQQQQrrrrQQQQrrrrQQQQrrrrQ
+  QKrrrrrQQQQrrrrQQQQrrrrQQQQrrrrQ
+  QKrrrrrQQQQrrrrQQQQrrrrQQQQrrrrQ
+  QKrQQQQrrrrQQQQrrrrQQQQrrrrQQQQr
+  QKrQQQQrrrrQQQQrrrrQQQQrrrrQQQQr
+  QKrQQQQrrrrQQQQrrrrQQQQrrrrQQQQr
+  QKrQQQQrrrrQQQQrrrrQQQQrrrrQQQQr
+  QKrrrrrQQQQrrrrQQQQrrrrQQQQrrrrQ
+  QKrrrrrQQQQrrrrQQQQrrrrQQQQrrrrQ
+  QKrrrrrQQQQrrrrQQQQrrrrQQQQrrrrQ
+  QKrrrrrQQQQrrrrQQQQrrrrQQQQrrrrQ
+  QKrQQQQrrrrQQQQrrrrQQQQrrrrQQQQr
+  QKrQQQQrrrrQQQQrrrrQQQQrrrrQQQQr
+  QKrQQQQrrrrQQQQrrrrQQQQrrrrQQQQr
+  QKrQQQQrrrrQQQQrrrrQQQQrrrrQQQQr
+  QKrrrrrQQQQrrrrQQQQrrrrQQQQrrrrQ
+iso check_rug footprint=4x4 height=2 turns=se
+  box a at=0,0,0 size=32x32x1 ramp=green top=rug_a
+  box b at=32,0,0 size=32x32x1 ramp=green top=rug_a:flip_x
+  box c at=0,32,0 size=32x32x1 ramp=green top=rug_a:flip_y
+  box d at=32,32,0 size=32x32x1 ramp=green top=rug_a:flip_x:flip_y
+
+iso home 408x292 origin=204,76 order=depth palette=atelier outline=0 frames=8 ticks=7
+  box ground at=0,0,-10 size=192x192x10 top=parquet left=brick right=brick
+  box wall_b at=-4,-4,0 size=4x196x64 ramp=pearl right=wall
+  box wall_a at=-4,-4,0 size=196x4x64 ramp=pearl left=wall
+  box cap_b at=-5,-5,64 size=6x197x3 ramp=honey tone=1
+  box cap_a at=-5,-5,64 size=197x6x3 ramp=honey tone=1
+  box view_a at=70,0,24 size=32x1x34 top=clear left=window right=clear
+  box view_b at=0,84,24 size=1x32x34 top=clear left=clear right=window:shade(1)
+  box art at=0,40,34 size=1x26x20 ramp=honey right=painting:shade(1)
+  box art_b at=150,0,34 size=26x1x20 ramp=honey left=painting
+  shadow under_sofa at=4,62,0 size=36x60
+  shadow under_bed at=4,136,0 size=72x52
+  shadow under_tank at=124,4,0 size=66x34
+  shadow under_table at=132,100,0 size=44x44
+  shadow under_counter at=62,4,0 size=54x20
+  shadow under_case at=4,4,0 size=36x26
+  glow warm at=40,34,0 r=30
+  put rug check_rug.se at=48,60,0
+  put fire hearth_place.se.* at=0,8,0
+  put counter counter.sw at=64,0,0
+  put tank tank.sw.* at=124,0,0
+  put sofa sofa.se at=0,64,0
+  put chair_far armchair.sw at=60,24,0
+  put table table.sw at=136,104,0
+  put seat_a chair.sw at=146,86,0
+  put seat_b chair.nw at=172,112,0
+  put seat_c chair.se at=118,112,0
+  put bed double_bed.se at=0,140,0
+  put drawers drawers_case.se at=0,116,0
+  put plant potted at=112,0,0
+  put plant_b potted at=172,168,0
+  put desk desk.nw at=96,168,0
+  shadow s1 at=84,84,1 r=6
+  sprite iris iris_idle.* at=85,85,1
+  shadow s2 at=108,34,0 r=6
+  sprite bruno bruno_idle_sw.* at=109,35,0
+  shadow s3 at=168,58,0 r=6
+  sprite zoe zoe_ne.* at=169,59,0
+  shadow s4 at=98,142,0 r=6
+  sprite nilo nilo_se.* at=99,143,0

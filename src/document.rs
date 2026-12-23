@@ -119,6 +119,7 @@ pub struct Document {
     pub(crate) tilemaps: Vec<Tilemap>,
     pub(crate) fonts: Vec<Font>,
     pub(crate) groups: Vec<Group>,
+    pub(crate) placements: Vec<crate::Placement>,
     /// Where the definitions are in the text, for [`Document::lint`].
     pub(crate) sources: crate::lint::Sources,
     /// Where pixels come from, for [`Document::trace`].
@@ -243,6 +244,15 @@ impl Document {
     }
     pub fn group(&self, name: &str) -> Option<&Group> {
         self.groups.iter().find(|g| g.name == name)
+    }
+
+    /// Where the isos with a `footprint=` stand, in the order they are defined, each side
+    /// of those with `turns=` apart.
+    pub fn placements(&self) -> &[crate::Placement] {
+        &self.placements
+    }
+    pub fn placement(&self, name: &str) -> Option<&crate::Placement> {
+        self.placements.iter().find(|p| p.name == name)
     }
 
     /// Packs every sprite, and every sprite that animation frames build, into one

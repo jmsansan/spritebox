@@ -26,6 +26,10 @@ which does the same for game audio.
 
 ## What can you make?
 
+- **Creatures and characters:** shaded figures that swim, blink and walk, and rigs of
+  hand-drawn pieces.
+- **Isometric rooms and furniture:** solids with drawn textures, turned four ways, with
+  their footprints for the game.
 - **Sprites and sprite sheets:** layered pixel art, animation frames, palette swaps
   and packed texture atlases for 2D games.
 - **Tilesets and tilemaps:** connected terrain with autotiling, map layouts and
@@ -40,6 +44,19 @@ which does the same for game audio.
 Use the Rust API in an asset pipeline, the CLI in a build script, or the in-memory
 library in a browser through WebAssembly. Text files work with version control and
 AI-assisted asset generation; the same source can be edited by hand.
+
+![A flat over the harbour: furniture placed by tile, and three neighbours at home](https://raw.githubusercontent.com/jmsansan/spritebox/main/docs/home.gif)
+
+**A flat over the harbour**, every pixel of it from text. Each piece of furniture is
+written once and drawn from its four sides; the room only says which tile each stands on
+and which way it faces. See [home.spritebox](examples/atelier/home.spritebox).
+
+| | |
+| --- | --- |
+| ![Ten creatures: a whale with an island on its back, a frog under a leaf, a hermit crab in a teapot and others](https://raw.githubusercontent.com/jmsansan/spritebox/main/docs/menagerie.png) | ![Four neighbours, seen from the front, from behind and walking](https://raw.githubusercontent.com/jmsansan/spritebox/main/docs/folk.png) |
+| **Creatures** from shaded shapes, with one light and a face drawn by hand: [menagerie.spritebox](examples/atelier/menagerie.spritebox) | **Characters** that walk four ways and breathe: [folk.spritebox](examples/atelier/folk.spritebox) |
+| ![A sofa, a chair, a dresser, a desk and a bed, each from its four sides](https://raw.githubusercontent.com/jmsansan/spritebox/main/docs/furniture.png) | ![A cafe on a corner at night](https://raw.githubusercontent.com/jmsansan/spritebox/main/docs/street.png) |
+| **Isometric furniture** with footprints and four sides: [furniture.spritebox](examples/atelier/furniture.spritebox) | **Animated scenes**, by day or lit by lamps: [street.spritebox](examples/atelier/street.spritebox) |
 
 ![Night Shift: an original rainy city with an animated elevated train, neon signs and a ramen stall](docs/night-shift.gif)
 
@@ -74,6 +91,9 @@ are rendered with spritebox. See the [Rust generator](examples/night_shift.rs),
 | Widget states, fixed-grid icon sets, themes and composed UI screens | Available |
 | Layered backgrounds, key surfaces, gradients, noise profiles, scatter and rational parallax | Available |
 | Layers in their own palettes, `scale(n)`, tiles as sprites and multi-color text | Available |
+| Figures from shaded parts, motions, and rigs posed by their pivots | Next release |
+| Isometric solids, scenes and maps; furniture with a footprint, drawn from its four sides | Next release |
+| `look`, `critique`, `sheet`, `gif`, and `live` with notes: ways to judge art and to review it | Next release |
 | Stroked shapes, backgrounds inside backgrounds and enlarged background exports | Available |
 
 ## Install
@@ -389,8 +409,11 @@ allocating their result.
 
 `figure` builds a sprite from shaded shapes, `rig` poses hand-drawn pieces around
 their pivots, `iso` makes 2:1 isometric solids with textures drawn flat, and `isomap`
-lays isometric tiles out. See [docs/figures.md](docs/figures.md) and the example game
-in [examples/quest](examples/quest). `shade(n)` moves every key of a sprite `n` steps
+lays isometric tiles out. An `iso` with `footprint=2x1 turns=sw` is drawn from its four
+sides, `NAME.se` to `NAME.ne`, and says in the metadata where it stands on the tiles.
+See [docs/figures.md](docs/figures.md) and the example game
+in [examples/quest](examples/quest) and the scenes in [examples/atelier](examples/atelier).
+`shade(n)` moves every key of a sprite `n` steps
 along its ramp.
 
 ```sh
@@ -946,6 +969,7 @@ All coordinates are in **texels** (pixels of a texture) from the texture's
 | `atlas.panels` | object | For each sprite with `slice=`, its nine-slice borders `{left, top, right, bottom}`, in texels inward from each edge of its rectangle. |
 | `atlas.states.NAME` | object | State name to sprite name, such as `{"normal":"button.normal","hover":"button.hover"}`. Present when state sets exist. |
 | `atlas.icon_sets.NAME` | array of strings | Icon sprite names in authored order. Present when icon sets exist. |
+| `atlas.iso.NAME` | object | For each `iso` with a `footprint=`, a sprite or an animation: `origin`, the pixel `[x, y]` of its rectangle where the far corner of its ground is; `footprint`, the tiles `[columns, rows]` it stands on; `tile`, a tile's side, which is `2 * tile` wide and `tile` tall on the screen; and `facing`, `"se"`, `"sw"`, `"nw"` or `"ne"`, when it has `turns=`. Present when there are any. |
 | `themes.NAME.atlas` | string | Variant atlas filename in an all-themes export; uses the base atlas's rectangles. |
 | `themes.NAME.tilesets` | object | Tileset names to themed image filenames, with the base tile indices and rectangles. |
 | `animations.NAME.loop` | boolean | `true`: after the last frame, start again; `false`: stay on it. |
