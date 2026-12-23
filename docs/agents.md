@@ -87,6 +87,78 @@ The full reference: `README.md`, and `docs/figures.md` for rigs and the rest. In
 repository, `examples/atelier` has creatures, people, furniture, a
 room, a street, a duel, tiles and an interface.
 
+## Painting: draw, look, correct
+
+For a person, a scene, or anything that is one of a kind, paint it. `spritebox paint`
+works on a PNG, which keeps its strokes inside; there is no other file. Every call
+paints and shows what came of it. **Look at the view after every few strokes**, and
+correct at once: nobody draws well with closed eyes.
+
+```sh
+spritebox paint nadia.png --new 60x88 --out view.png --do 'ramp coat #1a2238 #27385a #365780 #4c7ca3
+layer body
+shape coat@2 25,34 37,34 40,37 38,48 42,62 31,64 20,62 23,48 22,37'
+spritebox paint nadia.png --out view.png --do 'tone -1 33,36 40,36 38,47 42,63 34,64 35,48 on=coat'
+spritebox paint nadia.png --out view.png --set 'ramp coat' 'ramp coat #3f1526 #6d1f30 #a03238 #cb5343'
+spritebox paint nadia.png --out view.png --area 20,10,24,24    # the face, close
+```
+
+`view.png` has it before and now, between rulers whose numbers are pixels of the art, and
+frames what changed. The strokes made are printed with what each one changed: `changed
+nothing` is a stroke in the wrong place or on the wrong layer. `--set`, `--insert` and
+`--cut` take the number of a line or how it begins; without changes, all the lines are
+printed. `--paste nadia.png 204,212` puts another picture on top, and `--beside` shows
+one next to it. A PNG drawn in another program is painted over as it is.
+
+An assistant that can use tools of the Model Context Protocol runs `spritebox mcp`
+instead: the picture comes back in the answer.
+
+A stroke is a line. `X,Y` are pixels from the top left, and are painted in order:
+
+| Stroke | |
+| --- | --- |
+| `ramp NAME #DARK ... #LIGHT` | Colors, by name |
+| `layer NAME [under=LAYER] [glows=yes]` | What comes next goes on it; again to go back to it |
+| `dot COLOR X,Y ...` | Pixels |
+| `line COLOR X,Y X,Y ... [w=3]`, `curve` | `w=5,2` is wider where it starts |
+| `shape COLOR X,Y X,Y X,Y ...`, `blob` | Filled, with corners or smooth |
+| `oval COLOR X,Y WIDE,TALL` | Its radii |
+| `tone STEPS X,Y X,Y X,Y ...` | Lighter or darker along each ramp, in a smooth shape |
+| `rows X,Y k=COLOR ... kk./.k.` | Pixel by pixel, a row after each `/`: eyes, buckles, small things |
+| `rim COLOR`, `rim STEPS` | A line around, or its own edge lighter or darker |
+| `fill COLOR X,Y`, `swap COLOR COLOR` | |
+| `move X,Y,W,H RIGHT,DOWN`, `copy`, `flip X,Y,W,H` | A part of the layer |
+
+A `COLOR` is `coat@2` (`@0` is the darkest), `coat` for its middle, `#e87657`, `none` to
+erase, or steps such as `-1`, along the ramp of what is there. Any stroke can have
+`on=coat` (only over its colors), `on=none` (only where there is nothing), `in=LAYER`
+(only where that has something) and `mirror=X`.
+
+Things with depth are seen from a corner. `X` goes right and down, `Y` left and down, `Z`
+up, and `origin X,Y` says where `0,0,0` is seen:
+
+| Stroke | |
+| --- | --- |
+| `box X,Y,Z RIGHT,LEFT,UP MATERIAL RAMP` | Its top, left and right |
+| `face SIDE X,Y,Z ACROSS,UP MATERIAL RAMP` | `left`, `right`, `top`; or `flat`, at `X,Y` |
+| `face slope_left X,Y,Z ACROSS,BACK,RISE ...` | A roof or an awning; also `slope_right` |
+| `leaves RAMP X,Y WIDE,TALL` | A mass of leaves; several make a tree |
+| `tufts RAMP X,Y WIDE,TALL` | Grass, best with `on=` the ramp of the ground |
+| `ambient COLOR`, `light COLOR X,Y RADIUS [PERCENT]` | On all of it, but for layers with `glows=yes` |
+
+The materials are `plain`, `planks`, `bricks`, `tiles`, `plaster`, `cobble`, `grass`, `folds`,
+`books`, `stripes`, and `fringe`, which hangs ragged from the top edge: grass over earth,
+or snow. With several ramps each piece takes one: `tiles slate,slate,slate,moss`.
+`size=`, `seed=` and `run=up` change them.
+
+What works for a person: one figure from the hair to the boots, not parts that only
+touch. Neck and shoulders under the head, a scarf or collar over both. Big shapes
+first, then shade, then the face; the silhouette in the view tells whether they stand well.
+For a scene: the ground, walls, roof, what is lit from within, plants, people, and light at
+the end. [nadia.png](../examples/atelier/nadia.png) and
+[bookshop.png](../examples/atelier/bookshop.png) were painted this way; `spritebox
+paint` on a copy prints all their strokes.
+
 ## Drawing with someone watching
 
 `spritebox live FILE` opens a page that shows the art and follows the file. Run it in

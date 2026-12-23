@@ -256,6 +256,19 @@ pub fn import(args: &[String]) -> Result<ExitCode, String> {
     Ok(ExitCode::SUCCESS)
 }
 
+/// Reads a file of text, and those it imports.
+pub fn document(file: &str) -> Result<Document, Error> {
+    let text = std::fs::read_to_string(file)
+        .map_err(|e| Error::new(ErrorCode::Io, format!("Cannot read {file}: {e}")))?;
+    let base = base_dir(file);
+    let mut loader = |name: &str| -> Result<String, Error> {
+        let path = import_path(&base, name);
+        std::fs::read_to_string(&path)
+            .map_err(|e| Error::new(ErrorCode::Io, format!("{}: {e}", path.display())))
+    };
+    Document::parse_with_loader(&text, &Limits::default(), &mut loader)
+}
+
 /// `spritebox compare <file> <reference.png>`.
 pub fn compare(args: &[String]) -> Result<ExitCode, String> {
     let words = words(
@@ -277,15 +290,7 @@ pub fn compare(args: &[String]) -> Result<ExitCode, String> {
     let part = words.area()?;
     let done = || -> Result<(Reference, Comparison), Error> {
         let reference = Reference::new_with(&area(picture(reference)?, part)?, scale, &limits)?;
-        let text = std::fs::read_to_string(file)
-            .map_err(|e| Error::new(ErrorCode::Io, format!("Cannot read {file}: {e}")))?;
-        let base = base_dir(file);
-        let mut loader = |name: &str| -> Result<String, Error> {
-            let path = import_path(&base, name);
-            std::fs::read_to_string(&path)
-                .map_err(|e| Error::new(ErrorCode::Io, format!("{}: {e}", path.display())))
-        };
-        let document = Document::parse_with_loader(&text, &limits, &mut loader)?;
+        let document = document(file)?;
         let found = document.compare(&names, &reference)?;
         if let Some(out) = words.value("--out") {
             let path = Path::new(out);

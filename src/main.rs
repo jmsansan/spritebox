@@ -3,6 +3,7 @@
 mod live;
 mod notes;
 mod pictures;
+mod studio;
 
 use std::fmt::Write as _;
 use std::io::Read as _;
@@ -48,6 +49,17 @@ Usage:
       Turn pixel art into text: its own pixels, whatever it was enlarged by, a
       palette with ramps, and its sprites. --cell cuts a sheet, a row for each
       animation, which --rows names.
+  spritebox paint <art.png> --out <view.png> [--new <WxH>] [--do <stroke>]...
+                  [--set <line> <stroke>]... [--insert <line> <stroke>]...
+                  [--cut <line>]... [--undo] [--paste <other.png> <X,Y>]...
+                  [--area <X,Y,W,H>] [--zoom <n>] [--beside <other.png>]
+      Paint a PNG stroke by stroke: add strokes, or change some made before, and see
+      what came of it, before and after, between rulers. The PNG keeps its strokes
+      inside. A <line> is its number or how it begins, such as `ramp hair`. --do -
+      reads strokes from standard input. --paste puts another picture on top.
+  spritebox mcp
+      Serve `paint` and `look` to an assistant, which gets the picture back at once
+      (Model Context Protocol, on standard input and output).
   spritebox library [people|villagers]
       Print a file that comes with spritebox, such as the bodies, clothes and
       actions that `import spritebox:people` brings.
@@ -151,6 +163,8 @@ fn main() -> ExitCode {
         Some("import") => Some(pictures::import(&args[1..])),
         Some("compare") => Some(pictures::compare(&args[1..])),
         Some("library") => Some(pictures::library(&args[1..])),
+        Some("paint") => Some(studio::run(&args[1..])),
+        Some("mcp") => Some(studio::serve(&args[1..])),
         _ => None,
     };
     match own {

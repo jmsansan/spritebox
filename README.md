@@ -45,6 +45,12 @@ Use the Rust API in an asset pipeline, the CLI in a build script, or the in-memo
 library in a browser through WebAssembly. Text files work with version control and
 AI-assisted asset generation; the same source can be edited by hand.
 
+![A bookshop at dusk, painted stroke by stroke: ground, walls, books, roof, tree, a woman in a blue coat, a cat, and the light at the end](https://raw.githubusercontent.com/jmsansan/spritebox/main/docs/bookshop.gif)
+
+**A bookshop at dusk**, painted by an assistant with `spritebox paint`: a few strokes, a look
+at the picture, a correction. There is no text file; the PNG keeps its strokes inside. See
+[bookshop.png](examples/atelier/bookshop.png) and [how to paint](docs/agents.md#painting-draw-look-correct).
+
 ![A flat over the harbour: furniture placed by tile, and three neighbours at home](https://raw.githubusercontent.com/jmsansan/spritebox/main/docs/home.gif)
 
 **A flat over the harbour**, every pixel of it from text. Each piece of furniture is
@@ -448,6 +454,7 @@ along its ramp.
 
 ```sh
 spritebox look art.spritebox --sprite knight_walk --out look.png   # close, to judge it
+spritebox paint art.png --new 40x60 --out view.png --do "oval #cb5343 20,30 9,14"   # stroke by stroke
 spritebox critique art.spritebox   # form, contrast, one light, motion; see docs/agents.md
 spritebox import knight.png --out knight.spritebox   # pixel art, as text
 spritebox compare art.spritebox style.png   # how near it is to the look of a picture
@@ -1071,6 +1078,11 @@ spritebox render <file> --out <dir> [--scale <n>] [--padding <n>] [--no-extrude]
                  [--max-side <n>] [--lint] [--json] [--background <name>] [--camera <x,y>]
                  [--background-mode <mode>] [--background-scale <n>]
 spritebox look <file> [--sprite <name>]... [--scale <n>] --out <file.png>
+spritebox paint <art.png> --out <view.png> [--new <WxH>] [--do <stroke>]...
+                [--set <line> <stroke>]... [--insert <line> <stroke>]... [--cut <line>]...
+                [--undo] [--paste <other.png> <x,y>]... [--area <x,y,w,h>] [--zoom <n>]
+                [--beside <other.png>]
+spritebox mcp
 spritebox critique <file> [--reference <art.png>] [--strict] [--json]
 spritebox compare <file> <reference.png> [--sprite <name>]... [--scale <n>]
                   [--area <x,y,w,h>] [--out <board.png>] [--json]
