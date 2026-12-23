@@ -3,9 +3,10 @@
 use std::collections::{BTreeMap, HashSet};
 use std::fmt;
 
+use crate::compare::Bar;
 use crate::lint::Kind;
 use crate::oklab::Lab;
-use crate::{Animation, Color, Document, Position, Sprite};
+use crate::{Animation, Color, Document, Image, Position, Sprite};
 
 /// What a [`Note`] is about. Match on the code rather than the message.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -35,10 +36,12 @@ pub enum NoteCode {
     Ground,
     /// A loop's end is much further from its start than any frame from the next.
     LoopJump,
+    /// Two characters have much the same outline.
+    Alike,
 }
 
 impl NoteCode {
-    pub const ALL: [NoteCode; 12] = [
+    pub const ALL: [NoteCode; 13] = [
         NoteCode::Flat,
         NoteCode::Noise,
         NoteCode::Tiny,
@@ -51,6 +54,7 @@ impl NoteCode {
         NoteCode::Still,
         NoteCode::Ground,
         NoteCode::LoopJump,
+        NoteCode::Alike,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -67,15 +71,18 @@ impl NoteCode {
             NoteCode::Still => "still",
             NoteCode::Ground => "ground",
             NoteCode::LoopJump => "loop_jump",
+            NoteCode::Alike => "alike",
         }
     }
 
     /// Whether the art fails without it, or only gains from it.
     pub fn weight(self) -> Weight {
         match self {
-            NoteCode::Ground | NoteCode::LoopJump | NoteCode::LightWithin | NoteCode::Values => {
-                Weight::Consider
-            }
+            NoteCode::Ground
+            | NoteCode::LoopJump
+            | NoteCode::LightWithin
+            | NoteCode::Values
+            | NoteCode::Alike => Weight::Consider,
             _ => Weight::Fix,
         }
     }
@@ -146,7 +153,7 @@ pub struct Critique {
 }
 
 /// A sprite's visible colors, row by row, with a border of nothing around.
-struct Pixels {
+pub(crate) struct Pixels {
     width: i64,
     height: i64,
     cells: Vec<Option<Color>>,
@@ -155,6 +162,21 @@ struct Pixels {
 }
 
 impl Pixels {
+    /// Those of a picture, which has no ramps.
+    pub fn of(image: &Image) -> Pixels {
+        let (w, h) = (image.width(), image.height());
+        let all = (0..h).flat_map(|y| (0..w).map(move |x| (x, y)));
+        let cells: Vec<_> = all
+            .map(|(x, y)| image.pixel(x, y).filter(|c| c.a >= 128))
+            .collect();
+        Pixels {
+            width: w as i64,
+            height: h as i64,
+            steps: vec![None; cells.len()],
+            cells,
+        }
+    }
+
     fn new(sprite: &Sprite) -> Pixels {
         let image = sprite.render();
         let mut cells = Vec::new();
@@ -182,17 +204,17 @@ impl Pixels {
         }
     }
 
-    fn index(&self, x: i64, y: i64) -> Option<usize> {
+    pub fn index(&self, x: i64, y: i64) -> Option<usize> {
         (x >= 0 && y >= 0 && x < self.width && y < self.height)
             .then(|| (y * self.width + x) as usize)
     }
 
-    fn get(&self, x: i64, y: i64) -> Option<Color> {
+    pub fn get(&self, x: i64, y: i64) -> Option<Color> {
         self.index(x, y).and_then(|i| self.cells[i])
     }
 
     /// Left, top, right and bottom of what is visible, the last two not included.
-    fn bounds(&self) -> Option<(i64, i64, i64, i64)> {
+    pub fn bounds(&self) -> Option<(i64, i64, i64, i64)> {
         let mut bounds: Option<(i64, i64, i64, i64)> = None;
         for (x, y, _) in self.visible() {
             let b = bounds.get_or_insert((x, y, x + 1, y + 1));
@@ -201,14 +223,14 @@ impl Pixels {
         bounds
     }
 
-    fn visible(&self) -> impl Iterator<Item = (i64, i64, Color)> + '_ {
+    pub fn visible(&self) -> impl Iterator<Item = (i64, i64, Color)> + '_ {
         self.cells
             .iter()
             .enumerate()
             .filter_map(|(i, c)| c.map(|c| (i as i64 % self.width, i as i64 / self.width, c)))
     }
 
-    fn measure(&self) -> Measures {
+    pub fn measure(&self) -> Measures {
         let (mut count, mut flat, mut noise) = (0i64, 0i64, 0i64);
         let mut lights = Vec::new();
         for (x, y, c) in self.visible() {
@@ -348,6 +370,10 @@ impl Document {
     /// Sprites that others are made from, text, panels and full rectangles, such as
     /// ground textures, are left out.
     pub fn critique(&self) -> Critique {
+        self.critique_by(&Bar::PLAIN)
+    }
+
+    pub(crate) fn critique_by(&self, bar: &Bar) -> Critique {
         let used: HashSet<&str> = self
             .sources
             .defs
@@ -398,7 +424,7 @@ impl Document {
                     let m = p.measure();
                     critique.measures.push((name.to_owned(), m));
                     if (r - l).min(b - t) >= 8 || m.filled < 12 {
-                        found.extend(judge(name, &m));
+                        found.extend(judge(name, &m, bar));
                     }
                 }
                 pixels.insert(name, p);
@@ -422,6 +448,47 @@ impl Document {
                 found.extend(judge_motion(animation, &frames));
             }
         }
+        // The animation that a frame made by a motion is of.
+        let moving = |name: &str| {
+            let (base, frame) = name.rsplit_once('.')?;
+            frame.parse::<u32>().ok()?;
+            self.animation(base)
+        };
+        // A fire is not seen from behind the hearth: one side that moves is enough.
+        let still: HashSet<String> = found
+            .iter()
+            .filter(|f| f.0 == NoteCode::Still)
+            .map(|f| f.1.clone())
+            .collect();
+        let sides = |name: &str| -> Option<Vec<String>> {
+            self.placement(name)?.facing?;
+            let (base, _) = name.rsplit_once('.')?;
+            let all = crate::Facing::ALL.iter();
+            Some(all.map(|f| format!("{base}.{}", f.name())).collect())
+        };
+        found.retain(|f| {
+            f.0 != NoteCode::Still
+                || sides(&f.1).is_none_or(|s| s.iter().all(|n| still.contains(n)))
+        });
+        // What swims has no feet to keep on the ground.
+        found.retain(|f| f.0 != NoteCode::Ground || !self.floats.contains(&f.1));
+        // What only a few frames of a motion do goes by too fast to matter.
+        let mut counts: BTreeMap<(NoteCode, &str), usize> = BTreeMap::new();
+        for f in &found {
+            if let Some(a) = moving(&f.1) {
+                *counts.entry((f.0, a.name())).or_default() += 1;
+            }
+        }
+        let rare: HashSet<(NoteCode, String)> = found
+            .iter()
+            .filter(|f| f.0 != NoteCode::Cut)
+            .filter(|f| {
+                moving(&f.1).is_some_and(|a| counts[&(f.0, a.name())] * 3 < a.frames().len())
+            })
+            .map(|f| (f.0, f.1.clone()))
+            .collect();
+        found.retain(|f| !rare.contains(&(f.0, f.1.clone())));
+        found.extend(crate::compare::alike(self));
         // One note for an animation, not one for each of its frames.
         let owner = |name: &str| {
             self.animations
@@ -493,7 +560,7 @@ impl Document {
     }
 }
 
-fn judge(name: &str, m: &Measures) -> Vec<(NoteCode, String, String)> {
+fn judge(name: &str, m: &Measures, bar: &Bar) -> Vec<(NoteCode, String, String)> {
     let mut found = Vec::new();
     let mut say = |code, message| found.push((code, name.to_owned(), message));
     if m.filled < 12 {
@@ -505,7 +572,7 @@ fn judge(name: &str, m: &Measures) -> Vec<(NoteCode, String, String)> {
             ),
         );
     }
-    if m.flat >= 18 {
+    if m.flat >= bar.flat {
         say(
             NoteCode::Flat,
             format!(
@@ -515,7 +582,7 @@ fn judge(name: &str, m: &Measures) -> Vec<(NoteCode, String, String)> {
             ),
         );
     }
-    if m.noise >= 20 {
+    if m.noise >= bar.noise {
         say(
             NoteCode::Noise,
             format!(
@@ -525,7 +592,7 @@ fn judge(name: &str, m: &Measures) -> Vec<(NoteCode, String, String)> {
             ),
         );
     }
-    if m.values < 18 {
+    if m.values < bar.values {
         say(
             NoteCode::Values,
             format!(

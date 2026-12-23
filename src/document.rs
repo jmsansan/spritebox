@@ -120,6 +120,9 @@ pub struct Document {
     pub(crate) fonts: Vec<Font>,
     pub(crate) groups: Vec<Group>,
     pub(crate) placements: Vec<crate::Placement>,
+    pub(crate) characters: Vec<String>,
+    /// Motions that stand on nothing, for [`Document::critique`].
+    pub(crate) floats: Vec<String>,
     /// Where the definitions are in the text, for [`Document::lint`].
     pub(crate) sources: crate::lint::Sources,
     /// Where pixels come from, for [`Document::trace`].
@@ -253,6 +256,13 @@ impl Document {
     }
     pub fn placement(&self, name: &str) -> Option<&crate::Placement> {
         self.placements.iter().find(|p| p.name == name)
+    }
+
+    /// The names of the characters, in the order they are defined. `ada` is the sprites
+    /// `ada.se`, `ada.sw`, `ada.nw` and `ada.ne`, and an animation of each of its actions
+    /// from each side, such as `ada.walk.se`.
+    pub fn characters(&self) -> &[String] {
+        &self.characters
     }
 
     /// Packs every sprite, and every sprite that animation frames build, into one

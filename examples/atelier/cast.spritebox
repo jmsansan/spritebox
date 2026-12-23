@@ -1,0 +1,111 @@
+; Twelve people from six bodies, each a few lines: who they are, what they wear, and
+; the colors of it. The bodies, clothes and actions come with spritebox.
+import palette.spritebox
+import spritebox:people
+
+character pip child palette=atelier outline=0 skin=skin hair=honey line=0 glint=1 iris=c legs=wood shoes=red cloth=aqua trim=red
+  wear shirt
+  wear shorts
+  wear shoes
+  wear scarf
+  wear face
+  wear freckles
+  wear hair_tousled
+  wear beanie main=red pom=gold
+
+character lila child palette=atelier outline=0 skin=umber hair=wood line=0 glint=1 iris=u legs=pearl shoes=violet cloth=gold trim=violet tie=aqua leather=red
+  wear trousers
+  wear boots
+  wear dress
+  wear backpack
+  wear face
+  wear hair_puffs
+
+character astrid tall palette=atelier outline=0 skin=skin hair=pearl line=0 glint=1 iris=D shoes=wood cloth=violet trim=gold leather=wood
+  wear boots
+  wear robe
+  wear face
+  wear hair_long
+  wear pointed_hat
+  wear staff gem=aqua
+
+character otis tall palette=atelier outline=0 skin=umber hair=red line=0 glint=1 iris=t legs=blue shoes=pearl cloth=pearl trim=wood
+  wear trousers
+  wear boots main=wood
+  wear tee sign=red
+  wear vest
+  wear face_merry
+  wear hair_crest
+
+character boris strong palette=atelier outline=0 skin=skin hair=red line=0 glint=1 iris=H legs=blue shoes=wood cloth=pearl trim=pearl leather=umber
+  wear trousers
+  wear boots
+  wear tee
+  wear apron main=umber
+  wear hammer
+  wear face_stern
+  wear beard
+  wear hair_fringe
+
+character vera strong palette=atelier outline=0 skin=umber hair=wood line=0 glint=1 iris=u legs=wood shoes=umber cloth=red trim=pearl
+  wear trousers
+  wear boots
+  wear shirt main=blue
+  wear breastplate
+  wear cape
+  wear face
+  wear helmet
+
+character marga round palette=atelier outline=0 skin=skin hair=wood line=0 glint=1 iris=I legs=blue shoes=wood cloth=aqua trim=pearl leather=honey
+  wear trousers
+  wear shoes
+  wear shirt
+  wear apron
+  wear spoon
+  wear face_merry
+  wear hair_short
+  wear chef_hat
+
+character tobias round palette=atelier outline=0 skin=umber hair=umber line=0 glint=1 iris=t legs=green shoes=wood cloth=gold trim=red leather=honey
+  wear shirt
+  wear boots
+  wear dungarees
+  wear basket
+  wear face
+  wear hair_curls
+
+character eloy elder palette=atelier outline=0 skin=skin hair=pearl line=0 glint=1 iris=b legs=wood shoes=umber cloth=green trim=gold leather=umber
+  wear trousers
+  wear shoes
+  wear coat
+  wear cane
+  wear face_stern
+  wear beard
+  wear hair_short
+  wear cap main=wood
+
+character rosa elder palette=atelier outline=0 skin=skin hair=pearl line=0 glint=1 iris=C legs=pearl shoes=wood cloth=red trim=violet tie=gold
+  wear shoes
+  wear dress
+  wear shawl
+  wear face
+  wear glasses
+  wear hair_bun
+
+character kai adult palette=atelier outline=0 skin=honey hair=blue line=0 glint=1 iris=N legs=wood shoes=pearl cloth=red trim=aqua leather=umber tie=red
+  wear trousers
+  wear shoes
+  wear hoodie
+  wear satchel
+  wear face
+  wear hair_tail
+  wear headphones
+
+character ines adult palette=atelier outline=0 skin=skin hair=red line=0 glint=1 iris=I legs=green shoes=umber cloth=honey tie=aqua trim=pearl
+  wear boots
+  wear shirt main=pearl
+  wear dungarees
+  wear face
+  wear freckles
+  wear hair_braids
+  wear straw_hat

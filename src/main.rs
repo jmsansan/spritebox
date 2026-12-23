@@ -2,6 +2,7 @@
 
 mod live;
 mod notes;
+mod pictures;
 
 use std::fmt::Write as _;
 use std::io::Read as _;
@@ -32,9 +33,24 @@ Usage:
   spritebox look <file> --out <look.png> [--sprite <name>]... [--scale <n>] [--json]
       Draw sprites close, to judge them: at 1x, then enlarged on dark, on light,
       as a silhouette and in greys. An animation is drawn frame by frame.
-  spritebox critique <file> [--strict] [--json]
+  spritebox critique <file> [--reference <art.png>] [--strict] [--json]
       Judge what lint does not: form, contrast, one light, and motion. Notes are
-      `fix` or `consider`; --strict exits 1 when there is any `fix`.
+      `fix` or `consider`; --strict exits 1 when there is any `fix`. What the
+      picture given as reference does too is let pass.
+  spritebox compare <file> <reference.png> [--sprite <name>]... [--scale <n>]
+                    [--area <X,Y,W,H>] [--out <board.png>] [--json]
+      Measure art against a picture whose look it is after: colors, light,
+      detail, outlines and proportions. --area takes a part of the picture; --out
+      draws both side by side.
+  spritebox import <art.png> --out <file.spritebox> [--name <name>] [--scale <n>]
+                   [--cell <WxH>] [--rows <a,b>] [--colors <n>]
+                   [--area <X,Y,W,H>] [--keep-background] [--json]
+      Turn pixel art into text: its own pixels, whatever it was enlarged by, a
+      palette with ramps, and its sprites. --cell cuts a sheet, a row for each
+      animation, which --rows names.
+  spritebox library [people]
+      Print a file that comes with spritebox, such as the bodies, clothes and
+      actions that `import spritebox:people` brings.
   spritebox live <file> [--port <n>]
       Show the file's art on a page that only this computer can open, and that
       changes when the file does. Click the art there to leave notes on it.
@@ -108,6 +124,8 @@ struct Options {
     /// Mark lint warnings on the preview.
     lint: bool,
     strict: bool,
+    /// The picture whose look a critique goes by.
+    reference: Option<String>,
     allow: Vec<LintCode>,
     deny: Vec<LintCode>,
 }
@@ -130,6 +148,9 @@ fn main() -> ExitCode {
     let own = match args.first().map(String::as_str) {
         Some("live") => Some(live::run(&args[1..])),
         Some("notes") => Some(notes::run(&args[1..])),
+        Some("import") => Some(pictures::import(&args[1..])),
+        Some("compare") => Some(pictures::compare(&args[1..])),
+        Some("library") => Some(pictures::library(&args[1..])),
         _ => None,
     };
     match own {
@@ -177,6 +198,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     let mut json = false;
     let mut lint = false;
     let mut strict = false;
+    let mut reference = None;
     let mut allow = Vec::new();
     let mut deny = Vec::new();
     while let Some(arg) = iter.next() {
@@ -214,6 +236,9 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             }
             "--json" => json = true,
             "--strict" => strict = true,
+            "--reference" => {
+                reference = Some(iter.next().ok_or("--reference needs a picture")?.clone());
+            }
             "--allow" | "--deny" => {
                 let value = iter.next().ok_or(format!("{arg} needs a lint code"))?;
                 let code: LintCode = value.parse().map_err(|e: Error| e.message)?;
@@ -325,6 +350,9 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     if command != "render" && (screen.is_some() || preview) {
         return Err("--screen and --preview are for render".into());
     }
+    if reference.is_some() && command != "critique" {
+        return Err("--reference is for critique".into());
+    }
     if theme.is_some() && command != "render" && command != "lint" {
         return Err("--theme is for render or lint".into());
     }
@@ -351,6 +379,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         json,
         lint,
         strict,
+        reference,
         allow,
         deny,
     })
@@ -388,7 +417,24 @@ fn run(options: &Options) -> ExitCode {
         };
     }
     if options.command == "critique" {
-        return report_critique(options, &document.critique());
+        let critique = match &options.reference {
+            None => document.critique(),
+            Some(path) => {
+                let read = pictures::picture(path);
+                match read.and_then(|p| spritebox::Reference::new_with(&p, None, &limits)) {
+                    Ok(reference) => document.critique_like(&reference),
+                    Err(e) => {
+                        let status = if e.code == ErrorCode::Io {
+                            EXIT_IO
+                        } else {
+                            EXIT_INVALID
+                        };
+                        return report(options, &[e], &[], status);
+                    }
+                }
+            }
+        };
+        return report_critique(options, &critique);
     }
     if options.command == "lint" {
         let lint = document.lint_with(
@@ -731,6 +777,8 @@ fn import_path(base: &Path, name: &str) -> PathBuf {
 /// The file a diagnostic is in, as the user would open it.
 fn diagnostic_file(options: &Options, file: &Option<String>, main: &str) -> String {
     match file {
+        // A file that comes with the program is on no disk.
+        Some(own) if own.starts_with("spritebox:") => own.clone(),
         Some(imported) => import_path(&base_dir(&options.file), imported)
             .display()
             .to_string(),

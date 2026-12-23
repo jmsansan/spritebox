@@ -5,8 +5,20 @@ use std::collections::HashMap;
 use super::lex;
 use crate::{Error, ErrorCode, Limits, Result};
 
+/// What the names of the files that come with the crate start with.
+pub(crate) const LIBRARY: &str = "spritebox:";
+
+/// Those files, which import nothing.
+const FILES: [(&str, &str); 1] = [("people", include_str!("../library/people.spritebox"))];
+
 /// Loads the text of a file by the name an `import` resolves to.
 pub(crate) type Loader<'l> = dyn FnMut(&str) -> Result<String> + 'l;
+
+/// The text of a file that comes with the crate, such as `people`, which files import as
+/// `spritebox:people`; without a name, or with another, `None`.
+pub fn library(name: &str) -> Option<&'static str> {
+    FILES.iter().find(|f| f.0 == name).map(|f| f.1)
+}
 
 /// The files of a parse: the text parsed (file 0, named "") and every file it
 /// imports, directly or not, each once.
@@ -67,7 +79,11 @@ impl Files {
                 ));
                 continue;
             }
-            let name = resolve(&self.names[file as usize], name_token.text);
+            let own = name_token.text.strip_prefix(LIBRARY);
+            let name = match own {
+                Some(_) => name_token.text.to_owned(),
+                None => resolve(&self.names[file as usize], name_token.text),
+            };
             let line = name_token.pos.line;
             if let Some(i) = self.names.iter().position(|n| *n == name) {
                 let i = i as u32;
@@ -92,6 +108,21 @@ impl Files {
                         loading.limits.max_nesting
                     ),
                 ));
+                continue;
+            }
+            if let Some(own) = own {
+                let Some((_, text)) = FILES.iter().find(|f| f.0 == own) else {
+                    let names: Vec<_> = FILES.iter().map(|f| f.0).collect();
+                    loading.errors.push(name_token.error(
+                        ErrorCode::UnknownName,
+                        format!("spritebox has no `{own}`; it has: {}", names.join(", ")),
+                    ));
+                    continue;
+                };
+                let i = self.names.len() as u32;
+                self.names.push(name);
+                self.texts.push((*text).to_owned());
+                self.targets.insert((file, line), i);
                 continue;
             }
             let Some(loader) = loading.loader.as_mut() else {

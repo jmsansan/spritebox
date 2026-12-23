@@ -6,7 +6,8 @@ except the ends of a `line`, which are whole pixels.
 Pixel `(x, y)` covers `x..x+1`, so the middle of a 32-pixel canvas is `16`.
 
 Which to use: a **figure** for creatures, characters, plants and props from about 24
-pixels up, with a **motion** to move it, and rows of keys on top for the face. Draw
+pixels up, with a **motion** to move it, and rows of keys on top for the face; a
+**character** for people, from a body and clothes. Draw
 **rows of keys** for icons, tiles, letters and anything smaller. Use a **rig** to pose
 what is drawn in rows, and **iso** for rooms, furniture and buildings.
 
@@ -78,6 +79,10 @@ figure potion 16x20 light=top-left outline=k
   `outline=` is only what its parts use when they do not say.
 - `pixels` go on top of every part; their transparent keys show what is below. They get
   no outline, and take no `in=`: draw the outline of what sticks out in their rows.
+  `keys=i:blue@1` draws their `i` with another key.
+- Wherever a key goes, **`RAMP@N`** is a shade of a ramp: `@0` the darkest, `@-1` the
+  lightest.
+- **`mirror=yes`** on the figure draws it the other way round, under the same light.
 
 ### Bodies, webs and skins
 
@@ -125,9 +130,88 @@ the sprites `koi_swim.1` to `koi_swim.8` and a looping animation `koi_swim`.
 - **`feet=A,B`** keeps the lowest of those parts on the ground, so that the body rises and
   falls over its steps. **`mirror=yes`** walks the other way under the same light: a
   front and a back make four directions.
+- **`turn PART DEGREES`** keeps a part turned, in every frame: a pose. **`at=X,Y`** on
+  `swing`, `bend` or `turn` says where it is held.
 - **`bob=FAR,TIMES`** bobs more than once in a cycle.
 - **`move PART X,Y [LATER]`** drifts a part or a block of pixels.
 - **`show PART FROM-TO`** and **`hide PART FROM-TO`**, by frame: blinks.
+
+## Characters
+
+A person from a template: a body, what it wears, and what it does. The bodies, clothes
+and actions come with spritebox.
+
+```text
+import palette.spritebox
+import spritebox:people
+
+character pip child palette=atelier outline=0 skin=skin hair=honey line=0 glint=1 iris=c legs=wood shoes=red cloth=aqua trim=red
+  wear shirt
+  wear shorts
+  wear shoes
+  wear face
+  wear hair_tousled
+  wear beanie main=red pom=gold
+```
+
+This makes the sprites `pip.se`, `pip.sw`, `pip.nw` and `pip.ne`, lit from one side
+whichever way it faces, and the animations `pip.walk.se` to `pip.idle.ne`.
+
+- **Bodies:** `adult`, `child`, `tall`, `strong`, `round` and `elder`. They differ in
+  height, width, stance and step; clothes and actions are fitted to each.
+- **`wear ITEM`**, one a line. Things of one layer are drawn in the order they are worn.
+  `spritebox library people` prints every item, with the colors each takes.
+- **Colors** are names that the character gives a ramp or a key: `skin=`, `hair=`,
+  `cloth=`, `trim=`, `legs=`, `shoes=`, `leather=`, `tie=`; `line=`, `glint=` and `iris=`
+  are keys, for the face. An item may take its own: `wear beanie main=red`. An error says
+  which one is missing.
+- **`actions=walk,wave`** chooses among `walk`, `idle`, `run`, `sit`, `wave`, `carry` and
+  `work`; without it, `walk` and `idle`; `actions=none` draws it still.
+- The canvas grows to hold hats and wide gestures. `palette=`, `outline=`, `light=` and
+  `lint=` are those of a figure.
+- `critique` notes `alike` when two characters have nearly the same silhouette: change the
+  body, the hair or a hat, not only the colors.
+- With its two usual actions a character takes 68 images, and a file has room for about
+  28 of them; write more in another file.
+
+![Twelve characters from six bodies, in silhouette and in color](cast.png)
+
+### Bodies, clothes and actions of your own
+
+```text
+body giant 60x80 from=strong
+  legs tall=1.2 wide=1.4
+  torso wide=1.6,1.3,1.2 lean=4
+  head wide=0.9 tall=0.9
+  pace stride=0.8 time=1.4
+
+item crown main=trim gem=cloth
+  hat
+    part band polygon 13,9 12,1 16,5 20,0 24,5 28,1 27,9 ramp=main edge=auto
+    pixels jewel at=20,6 keys=g:gem@3
+      g
+
+action nod frames=8 ticks=6
+  turn head 6
+  swing head 5
+```
+
+- Everything is drawn on one measure, an adult of 40x62 turned a little to the right, and
+  moved onto each body. The body `adult` in `spritebox library people` shows where
+  everything is.
+- **`body NAME WxH [from=BODY]`**: `legs tall= wide= apart=`, `torso tall= wide=N` or
+  `wide=SHOULDERS,WAIST,HIPS lean=`, `arms tall= wide= out=`, `head wide= tall= tilt=
+  at=X,Y` and `pace stride= swing= time=`. Sizes are times the adult's, 0.3 to 3.
+- **Layers**, back to front: `behind`, `far_arm`, `far_forearm`, `far_leg`, `far_shin`,
+  `near_leg`, `near_shin`, `torso`, `near_arm`, `near_forearm`, `held`, `over`, `head` and
+  `hat`. Add `front` or `back` for what is seen from one side only, and `with=head` or
+  `with=torso` for what goes with another part, such as long hair in `behind`. Under each,
+  `part` and `pixels` as in a figure. A character may have layers of its own.
+- **`item NAME [COLOR=DEFAULT]`**: the default is another of the item's colors, one of the
+  character's, or a shade of it, `skin@1`.
+- **`action NAME frames= ticks= [feet=near_shin,far_shin] [room=SIDE,TOP]`**: `swing`,
+  `bend` and `turn` a joint, `move`, `show` and `hide`, as in a motion. `room=` widens the
+  canvas for what reaches out.
 
 ## Isometric solids
 
@@ -221,6 +305,32 @@ isomap village tile=32x16
 
 Each sprite of a cell stands with the middle of its bottom edge on the tile's near
 corner, shifted by `@DX,DY`. A building of 2×2 tiles goes on its nearest cell.
+
+## From pictures
+
+**`spritebox import art.png --out art.spritebox`** turns pixel art into text: to correct
+it, animate it or draw more like it. Enlarged art comes back at its own size, also when it
+was enlarged by a fraction or saved with loss. It gets a palette with ramps, by hue; a
+plain color around it becomes transparent, unless `--keep-background`; and each drawing
+apart from the others is a sprite.
+
+- `--cell 32x32 --rows walk,run` cuts a sheet into frames, with an animation a row.
+- `--area X,Y,W,H` takes a part of the picture; `--colors N`, up to 128, joins the most
+  alike; `--scale N` says how much it was enlarged, when it is not found.
+- Two drawings that touch are one sprite: cut them with `--area`. What has the color of the
+  background and reaches the edge of a drawing goes with it: keep the background then.
+- It says whether every pixel was kept. A file that exists is never written over. It reads
+  PNG only.
+
+**`spritebox compare art.spritebox picture.png`** measures how near art is to the look of
+a picture, 0 to 100, and says what sets them apart: shadows and highlights, how colorful,
+detail, plain areas, outlines, proportions, and the colors that one has and the other does
+not. `--out board.png` puts them side by side. It measures style, not whether the drawing
+is good. **`spritebox critique --reference picture.png`** lets pass what the picture does
+too. Import and compare only what you have the right to use.
+
+In the library: `import_image`, `Reference`, `Document::compare` and
+`Document::critique_like`.
 
 ## Looking, sheets and GIFs
 

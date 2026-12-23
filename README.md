@@ -58,6 +58,12 @@ and which way it faces. See [home.spritebox](examples/atelier/home.spritebox).
 | ![A sofa, a chair, a dresser, a desk and a bed, each from its four sides](https://raw.githubusercontent.com/jmsansan/spritebox/main/docs/furniture.png) | ![A cafe on a corner at night](https://raw.githubusercontent.com/jmsansan/spritebox/main/docs/street.png) |
 | **Isometric furniture** with footprints and four sides: [furniture.spritebox](examples/atelier/furniture.spritebox) | **Animated scenes**, by day or lit by lamps: [street.spritebox](examples/atelier/street.spritebox) |
 
+![Twelve characters, in silhouette and in color](https://raw.githubusercontent.com/jmsansan/spritebox/main/docs/cast.png)
+
+**Twelve characters from six bodies**, each a few lines: a body, clothes and colors. They
+walk and breathe in four directions. See [cast.spritebox](examples/atelier/cast.spritebox)
+and [how to write one](docs/figures.md#characters).
+
 ![Night Shift: an original rainy city with an animated elevated train, neon signs and a ramen stall](docs/night-shift.gif)
 
 **Night Shift** — an original 480 × 300 pixel-art scene, presented at 3× with
@@ -92,6 +98,8 @@ are rendered with spritebox. See the [Rust generator](examples/night_shift.rs),
 | Layered backgrounds, key surfaces, gradients, noise profiles, scatter and rational parallax | Available |
 | Layers in their own palettes, `scale(n)`, tiles as sprites and multi-color text | Available |
 | Figures from shaded parts, motions, and rigs posed by their pivots | Next release |
+| Characters from templates: bodies, clothes, hair and actions, in four directions | Next release |
+| Import of pixel art from PNG, and comparison with a picture's style | Next release |
 | Isometric solids, scenes and maps; furniture with a footprint, drawn from its four sides | Next release |
 | `look`, `critique`, `sheet`, `gif`, and `live` with notes: ways to judge art and to review it | Next release |
 | Stroked shapes, backgrounds inside backgrounds and enlarged background exports | Available |
@@ -233,6 +241,8 @@ sprite coin 8x8 palette=dawn
   from disk, relative to the file it checks; a game can read from assets embedded in
   its build. `Document::parse`, which has no loader, reports each `import` as an
   error.
+- **What comes with spritebox.** `import spritebox:people` needs no loader and no file:
+  the bodies, clothes and actions of [characters](docs/figures.md#characters).
 - **Rules.** A file is imported once, however many files import it. Circles are a
   `cycle` error, imports nest at most `max_nesting` deep, and all the files together
   stay within `max_text_bytes`. An error in an imported file names it in
@@ -409,7 +419,8 @@ allocating their result.
 
 `figure` builds a sprite from shaded shapes, `rig` poses hand-drawn pieces around
 their pivots, `iso` makes 2:1 isometric solids with textures drawn flat, and `isomap`
-lays isometric tiles out. An `iso` with `footprint=2x1 turns=sw` is drawn from its four
+lays isometric tiles out. `character` dresses a body from a template, and it walks in four
+directions. An `iso` with `footprint=2x1 turns=sw` is drawn from its four
 sides, `NAME.se` to `NAME.ne`, and says in the metadata where it stands on the tiles.
 See [docs/figures.md](docs/figures.md) and the example game
 in [examples/quest](examples/quest) and the scenes in [examples/atelier](examples/atelier).
@@ -419,6 +430,8 @@ along its ramp.
 ```sh
 spritebox look art.spritebox --sprite knight_walk --out look.png   # close, to judge it
 spritebox critique art.spritebox   # form, contrast, one light, motion; see docs/agents.md
+spritebox import knight.png --out knight.spritebox   # pixel art, as text
+spritebox compare art.spritebox style.png   # how near it is to the look of a picture
 spritebox sheet art.spritebox --out knight.png    # a row per animation, Aseprite JSON
 spritebox gif art.spritebox --sprite knight_walk --scale 4 --out walk.gif
 spritebox live art.spritebox       # a page that follows the file; click the art to leave notes
@@ -1036,15 +1049,21 @@ fn art(embedded: &std::collections::HashMap<&str, &str>) -> spritebox::Result<sp
 spritebox check <file> [--json]
 spritebox lint <file> [--strict] [--allow <code>]... [--deny <code>]... [--json]
 spritebox render <file> --out <dir> [--scale <n>] [--padding <n>] [--no-extrude]
+                 [--max-side <n>] [--lint] [--json] [--background <name>] [--camera <x,y>]
+                 [--background-mode <mode>] [--background-scale <n>]
 spritebox look <file> [--sprite <name>]... [--scale <n>] --out <file.png>
-spritebox critique <file> [--strict] [--json]
+spritebox critique <file> [--reference <art.png>] [--strict] [--json]
+spritebox compare <file> <reference.png> [--sprite <name>]... [--scale <n>]
+                  [--area <x,y,w,h>] [--out <board.png>] [--json]
+spritebox import <art.png> --out <file.spritebox> [--name <name>] [--scale <n>]
+                 [--cell <WxH>] [--rows <a,b>] [--colors <n>] [--area <x,y,w,h>]
+                 [--keep-background] [--json]
+spritebox library [people]
 spritebox sheet <file> [--sprite <name>]... --out <file.png>
 spritebox gif <file> --sprite <name> [--scale <n>] --out <file.gif>
 spritebox live <file> [--port <n>]
 spritebox notes <file> [--wait] [--done <n>]... [--reply <text>]
 spritebox guide
-                 [--max-side <n>] [--lint] [--json] [--background <name>] [--camera <x,y>]
-                 [--background-mode <mode>] [--background-scale <n>]
 spritebox font <file> --out <font.ttf> [--font <name>] [--family <name>] [--json]
 ```
 

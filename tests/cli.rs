@@ -754,3 +754,64 @@ fn a_file_with_much_art_is_exported_with_a_smaller_preview() {
     assert!(!rendered.status.success());
     assert!(stderr(&rendered).contains("limit_exceeded"));
 }
+
+#[test]
+fn pictures_are_imported_and_compared() {
+    let dir = temp_dir("pictures");
+    let at = |name: &str| dir.join(name).display().to_string();
+    let look = spritebox(&["render", COIN, "--out", &at("coin")]);
+    assert!(look.status.success(), "{}", stderr(&look));
+    let (atlas, made) = (at("coin/atlas.png"), at("new/coin.spritebox"));
+    let done = spritebox(&["import", &atlas, "--out", &made, "--json"]);
+    assert!(done.status.success(), "{}", stderr(&done));
+    assert!(
+        stdout(&done).contains("\"exact\":true"),
+        "{}",
+        stdout(&done)
+    );
+    assert!(spritebox(&["check", &made]).status.success());
+    // Work on the text is not lost.
+    std::fs::write(&made, "; mine\n").unwrap();
+    let again = spritebox(&["import", &atlas, "--out", &made]);
+    assert_eq!(again.status.code(), Some(3));
+    assert!(stderr(&again).contains("exists already"));
+    assert_eq!(std::fs::read_to_string(&made).unwrap(), "; mine\n");
+
+    let board = at("board.png");
+    let done = spritebox(&["compare", COIN, &atlas, "--out", &board, "--json"]);
+    assert!(done.status.success(), "{}", stderr(&done));
+    assert!(stdout(&done).contains("\"closeness\":"));
+    assert!(spritebox::png::decode(&std::fs::read(&board).unwrap()).is_ok());
+    let like = spritebox(&["critique", COIN, "--reference", &atlas]);
+    assert!(like.status.success(), "{}", stderr(&like));
+
+    let code = |args: &[&str]| spritebox(args).status.code();
+    let out = at("x.spritebox");
+    assert_eq!(code(&["import", &atlas]), Some(2));
+    assert_eq!(code(&["import", COIN, "--out", &out]), Some(1));
+    assert_eq!(code(&["import", &at("none.png"), "--out", &out]), Some(3));
+    assert_eq!(
+        code(&["import", &atlas, "--out", &out, "--rows", "a"]),
+        Some(2)
+    );
+    assert_eq!(
+        code(&["import", &atlas, "--out", &out, "--area", "0,0,9999,1"]),
+        Some(1)
+    );
+    assert_eq!(
+        code(&["import", &atlas, "--out", &out, "--cell", "x"]),
+        Some(2)
+    );
+    assert!(!Path::new(&out).exists());
+    assert_eq!(code(&["compare", COIN]), Some(2));
+    assert_eq!(code(&["check", COIN, "--reference", &atlas]), Some(2));
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn the_library_is_printed() {
+    let people = spritebox(&["library", "people"]);
+    assert!(people.status.success() && stdout(&people).contains("\nbody adult"));
+    assert!(spritebox(&["library"]).status.success());
+    assert!(!spritebox(&["library", "aliens"]).status.success());
+}

@@ -2,6 +2,7 @@
 
 mod animation;
 mod chain;
+mod character;
 mod figure;
 mod font;
 mod group;
@@ -25,6 +26,7 @@ use crate::{Color, Document, Error, ErrorCode, Limits, LintCode, Palette, Positi
 use animation::AnimationDef;
 use import::Files;
 pub(crate) use import::Loader;
+pub use import::library;
 pub(crate) fn scene_chain_name(source: &str, limits: &Limits) -> crate::Result<String> {
     Ok(chain::parse(
         lex::Token {
@@ -70,7 +72,7 @@ use sprite::SpriteDef;
 use tiles::{TilemapDef, TilesetDef};
 
 /// The directives that start a definition.
-const DIRECTIVES: &str = "`import`, `palette`, `sprite`, `figure`, `motion`, `rig`, `iso`, `isomap`, `texture`, `animation`, `tileset`, \
+const DIRECTIVES: &str = "`import`, `palette`, `sprite`, `figure`, `motion`, `body`, `item`, `action`, `character`, `rig`, `iso`, `isomap`, `texture`, `animation`, `tileset`, \
     `tilemap`, `font`, `text`, `states`, `icons`, `theme`, `screen`, `surface`, `background`, `group` or `lint`";
 
 /// Parses `text`, loading the files it imports through `loader`. Returns the
@@ -111,6 +113,13 @@ pub(crate) fn parse_with(
         .enumerate()
         .map(|(i, t)| lex::lex(t, i as u32, &mut errors))
         .collect();
+    let cast = character::expand(&lexed, limits);
+    errors.extend(cast.errors);
+    let made: HashMap<Position, Vec<Node>> = cast
+        .made
+        .iter()
+        .map(|(&at, nodes)| (at, nodes.iter().map(character::Made::node).collect()))
+        .collect();
     let mut generated_names = HashMap::new();
     let mut name_bytes = 0usize;
     for node in lexed
@@ -139,7 +148,12 @@ pub(crate) fn parse_with(
     }
     // The frames of a motion have no lines of their own; they are kept at the columns
     // from its name on.
-    for node in lexed.iter().flatten().filter(|n| {
+    let written = lexed.iter().flatten();
+    // In the order written, so that the same names fit in the limits each time.
+    let mut cast: Vec<_> = made.iter().collect();
+    cast.sort_by_key(|c| c.0);
+    let cast = cast.into_iter().flat_map(|c| c.1);
+    for node in written.chain(cast).filter(|n| {
         let mut tokens = n.line.tokens.iter();
         n.keyword() == "motion"
             || n.keyword() == "iso"
@@ -183,6 +197,9 @@ pub(crate) fn parse_with(
         tile_sprites: Vec::new(),
         tileset_tiles: Vec::new(),
         generated_names: &generated_names,
+        cast: &made,
+        characters: Vec::new(),
+        floats: Vec::new(),
         widgets: Vec::new(),
         figure_work: 0,
         iso_frame: 0,
@@ -218,6 +235,10 @@ pub(crate) fn parse_with(
     document.trail = std::mem::take(&mut parser.trail);
     let mut errors = parser.errors;
     errors.sort_by_key(|e| e.position);
+    // A line that several figures of a character are made from is wrong once.
+    errors.dedup_by(|a, b| {
+        a.position.is_some() && (a.position, a.code, &a.message) == (b.position, b.code, &b.message)
+    });
     for e in &mut errors {
         if let Some(p) = e.position.filter(|p| p.file > 0) {
             e.file = files.names.get(p.file as usize).cloned();
@@ -312,6 +333,11 @@ struct Parser<'a, 'l> {
     screens: Vec<screen::ScreenDef<'a>>,
     themes: Vec<themes::ThemeDef<'a>>,
     generated_names: &'a HashMap<Position, String>,
+    /// The figures and motions of each character, by the place of its name.
+    cast: &'a HashMap<Position, Vec<Node<'a>>>,
+    characters: Vec<String>,
+    /// Motions of what swims or hangs in the air.
+    floats: Vec<String>,
     widgets: Vec<widgets::WidgetDef<'a>>,
     /// The work of drawing the figures so far.
     figure_work: u64,
@@ -373,7 +399,7 @@ impl<'a> Header<'a> {
         let name = *tokens
             .get(1)
             .ok_or_else(|| tokens[0].end_error(format!("Expected a name for the {what}")))?;
-        if what == "sprite" {
+        if ["sprite", "figure", "motion"].contains(&what) {
             check_sprite_name(name)?;
         } else {
             check_name(name)?;
@@ -536,6 +562,8 @@ impl<'a> Parser<'a, '_> {
             "sprite" => self.sprite(node),
             "figure" => self.figure(node),
             "motion" => self.motion(node),
+            "body" | "item" | "action" => self.template(node),
+            "character" => self.character(node),
             "rig" => self.rig(node),
             "iso" => self.iso(node),
             "isomap" => self.isomap(node),
@@ -990,6 +1018,8 @@ impl<'a> Parser<'a, '_> {
             states,
             icon_sets,
             placements: std::mem::take(&mut self.placements),
+            characters: std::mem::take(&mut self.characters),
+            floats: std::mem::take(&mut self.floats),
             sources: Sources::default(),
             trail: Default::default(),
         };

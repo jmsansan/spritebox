@@ -11,6 +11,9 @@ keeps the art from looking generated.
      `fin`, the far parts first; give the main ones `edge=auto` and `rim=1`; then paint
      patches on them with `in=`, and skins such as `scales=` and `belly=`. Finish the
      face with `pixels`: eyes with a glint are what people look at first.
+   - `character`: people. A body and what it wears, from `import spritebox:people`; it
+     walks four ways. Read `spritebox library people` for what there is, change the body
+     and the hat or hair of each, and add one `item` of your own to those who matter.
    - `motion`: to make a figure swim, breathe, wave, blink or walk, with `feet=`.
    - Rows of keys: icons, tiles, panels, faces, and anything under 24 pixels.
    - `rig`: to animate a character, or to put a still one together from pieces, with a
@@ -20,7 +23,8 @@ keeps the art from looking generated.
      Give furniture `footprint=` and `turns=`, and look at its four sides; give rooms
      `order=depth`, and put things on tiles.
    For a person: three heads tall, narrow shoulders, the face turned a little to one side,
-   and one thing nobody else wears. `examples/atelier/folk.spritebox` has four.
+   and one thing nobody else wears. `examples/atelier/cast.spritebox` has twelve from
+   templates, and `folk.spritebox` four drawn part by part.
 3. **Shape first, then light, then detail.** The silhouette alone should say what it
    is. Then two or three shades for each part, all from one side. Then the few
    pixels that give it character: an eye, a glint, a buckle.
@@ -29,7 +33,9 @@ keeps the art from looking generated.
 5. **Check.** `spritebox critique FILE` finds shapes without form, noise, light from
    two sides and animations that only slide. `spritebox lint FILE` checks the finish:
    stray pixels, uneven steps. Fix `fix`; weigh the rest. Clean output does not mean
-   good art: step 4 decides.
+   good art: step 4 decides. When there is a picture whose look is wanted, `spritebox
+   compare FILE PICTURE --out board.png` says how the colors, light and detail differ.
+   Take its look, not its drawings: what you draw is your own.
 6. **Animate with intent.** Anticipate, act, follow through; hold the poses that
    matter longer. In a walk, one foot is always on the ground: give the rig `feet=`
    and `ground=`. Watch it: `spritebox gif FILE --sprite NAME --out a.gif`, or its
@@ -58,6 +64,8 @@ animation walk
   hero.step 8
   hero.stand 8
 ```
+
+To go on from art that exists, `spritebox import ART.png --out FILE` makes text of it.
 
 The full reference: `README.md`, and `docs/figures.md` for rigs and the rest. In the
 repository, `examples/atelier` has creatures, people, furniture, a

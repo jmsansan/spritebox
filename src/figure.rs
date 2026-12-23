@@ -186,12 +186,15 @@ impl Shape {
                 let steps = 6 * points.len() as u64 + travel(points.iter().map(|p| p.0));
                 let r = points.iter().map(|p| p.1).fold(0.0, f64::max).min(4096.0);
                 let square = (2.0 * r + 4.0) as u64;
-                canvas + steps * (square * square).min(canvas) / 8
+                let line: Vec<Point> = points.iter().map(|p| p.0).collect();
+                let (left, top, right, bottom) = bounds(&line, r + 8.0, width, height);
+                (right - left) as u64 * (bottom - top) as u64
+                    + steps * (square * square).min(canvas) / 8
             }
             Shape::Blob(points) => {
                 let steps = 6 * points.len() as u64 + travel(points.iter().copied());
                 let (l, t, r, b) = bounds(points, 8.0, width, height);
-                canvas + (r - l) as u64 * (b - t) as u64 * (steps + sweeps(r - l, b - t) as u64) / 8
+                (r - l) as u64 * (b - t) as u64 * (8 + steps + sweeps(r - l, b - t) as u64) / 8
             }
             Shape::Fin { base, tips, .. } => {
                 let long = 16 + travel(base.iter().copied()) + travel(tips.iter().copied());
@@ -420,7 +423,12 @@ fn smooth(
 
 /// The surface of circles along a line.
 fn tube(line: &[(Point, f64)], width: u32, height: u32, mut put: impl FnMut(u32, u32, Spot)) {
-    let mut nearest: Vec<Option<(f64, Spot)>> = vec![None; width as usize * height as usize];
+    // Only as much of the canvas as it takes up is kept.
+    let points: Vec<Point> = line.iter().map(|p| p.0).collect();
+    let thick = line.iter().map(|p| p.1).fold(0.0, f64::max);
+    let (x0, y0, x1, y1) = bounds(&points, thick + 1.0, width, height);
+    let wide = (x1 - x0) as usize;
+    let mut nearest: Vec<Option<(f64, Spot)>> = vec![None; wide * (y1 - y0) as usize];
     let mut before = 0.0;
     for pair in line.windows(2) {
         let ((a, ra), (b, rb)) = (pair[0], pair[1]);
@@ -442,7 +450,7 @@ fn tube(line: &[(Point, f64)], width: u32, height: u32, mut put: impl FnMut(u32,
                 }
                 let (u, v) = ((ox - dx * t) / radius, (oy - dy * t) / radius);
                 let d = u * u + v * v;
-                let cell = &mut nearest[y as usize * width as usize + x as usize];
+                let cell = &mut nearest[(y - y0) as usize * wide + (x - x0) as usize];
                 if cell.is_none_or(|(least, _)| d < least) {
                     if let Some(n) = round(u, v) {
                         let side = if dx * oy - dy * ox < 0.0 { -1.0 } else { 1.0 };
@@ -456,7 +464,7 @@ fn tube(line: &[(Point, f64)], width: u32, height: u32, mut put: impl FnMut(u32,
     }
     for (i, cell) in nearest.into_iter().enumerate() {
         if let Some((_, spot)) = cell {
-            put(i as u32 % width, i as u32 / width, spot);
+            put(x0 + (i % wide) as u32, y0 + (i / wide) as u32, spot);
         }
     }
 }
