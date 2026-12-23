@@ -1,0 +1,220 @@
+; A village: four people drawn pixel by pixel, seen from eight sides, as they go about
+; their day. Nothing they sit on, lie on or lean on is drawn with them.
+import spritebox:villagers
+
+palette village lint=allow(near_duplicate_color,flat_ramp,unused_key)
+  .  transparent
+  a  #ee9c7c
+  b  #94503a
+  c  #3a1c28
+  d  #6e2c30
+  e  #a04433
+  f  #c9683a
+  g  #ec9c55
+  ramp copper cdefg
+  h  #1b1524
+  i  #2f2638
+  j  #493d58
+  k  #6d5f80
+  ramp raven hijk
+  l  #8a4346
+  m  #e0906c
+  n  #fbc698
+  o  #ffe0bd
+  ramp fair lmno
+  p  #43202a
+  q  #804334
+  r  #ad6646
+  s  #cc8a5a
+  ramp brown pqrs
+  t  #182234
+  u  #253a52
+  v  #355a74
+  w  #5a8ba0
+  ramp navy tuvw
+  x  #7a6460
+  y  #bfa88c
+  z  #e6d8bc
+  A  #f8f0dc
+  ramp linen xyzA
+  B  #8a4c22
+  C  #d8952f
+  D  #f6cb5c
+  E  #ffe9a0
+  ramp mustard BCDE
+  F  #36201f
+  G  #6b3b2a
+  H  #965a36
+  I  #bd8449
+  ramp leather FGHI
+  J  #2a181f
+  K  #5a3029
+  L  #8c5037
+  M  #b5764c
+  ramp boot JKLM
+  N  #1c2830
+  O  #2e4148
+  P  #456062
+  Q  #648082
+  ramp slate NOPQ
+  R  #241c30
+  S  #2e8a86
+  T  #f6fbf4
+  ramp teal RST
+  U  #1d1218
+  V  #d08a2c
+  W  #fff4e0
+  ramp amber UVW
+  X  #3a3550
+  Y  #6f6a86
+  Z  #a7a3b8
+  0  #d8d5dc
+  1  #fbf8f2
+  ramp silver XYZ01
+  2  #5a3218
+  3  #a5652a
+  4  #d99a3e
+  5  #f2c765
+  6  #fde9a2
+  ramp straw 23456
+  7  #5d2e2a
+  8  #b36a4c
+  9  #e0a074
+  !  #f6c79c
+  ramp tan 789!
+  $  #2a1636
+  %  #4a2654
+  &  #71407a
+  *  #9c6a9e
+  ramp plum $%&*
+  +  #45121f
+  ?  #8a2230
+  ^  #c23f3a
+  _  #e87657
+  ramp red +?^_
+  ~  #1f1c2c
+  /  #5a6f9c
+  |  #f7f6fb
+  ramp slate_eye ~/|
+  <  #22372f
+  >  #3d5f4a
+  [  #64896a
+  ]  #a9c48c
+  ramp sage <>[]
+  {  #2f232d
+  }  #523c40
+  -  #745650
+  "  #957468
+  ramp stocking {}-"
+
+character mara villager palette=village actions=walk,idle,chat,drink sides=all skin=fair hair=copper eyes=teal cloth=navy trim=mustard belt=stocking legs=stocking boots=boot
+  wear hose
+  wear ankle_boots
+  wear peacoat
+  wear neckscarf cloth=mustard
+  wear mug clay=red
+  wear mara_head blush=a
+
+character ibo villager palette=village actions=walk,idle,chat,cheer sides=all skin=brown hair=raven eyes=amber cloth=linen leather=leather legs=slate boots=boot
+  wear hose
+  wear ankle_boots
+  wear smock
+  wear ibo_head blush=b
+
+character sena grandam palette=village actions=walk,idle,eat,bow sides=all skin=tan hair=silver eyes=slate_eye cloth=plum trim=linen belt=mustard boots=boot
+  wear hose main=stocking
+  wear ankle_boots
+  wear long_robe
+  wear bowl clay=navy food=sage
+  wear sena_head
+
+character pip tot palette=village actions=walk,idle,surprise,stretch sides=all skin=fair hair=straw eyes=teal cloth=red trim=mustard legs=navy boots=boot
+  wear hose
+  wear ankle_boots
+  wear tunic
+  wear pip_head
+
+; ---- The square ----
+
+sprite turf 32x32 palette=village
+  [[[[[[[[[[[[[[[[][[[[[[[[[[[[[[[
+  [[[[[[[[[[[[[[[[>>[[][[[[[[[[[[[
+  [[[>>[[[[[[[[[[[[[[[>>[[[[[[[[[[
+  [[[[[[[[[[[[[[[[[][[[[[[[[[[[[[[
+  [][[[[[[[[>>[[[[[>>[[[[[[[[[[[[[
+  [[][[[[[[[[[[[[[[[[[[[[[[[[[][[[
+  [[[[[[[[[[[[[[[[[[[[[[[[[[[[>>[[
+  [[[[][[[[[[[[[[[[[][[[[[][[[[[[[
+  [[[>[[[[[[[[[[[[[[>>[[[[>>[[[[[[
+  [[[[[[[D[[[[[[[[[[[>>[[[[[[[[][[
+  [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[][
+  [[[][[[[[[[[[[[][[[[[[[][[[[[[[[
+  [[[>>[[][[[[[[>[[[[[[[[>>[[[[[[[
+  [[[[[[[>>[[[[[[[[[][[[[[[[[[[[[[
+  [[[[[[[[[[[[[[[[[>[[[[[[[[][[[][
+  [[[[[>>[[[>>[[[[[[[[[[[[[[>>[>[[
+  [[>>[[[[[[[[[[[[[[[[[[>>[[[[[[[[
+  [[[[[[[[[[[[[[[[[[[[[[[[[[][[[[[
+  [[[[[[[[[[[[[[[][[[[[[[[[>[[[[[[
+  [[[[[][[[[[[[[[[][[[[[[[[[[[][[[
+  [[[[>[[[[[[[>>[[[[[[>>[[[[[[[][[
+  [[[[[[[[[][[[[[[[[[[[[[[D[[[[[[[
+  [[[[[[[[[[][[[[[[[[[[[[[[][[[[[[
+  ][[[[[[[[[[[[[[[[[[[[[[[[>][[[[[
+  >>[[[[][[][[[[[[[][[[[[[[[>>[[[[
+  [[[[[>[[[[][[[[[[[][[[[[[[[[[[[[
+  [[[[[[[[[[[[][[[[[[[[[[[[[[[[[[[
+  [[[[[[[[[[[[[][][[[[[[[[[[[[[[[[
+  [[[>>[[][[[[[[[>>[[[[[[[[][[[[[[
+  [[[[[[>[[[[[[[[[[[[[][[[[[][[[[[
+  [[[[[[[[[[[[[[[[[[[[>>[[[[[[[[[[
+  [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[
+
+sprite paving 32x32 palette=village
+  AAAAAAAAAAAAAAAyAAAAAAAAAAAAAAAy
+  AzzzzzzzzzzzzzzyAzzzzzzzzzzzzzzy
+  AzzzzzzzzzzzzzzyAzzzzzzzzzzzzzzy
+  AzzzzzzzzzzzzzzyAzzzzzzzzzzzzzzy
+  AzzzzzzzzzzzzzzyAzzzzzzzzzzzzzzy
+  AzzzzzzzzzzzzzzyAzzzzzzzzzzzzzzy
+  AzzzzzzzzzzzzzzyAzzzzzzzzzzzzzzy
+  yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+  AAAAAAAyAAAAAAAAAAAAAAAyAAAAAAAA
+  zzzzzzzyAzzzzzzzzzzzzzzyAzzzzzzz
+  zzzzzzzyAzzzzzzzzzzzzzzyAzzzzzzz
+  zzzzzzzyAzzzzzzzzzzzzzzyAzzzzzzz
+  zzzzzzzyAzzzzzzzzzzzzzzyAzzzzzzz
+  zzzzzzzyAzzzzzzzzzzzzzzyAzzzzzzz
+  zzzzzzzyAzzzzzzzzzzzzzzyAzzzzzzz
+  yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+  AAAAAAAAAAAAAAAyAAAAAAAAAAAAAAAy
+  AzzzzzzzzzzzzzzyAzzzzzzzzzzzzzzy
+  AzzzzzzzzzzzzzzyAzzzzzzzzzzzzzzy
+  AzzzzzzzzzzzzzzyAzzzzzzzzzzzzzzy
+  AzzzzzzzzzzzzzzyAzzzzzzzzzzzzzzy
+  AzzzzzzzzzzzzzzyAzzzzzzzzzzzzzzy
+  AzzzzzzzzzzzzzzyAzzzzzzzzzzzzzzy
+  yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+  AAAAAAAyAAAAAAAAAAAAAAAyAAAAAAAA
+  zzzzzzzyAzzzzzzzzzzzzzzyAzzzzzzz
+  zzzzzzzyAzzzzzzzzzzzzzzyAzzzzzzz
+  zzzzzzzyAzzzzzzzzzzzzzzyAzzzzzzz
+  zzzzzzzyAzzzzzzzzzzzzzzyAzzzzzzz
+  zzzzzzzyAzzzzzzzzzzzzzzyAzzzzzzz
+  zzzzzzzyAzzzzzzzzzzzzzzyAzzzzzzz
+  yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+
+iso square 264x164 origin=132,28 frames=32 ticks=6 order=depth palette=village
+  box grass at=0,0,-8 size=128x128x8 top=turf ramp=leather
+  box path at=0,48,-8 size=128x40x8 top=paving ramp=leather
+  box bed at=10,8,0 size=52x16x9 top=turf ramp=leather
+  shadow under_mara at=58,80,0 r=8
+  shadow under_ibo at=58,46,0 r=8
+  shadow under_sena at=104,26,0 r=8
+  shadow under_pip at=46,104,0 to=72,104,0 during=1-16 r=6
+  shadow under_pip_back at=72,104,0 to=46,104,0 during=17-32 r=6
+  sprite ibo ibo.chat.sw.* at=62,50,0
+  sprite mara mara.chat.ne.* at=62,84,0
+  sprite sena sena.eat.s.* at=108,30,0
+  sprite pip pip.walk.se.* at=50,108,0 to=76,108,0 during=1-16
+  sprite pip_back pip.walk.nw.* at=76,108,0 to=50,108,0 during=17-32

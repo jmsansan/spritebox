@@ -34,6 +34,9 @@ pub enum NoteCode {
     Still,
     /// The ground under the feet moves by a few pixels from frame to frame.
     Ground,
+    /// The head, or whatever is at the top, is drawn a little differently in every
+    /// frame: its pixels crawl.
+    Boil,
     /// A loop's end is much further from its start than any frame from the next.
     LoopJump,
     /// Two characters have much the same outline.
@@ -41,7 +44,7 @@ pub enum NoteCode {
 }
 
 impl NoteCode {
-    pub const ALL: [NoteCode; 13] = [
+    pub const ALL: [NoteCode; 14] = [
         NoteCode::Flat,
         NoteCode::Noise,
         NoteCode::Tiny,
@@ -53,6 +56,7 @@ impl NoteCode {
         NoteCode::Slides,
         NoteCode::Still,
         NoteCode::Ground,
+        NoteCode::Boil,
         NoteCode::LoopJump,
         NoteCode::Alike,
     ];
@@ -70,6 +74,7 @@ impl NoteCode {
             NoteCode::Slides => "slides",
             NoteCode::Still => "still",
             NoteCode::Ground => "ground",
+            NoteCode::Boil => "boil",
             NoteCode::LoopJump => "loop_jump",
             NoteCode::Alike => "alike",
         }
@@ -79,6 +84,7 @@ impl NoteCode {
     pub fn weight(self) -> Weight {
         match self {
             NoteCode::Ground
+            | NoteCode::Boil
             | NoteCode::LoopJump
             | NoteCode::LightWithin
             | NoteCode::Values
@@ -478,8 +484,10 @@ impl Document {
             f.0 != NoteCode::Still
                 || sides(&f.1).is_none_or(|s| s.iter().all(|n| still.contains(n)))
         });
-        // What swims has no feet to keep on the ground.
-        found.retain(|f| f.0 != NoteCode::Ground || !self.floats.contains(&f.1));
+        // What swims has no feet to keep on the ground, nor a head to keep still.
+        found.retain(|f| {
+            !matches!(f.0, NoteCode::Ground | NoteCode::Boil) || !self.floats.contains(&f.1)
+        });
         // What only a few frames of a motion do goes by too fast to matter.
         let mut counts: BTreeMap<(NoteCode, &str), usize> = BTreeMap::new();
         for f in &found {
@@ -610,7 +618,7 @@ fn judge(name: &str, m: &Measures, bar: &Bar) -> Vec<(NoteCode, String, String)>
             ),
         );
     }
-    if m.light.is_some_and(|(x, y)| x.abs() < 8 && y.abs() < 8) {
+    if m.light.is_some_and(|(x, y)| x.abs() < 6 && y.abs() < 6) {
         say(
             NoteCode::Unlit,
             format!("The shading of `{name}` has no direction; light it from one side"),
@@ -628,6 +636,40 @@ fn judge(name: &str, m: &Measures, bar: &Bar) -> Vec<(NoteCode, String, String)>
         );
     }
     found
+}
+
+/// How much of the top of a drawing, in percent, crawls before it is said.
+const CRAWLS: u32 = 9;
+
+/// How much of the top third of a drawing, in percent, changes by scattered pixels in
+/// the next frame, however far it moves by. Nothing for what is too small or large.
+fn crawl(now: &Pixels, next: &Pixels) -> Option<u32> {
+    let (l, t, r, b) = now.bounds()?;
+    let (l2, t2, _, _) = next.bounds()?;
+    let (wide, tall) = (r - l + 1, (b - t + 1) / 3);
+    if tall < 8 || wide > 96 || tall > 64 {
+        return None;
+    }
+    let changed = |by: (i64, i64), x: i64, y: i64| now.get(x, y) != next.get(x + by.0, y + by.1);
+    let area = || (t..t + tall).flat_map(move |y| (l..=r).map(move |x| (x, y)));
+    // Where it went: near to where its bounds, or its canvas, did.
+    let by = [(0, 0), (l2 - l, t2 - t)]
+        .into_iter()
+        .flat_map(|(x, y)| (-2..=2).flat_map(move |i| (-2..=2).map(move |j| (x + i, y + j))))
+        .min_by_key(|&by| area().filter(|&(x, y)| changed(by, x, y)).count())?;
+    let alone = |x: i64, y: i64| {
+        let around = (-1..=1).flat_map(|i| (-1..=1).map(move |j| (i, j)));
+        // Itself, and two more at most.
+        around.filter(|&(i, j)| changed(by, x + i, y + j)).count() <= 3
+    };
+    let inside = area()
+        .filter(|&(x, y)| now.get(x, y).is_some())
+        .count()
+        .max(1);
+    let crawling = area()
+        .filter(|&(x, y)| changed(by, x, y) && alone(x, y))
+        .count();
+    Some((crawling * 100 / inside) as u32)
 }
 
 fn judge_motion(animation: &Animation, frames: &[&Pixels]) -> Vec<(NoteCode, String, String)> {
@@ -681,6 +723,24 @@ fn judge_motion(animation: &Animation, frames: &[&Pixels]) -> Vec<(NoteCode, Str
                 high - low
             ),
         );
+    }
+    if !flipped && frames.len() >= 4 {
+        let steps: Vec<u32> = frames
+            .windows(2)
+            .filter_map(|w| crawl(w[0], w[1]))
+            .collect();
+        let bad = steps.iter().filter(|&&n| n >= CRAWLS).count();
+        if steps.len() + 1 == frames.len() && bad * 2 > steps.len() {
+            let most = steps.iter().max().copied().unwrap_or(0);
+            say(
+                NoteCode::Boil,
+                format!(
+                    "The top of `{name}` is drawn anew in most frames: up to {most}% of its \
+                     pixels change here and there; draw a head once and move it by whole pixels, \
+                     as `art` in a figure does"
+                ),
+            );
+        }
     }
     if animation.looping() && !flipped && frames.len() >= 4 {
         let gap =

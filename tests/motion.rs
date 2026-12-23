@@ -419,7 +419,10 @@ fn the_duel_is_drawn() {
     let text = read("duel.spritebox").unwrap();
     let duel = Document::parse_with_loader(&text, &Limits::default(), &mut load).unwrap();
     assert_eq!(duel.animation("ring").unwrap().frames().len(), 96);
-    assert!(duel.critique().notes.is_empty());
+    // Its heads are shapes that turn, and are drawn anew in each frame.
+    let notes = duel.critique().notes;
+    let left = notes.iter().find(|n| n.code != spritebox::NoteCode::Boil);
+    assert!(left.is_none(), "{left:?}");
 }
 
 #[test]

@@ -107,7 +107,7 @@ impl Grid {
         }
     }
     /// Twice the size, with diagonal edges kept smooth.
-    fn scale2x(&self) -> Grid {
+    pub fn scale2x(&self) -> Grid {
         let mut out = Grid::new(self.width * 2, self.height * 2);
         for y in 0..self.height as i64 {
             for x in 0..self.width as i64 {

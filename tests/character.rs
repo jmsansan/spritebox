@@ -397,3 +397,86 @@ fn the_bodies_and_clothes_of_the_guide_are_read() {
     );
     assert_eq!(made.animations().len(), 4);
 }
+
+const VILLAGE: &str = include_str!("../examples/atelier/village.spritebox");
+
+#[test]
+fn villagers_keep_their_heads_from_every_side() {
+    let made: Document = VILLAGE
+        .replace("\r\n", "\n")
+        .parse()
+        .unwrap_or_else(|e| panic!("{e}"));
+    for who in ["mara", "ibo", "sena", "pip"] {
+        for side in ["s", "se", "e", "ne", "n", "nw", "w", "sw"] {
+            let still = rows(&made, &format!("{who}.{side}"));
+            let (_, top, _, _) = bounds(&still);
+            // The top of the head, that nothing covers.
+            let hair = |rows: &[String], top: usize| -> Vec<String> {
+                let cut = |r: &String| r.trim_matches('.').to_owned();
+                rows[top..top + 9].iter().map(cut).collect()
+            };
+            let walk = made.animation(&format!("{who}.walk.{side}")).unwrap();
+            for frame in walk.frames() {
+                let drawn = rows(&made, frame.sprite());
+                assert_eq!(hair(&drawn, bounds(&drawn).1), hair(&still, top));
+            }
+        }
+    }
+    let notes = made.critique().notes;
+    assert!(notes.iter().all(|n| n.code != NoteCode::Boil));
+}
+
+#[test]
+fn sides_may_be_eight_or_those_of_a_view_from_above() {
+    let sides = |more: &str| {
+        let made = doc(&person(
+            "a",
+            "adult",
+            &format!(" actions=walk{more}\n{DRESSED}"),
+        ));
+        let names = made.animations().iter().map(|a| a.name().to_owned());
+        names.collect::<Vec<_>>()
+    };
+    assert_eq!(sides("").len(), 4);
+    assert_eq!(sides(" sides=all").len(), 8);
+    let above = sides(" sides=s,e,n,w");
+    assert_eq!(above.len(), 4);
+    assert!(above.contains(&"a.walk.n".to_owned()));
+    let found = errors(&person("a", "adult", " sides=up\n  wear shirt"));
+    assert!(found[0].message.contains("ne, n, nw"), "{found:?}");
+}
+
+#[test]
+fn every_action_is_done_by_the_villagers_and_the_people() {
+    let everyday = "chat,bow,cheer,surprise,sigh,stretch,sleep,drink,eat";
+    let made = doc(&person(
+        "a",
+        "adult",
+        &format!(" sides=se,s actions={everyday}\n{DRESSED}"),
+    ));
+    assert_eq!(made.animations().len(), 18);
+    // What is drunk is seen only then.
+    let village: Document = VILLAGE.replace("\r\n", "\n").parse().unwrap();
+    let colors = village
+        .palettes()
+        .iter()
+        .find(|p| p.name() == "village")
+        .unwrap();
+    let red = colors.ramp("red").unwrap().keys().to_vec();
+    let mug = |name: &str| {
+        let keys: String = red.iter().collect();
+        count(&rows(&village, name), &keys)
+    };
+    assert_eq!(mug("mara.walk.se.1"), 0);
+    assert!(mug("mara.drink.se.1") > 10 && mug("mara.drink.s.8") > 10);
+    // From behind, the hands that talk are in front of the body, out of sight.
+    let skin = colors.ramp("fair").unwrap().keys().to_vec();
+    let skin: String = skin.iter().collect();
+    let hands = |name: &str| {
+        let drawn = rows(&village, name);
+        count(&drawn[bounds(&drawn).1 + 28..], &skin)
+    };
+    assert!(hands("mara.chat.sw.4") > 0);
+    assert_eq!(hands("mara.chat.ne.4"), 0);
+    assert!(library("villagers").unwrap().contains("\nbody villager"));
+}

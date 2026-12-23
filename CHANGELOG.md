@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- `part NAME art`: pixels drawn by hand among the parts of a figure, that move by whole
+  pixels; `stiff=` keeps a head the same in every frame, and `hem=` lets a coat hang.
+  `shade=flat` for the arms and legs that go with them.
+- Characters from eight sides: `sides=all`, or `s`, `e`, `n` and `w` for games seen from above,
+  with `facing`, `side` and `away` drawings of an item. `view=`, `raise` and
+  `behind` in motions.
+- `import spritebox:villagers`: people drawn pixel by pixel, with their heads, clothes and
+  things to eat and drink. Nine everyday actions in `spritebox:people`: `chat`, `bow`, `cheer`,
+  `surprise`, `sigh`, `stretch`, `sleep`, `drink` and `eat`.
+- `critique` notes `boil`: a head drawn a little differently in every frame.
+- `examples/atelier/village.spritebox`: four villagers and their square.
 - Motions from key to key: `turn`, `move` and `stretch` with `FRAME:VALUE[:WAY]`, `once`,
   `hold` for the time of a frame, and `use` for another sprite in some of them.
 - `drag=` on a part: hair, capes and ribbons that come late and settle.

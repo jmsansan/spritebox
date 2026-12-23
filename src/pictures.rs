@@ -345,7 +345,8 @@ pub fn compare(args: &[String]) -> Result<ExitCode, String> {
 pub fn library(args: &[String]) -> Result<ExitCode, String> {
     match args {
         [] => println!(
-            "people  bodies, clothes and actions for `character`; `import spritebox:people`"
+            "people     bodies, clothes and actions for `character`; `import spritebox:people`\n\
+             villagers  people drawn pixel by pixel, from eight sides; `import spritebox:villagers`"
         ),
         [name] => {
             let text = spritebox::library(name).ok_or(format!("spritebox has no `{name}`"))?;

@@ -107,6 +107,35 @@ figure koi 76x52 palette=atelier
   **`spots=RAMP,SIZE,PERCENT[,SEED]`**.
 - **`hide=yes`** on a part or a block of pixels: seen only when a motion shows it.
 
+### Drawn parts
+
+Shapes are quick, and look it: round. Draw by hand what people look at, a head or a coat,
+and let it move with the rest:
+
+```text
+figure clerk 24x32 palette=atelier outline=0
+  part leg_b tube 14,22,2 14,29,1.8 ramp=blue shade=flat
+  part leg tube 9,22,2 9,29,1.8 ramp=blue shade=flat edge=auto
+  part head art at=7,8 stiff=11,20 keys=o:skin@0,b:skin@-2,c:skin@-1,h:umber@1,H:umber@3
+    ..hhhh..
+    .hHHhhh.
+    hHhhhhhh
+    hhccchch
+    hbc0cc0b
+    .bccccb.
+    ..obbo..
+```
+
+- **`part NAME art at=X,Y`** has rows of keys under it, all as long, and is drawn in its
+  place among the parts, where `pixels` go over them all. `keys=`, `in=`, `edge=`,
+  `mirror=`, `drag=` and `hide=` are as in the others; it has the outline you draw.
+- It goes by whole pixels. When it leans, each row goes as far as it should; turned by
+  more than about 30 degrees, or stretched, its pixels are drawn again.
+- **`stiff=X,Y`** keeps it upright and whole, going as that point does: the same head in every
+  frame. **`hem=Y`** hangs what is below that height from there, as a coat does from the hips.
+- **`shade=flat`** on another part gives it the middle shade of its ramp, with a band of light
+  on one side and of shadow on the other: arms and legs that go with drawn clothes.
+
 ### Motions
 
 ```text
@@ -133,6 +162,12 @@ the sprites `koi_swim.1` to `koi_swim.8` and a looping animation `koi_swim`.
 - **`turn PART DEGREES`** keeps a part turned, in every frame: a pose. **`at=X,Y`** on
   `swing`, `bend` or `turn` says where it is held.
 - **`bob=FAR,TIMES`** bobs more than once in a cycle.
+- **`view=front|back|side`** on the motion: from the front or from behind, `swing`, `bend`
+  and `turn` go to and fro, nearer and farther. **`raise PART DEGREES`** turns to a side instead,
+  as arms do in the air, and is the one that goes to and fro from the `side`.
+- **`behind PARTS OTHER [FROM-TO]`** draws those parts before the other, in those frames: a
+  hand that goes behind the body. In an action it is for what is seen from behind, where a hand
+  in front of the body is out of sight: `behind near_forearm torso 2-12`.
 - **`move PART X,Y [LATER]`** drifts a part or a block of pixels.
 - **`show PART FROM-TO`** and **`hide PART FROM-TO`**, by frame: blinks.
 
@@ -235,8 +270,11 @@ whichever way it faces, and the animations `pip.walk.se` to `pip.idle.ne`.
   `work`; without it, `walk` and `idle`; `actions=none` draws it still. To fight, `ready` is
   the guard, and `slash`, `backslash`, `thrust`, `slam`, `whirl`, `cast`, `hurt`, `fall` and
   `jump` happen once.
-- **`sides=se,nw`** draws the actions from those sides only. A fight has many frames: ask for
-  the sides that are seen.
+- **Every day:** `chat`, `bow`, `cheer`, `surprise`, `sigh`, `stretch`, `sleep`, `drink` and
+  `eat`. No furniture comes with them: put them by yours.
+- **`sides=se,nw`** draws the actions from those sides only, of `s`, `se`, `e`, `ne`, `n`, `nw`,
+  `w` and `sw`; `sides=all` is the eight, and `sides=s,e,n,w` what a game seen from above needs.
+  Without it, the four corners. A fight has many frames: ask for the sides that are seen.
 - **Weapons** are worn: `sword`, `dagger`, `axe`, `spear` and `shield`. **`trail=RAMP`** is
   the color that blows leave in the air; without it they leave nothing.
 - Long hair, capes, scarves, sashes and skirts come late, by themselves.
@@ -248,6 +286,33 @@ whichever way it faces, and the animations `pip.walk.se` to `pip.idle.ne`.
   28 of them; write more in another file.
 
 ![Twelve characters from six bodies, in silhouette and in color](cast.png)
+
+### Villagers
+
+`import spritebox:villagers` has people drawn pixel by pixel, from every side, who do
+the same actions. Start from them when faces matter, or draw your own in their manner.
+
+```text
+import palette.spritebox
+import spritebox:villagers
+
+character ada villager palette=atelier sides=all actions=walk,idle,drink skin=skin hair=red eyes=green cloth=blue trim=gold belt=umber legs=umber boots=wood
+  wear hose
+  wear ankle_boots
+  wear peacoat
+  wear neckscarf cloth=gold
+  wear mug clay=red
+  wear mara_head
+```
+
+- **Bodies:** `villager`, `grandam`, who takes her time, and `tot`, a child of 46 pixels, whose
+  face is drawn for that size.
+- **Heads**, with their hair: `mara_head`, `ibo_head`, `sena_head` and `pip_head`, the last for
+  `tot`. **Clothes:** `peacoat`, `smock`, `long_robe`, `tunic` (for `tot`), `neckscarf`, `hose`
+  and `ankle_boots`.
+- **`mug`**, **`bowl`** and **`bun`** are seen only while `drink` or `eat` says so.
+
+![Four villagers on a square: two of them talk, one eats and a child walks by](village.gif)
 
 ### Bodies, clothes and actions of your own
 
@@ -273,17 +338,23 @@ action nod frames=8 ticks=6
   moved onto each body. The body `adult` in `spritebox library people` shows where
   everything is.
 - **`body NAME WxH [from=BODY]`**: `legs tall= wide= apart=`, `torso tall= wide=N` or
-  `wide=SHOULDERS,WAIST,HIPS lean=`, `arms tall= wide= out=`, `head wide= tall= tilt=
+  `wide=SHOULDERS,WAIST,HIPS lean=`, `arms tall= wide= apart= out=`, `head wide= tall= tilt=
   at=X,Y` and `pace stride= swing= time=`. Sizes are times the adult's, 0.3 to 3.
 - **Layers**, back to front: `behind`, `far_arm`, `far_forearm`, `far_leg`, `far_shin`,
-  `near_leg`, `near_shin`, `torso`, `near_arm`, `near_forearm`, `held`, `over`, `head` and
-  `hat`. Add `front` or `back` for what is seen from one side only, and `with=head` or
+  `near_leg`, `near_shin`, `torso`, `near_arm`, `near_forearm`, `held`, `over`, `head`, `hat`
+  and `raised`, a hand in front of the face. Add `front` or `back` for what is seen from one
+  side only; `facing`, `side` or `away` for what an item looks like from `s`, `e` and `n`, instead
+  of those two; and `with=head` or
   `with=torso` for what goes with another part, such as long hair in `behind`. Under each,
   `part` and `pixels` as in a figure. A character may have layers of its own.
+- A head as `art` goes whole, with the neck; what is drawn on the `torso` leans above the hips
+  and hangs below. On other bodies drawn clothes lose or repeat rows, and with `stiff=` keep
+  them all. Parts that actions show and hide are found by their name: `eyes`, `shut`, `talk`
+  (an open mouth), `prop` and `lifted`.
 - **`item NAME [COLOR=DEFAULT]`**: the default is another of the item's colors, one of the
   character's, or a shade of it, `skin@1`.
 - **`action NAME [once] frames= ticks= [feet=near_shin,far_shin] [room=SIDE,TOP]`**: `swing`,
-  `bend` and `turn` a joint, `move`, `show` and `hide`, as in a motion, and its keys,
+  `bend`, `turn` and `raise` a joint, `move`, `show` and `hide`, as in a motion, and its keys,
   `stretch`, `hold` and `trail`. The joint `all` turns the whole body around its feet. `room=`
   widens the canvas for what reaches out.
 - **`spin FROM-TO [TURNS]`** in an action goes round in those frames: they are seen from the

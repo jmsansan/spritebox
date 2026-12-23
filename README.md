@@ -51,6 +51,14 @@ AI-assisted asset generation; the same source can be edited by hand.
 written once and drawn from its four sides; the room only says which tile each stands on
 and which way it faces. See [home.spritebox](examples/atelier/home.spritebox).
 
+![Four villagers on a square: two of them talk, an old woman eats from a bowl and a child walks by](https://raw.githubusercontent.com/jmsansan/spritebox/main/docs/village.gif)
+
+![The four of them from eight sides](https://raw.githubusercontent.com/jmsansan/spritebox/main/docs/villagers.png)
+
+**Villagers** who walk in eight directions, talk, eat and drink. Their heads and clothes are
+drawn pixel by pixel and move by whole pixels, so that a face is the same in every frame. See
+[village.spritebox](examples/atelier/village.spritebox).
+
 | | |
 | --- | --- |
 | ![Ten creatures: a whale with an island on its back, a frog under a leaf, a hermit crab in a teapot and others](https://raw.githubusercontent.com/jmsansan/spritebox/main/docs/menagerie.png) | ![Four neighbours, seen from the front, from behind and walking](https://raw.githubusercontent.com/jmsansan/spritebox/main/docs/folk.png) |
@@ -105,7 +113,7 @@ are rendered with spritebox. See the [Rust generator](examples/night_shift.rs),
 | Layered backgrounds, key surfaces, gradients, noise profiles, scatter and rational parallax | Available |
 | Layers in their own palettes, `scale(n)`, tiles as sprites and multi-color text | Available |
 | Figures from shaded parts, motions, and rigs posed by their pivots | Next release |
-| Characters from templates: bodies, clothes, hair and actions, in four directions | Next release |
+| Characters from templates: bodies, clothes, hair and actions, in four or eight directions | Next release |
 | Import of pixel art from PNG, and comparison with a picture's style | Next release |
 | Isometric solids, scenes and maps; furniture with a footprint, drawn from its four sides | Next release |
 | `look`, `critique`, `sheet`, `gif`, and `live` with notes: ways to judge art and to review it | Next release |
@@ -248,8 +256,9 @@ sprite coin 8x8 palette=dawn
   from disk, relative to the file it checks; a game can read from assets embedded in
   its build. `Document::parse`, which has no loader, reports each `import` as an
   error.
-- **What comes with spritebox.** `import spritebox:people` needs no loader and no file:
-  the bodies, clothes and actions of [characters](docs/figures.md#characters).
+- **What comes with spritebox.** `import spritebox:people` and `import spritebox:villagers`
+  need no loader and no file: the bodies, clothes and actions of
+  [characters](docs/figures.md#characters).
 - **Rules.** A file is imported once, however many files import it. Circles are a
   `cycle` error, imports nest at most `max_nesting` deep, and all the files together
   stay within `max_text_bytes`. An error in an imported file names it in
@@ -1068,7 +1077,7 @@ spritebox compare <file> <reference.png> [--sprite <name>]... [--scale <n>]
 spritebox import <art.png> --out <file.spritebox> [--name <name>] [--scale <n>]
                  [--cell <WxH>] [--rows <a,b>] [--colors <n>] [--area <x,y,w,h>]
                  [--keep-background] [--json]
-spritebox library [people]
+spritebox library [people|villagers]
 spritebox sheet <file> [--sprite <name>]... --out <file.png>
 spritebox gif <file> --sprite <name> [--scale <n>] --out <file.gif>
 spritebox live <file> [--port <n>]
