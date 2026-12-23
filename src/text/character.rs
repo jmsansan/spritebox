@@ -73,7 +73,7 @@ enum Region {
 }
 
 /// The layers of a character, the farthest first, and what each goes with.
-const LAYERS: [(&str, Region); 13] = [
+const LAYERS: [(&str, Region); 14] = [
     ("behind", Region::Torso),
     ("far_arm", Region::FarArm),
     ("far_forearm", Region::FarArm),
@@ -87,6 +87,8 @@ const LAYERS: [(&str, Region); 13] = [
     ("held", Region::NearArm),
     ("over", Region::Torso),
     ("head", Region::Head),
+    // A hand, and what is in it, in front of the face.
+    ("raised", Region::NearArm),
 ];
 
 /// What an action turns, the joint it turns around, and the layers it carries. `head`
@@ -103,6 +105,7 @@ const JOINTS: [(&str, Point, &[&str]); 10] = [
             "near_arm",
             "near_forearm",
             "held",
+            "raised",
             "far_arm",
             "far_forearm",
         ],
@@ -111,10 +114,14 @@ const JOINTS: [(&str, Point, &[&str]); 10] = [
     (
         "near_arm",
         NEAR_SHOULDER,
-        &["near_arm", "near_forearm", "held"],
+        &["near_arm", "near_forearm", "held", "raised"],
     ),
-    ("near_forearm", (13.2, 33.6), &["near_forearm", "held"]),
-    ("held", (13.6, 40.0), &["held"]),
+    (
+        "near_forearm",
+        (13.2, 33.6),
+        &["near_forearm", "held", "raised"],
+    ),
+    ("held", (13.6, 40.0), &["held", "raised"]),
     ("far_arm", FAR_SHOULDER, &["far_arm", "far_forearm"]),
     ("far_forearm", (26.6, 33.4), &["far_forearm"]),
     ("near_leg", (NEAR_HIP, HIPS), &["near_leg", "near_shin"]),
@@ -147,6 +154,16 @@ fn joint(name: &str) -> Option<(Point, &'static [&'static str])> {
         .map(|&(_, at, layers)| (at, layers))
 }
 
+/// Where a character is seen from.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum View {
+    /// Between the front and a side, as the measure is; or between behind and a side.
+    Quarter,
+    Facing,
+    Side,
+    Away,
+}
+
 /// The proportions of a body, against the measure that everything is drawn on.
 #[derive(Clone, Copy)]
 struct Shape {
@@ -160,6 +177,8 @@ struct Shape {
     /// Degrees that the back bends forward by, at the shoulders.
     lean: f64,
     arms: (f64, f64),
+    /// How far apart the shoulders are.
+    shoulders: f64,
     /// Degrees that the arms hang away from the body.
     out: f64,
     head: (f64, f64),
@@ -167,6 +186,7 @@ struct Shape {
     nod: Point,
     /// How it moves: its steps, its arms and its time, in percent.
     pace: (f64, f64, f64),
+    view: View,
 }
 
 impl Shape {
@@ -178,11 +198,13 @@ impl Shape {
         wide: [1.0; 3],
         lean: 0.0,
         arms: (1.0, 1.0),
+        shoulders: 1.0,
         out: 0.0,
         head: (1.0, 1.0),
         tilt: 0.0,
         nod: (0.0, 0.0),
         pace: (1.0, 1.0, 1.0),
+        view: View::Quarter,
     };
 
     fn center(&self) -> f64 {
@@ -218,7 +240,17 @@ impl Shape {
     /// Where a point of the measure is on this body.
     fn place(&self, region: Region, p: Point) -> Point {
         let arm = |shoulder: Point, out: f64| {
-            let at = self.on_torso(shoulder);
+            // Where it hangs from, in halves of the way between both shoulders.
+            let (x, out) = match self.view {
+                View::Quarter => (MIDDLE + (shoulder.0 - MIDDLE) * self.shoulders, out),
+                View::Side => (MIDDLE + (shoulder.0 - MIDDLE) * 0.1, 0.0),
+                _ => {
+                    let half = (FAR_SHOULDER.0 - NEAR_SHOULDER.0) / 2.0 * self.shoulders;
+                    let side = if shoulder.0 < MIDDLE { -half } else { half };
+                    (MIDDLE + side, out)
+                }
+            };
+            let at = self.on_torso((x, shoulder.1));
             let q = (
                 at.0 + (p.0 - shoulder.0) * self.arms.1,
                 at.1 + (p.1 - shoulder.1) * self.arms.0,
@@ -226,7 +258,19 @@ impl Shape {
             turn(q, at, out)
         };
         let leg = |hip: f64| {
-            let x = self.center() + (hip - MIDDLE) * self.apart;
+            let to = match self.view {
+                View::Quarter => (hip - MIDDLE) * self.apart,
+                View::Side => (hip - MIDDLE) * 0.2,
+                _ => (FAR_HIP - NEAR_HIP) / 2.0 * self.apart * (hip - MIDDLE).signum(),
+            };
+            let x = self.center() + to;
+            // Feet that point here, or away, are short.
+            let (along, down) = match self.view {
+                View::Facing if p.1 > ANKLE => (0.0, 0.2),
+                View::Away if p.1 > ANKLE => (0.0, -0.1),
+                _ => (1.0, 0.0),
+            };
+            let p = (hip + (p.0 - hip) * along, p.1 + (p.0 - hip).max(0.0) * down);
             let y = if p.1 < ANKLE {
                 (p.1 - HIPS) * self.legs.0
             } else {
@@ -280,6 +324,8 @@ enum Seen {
     Both,
     Front,
     Back,
+    /// From just there, instead of what is seen from the front or from behind.
+    Only(View),
 }
 
 /// Lines of a body, an item or a character on one layer.
@@ -312,7 +358,7 @@ fn is_layer(word: &str) -> bool {
     word == "hat" || LAYERS.iter().any(|l| l.0 == word)
 }
 
-/// `LAYER [front|back] [with=head|torso]`, and its parts.
+/// `LAYER [front|back|facing|side|away] [with=head|torso]`, and its parts.
 fn block<'n, 'a>(node: &'n Node<'a>) -> Parsed<Block<'n, 'a>> {
     let tokens = &node.line.tokens;
     let first = tokens[0];
@@ -338,13 +384,16 @@ fn block<'n, 'a>(node: &'n Node<'a>) -> Parsed<Block<'n, 'a>> {
         match t.text {
             "front" => seen = Seen::Front,
             "back" => seen = Seen::Back,
+            "facing" => seen = Seen::Only(View::Facing),
+            "side" => seen = Seen::Only(View::Side),
+            "away" => seen = Seen::Only(View::Away),
             "with=head" => region = Region::Head,
             "with=torso" => region = Region::Torso,
             _ => {
                 return Err(t.error(
                     ErrorCode::Syntax,
                     format!(
-                        "Unexpected `{}`; a layer takes `front` or `back`, and `with=head` or `with=torso`",
+                        "Unexpected `{}`; a layer takes `front`, `back`, `facing`, `side` or `away`, and `with=head` or `with=torso`",
                         t.text
                     ),
                 ));
@@ -384,7 +433,7 @@ fn proportion(node: &Node, shape: &mut Shape) -> Parsed<bool> {
     let allowed: &[&str] = match first.text {
         "legs" => &["tall", "wide", "apart"],
         "torso" if node.children.is_empty() => &["tall", "wide", "lean"],
-        "arms" => &["tall", "wide", "out"],
+        "arms" => &["tall", "wide", "apart", "out"],
         "head" if node.children.is_empty() => &["tall", "wide", "tilt", "at"],
         "pace" => &["stride", "swing", "time"],
         _ => return Ok(false),
@@ -446,6 +495,7 @@ fn proportion(node: &Node, shape: &mut Shape) -> Parsed<bool> {
             ("torso", _) => shape.lean = within(value, -45.0, 45.0)?,
             ("arms", "tall") => shape.arms.0 = part()?,
             ("arms", "wide") => shape.arms.1 = part()?,
+            ("arms", "apart") => shape.shoulders = part()?,
             ("arms", _) => shape.out = within(value, -45.0, 60.0)?,
             ("head", "tall") => shape.head.1 = part()?,
             ("head", "wide") => shape.head.0 = part()?,
@@ -625,6 +675,49 @@ impl Fit<'_> {
         Some(format!("{},{},{}", write(p.0), write(p.1), write(r)))
     }
 
+    fn axis(&self, text: &str) -> Option<String> {
+        let x = numbers(text, 1)?[0];
+        let axis = self.shape.place(self.region, (x, HIPS)).0;
+        Some(write((axis * 2.0).round() / 2.0))
+    }
+
+    /// That something this big, by halves, is around a point of the body.
+    fn reaches(&self, at: Point, half: Point) {
+        let (left, top, right) = self.reach.get();
+        self.reach.set((
+            left.min(at.0 - half.0),
+            top.min(at.1 - half.1),
+            right.max(at.0 + half.0),
+        ));
+    }
+
+    /// Drawn rows on a body of other proportions: some are left out, or drawn twice.
+    /// A head keeps its pixels, so that its face stays one.
+    fn rows(&self, rows: &mut Vec<Vec<Word>>, y: f64) {
+        if self.region == Region::Head {
+            return;
+        }
+        let by = self.shape.scale(self.region, y);
+        let size = |n: usize, by: f64| ((n as f64 * by + 0.5).floor() as usize).max(1);
+        let from = |i: usize, by: f64, n: usize| {
+            (((i as f64 + 0.5) / by).floor() as usize).min(n.saturating_sub(1))
+        };
+        let tall = size(rows.len(), by.1);
+        if tall != rows.len() {
+            *rows = (0..tall)
+                .map(|i| rows[from(i, by.1, rows.len())].clone())
+                .collect();
+        }
+        for word in rows.iter_mut().filter_map(|r| r.first_mut()) {
+            let keys: Vec<char> = word.text.chars().collect();
+            let wide = size(keys.len(), by.0);
+            if wide != keys.len() {
+                let key = |i| keys[from(i, by.0, keys.len())];
+                word.text = (0..wide).map(key).collect();
+            }
+        }
+    }
+
     /// The words of a shape, from its kind on.
     fn part(&self, words: &mut Vec<Word>) -> Option<()> {
         let kind = words.get(2)?.text.clone();
@@ -714,8 +807,7 @@ impl Fit<'_> {
             _ => return None,
         }
         if let Some((i, axis)) = option(words, "mirror") {
-            let axis = shape.place(self.region, (numbers(&axis, 1)?[0], HIPS)).0;
-            words[i].text = format!("mirror={}", write((axis * 2.0).round() / 2.0));
+            words[i].text = format!("mirror={}", self.axis(&axis)?);
         }
         Some(())
     }
@@ -759,10 +851,27 @@ impl<'a> Owner<'_, 'a> {
         if let Some(name) = words.get_mut(1).filter(|w| !w.text.is_empty()) {
             name.text = self.name(&name.text);
         }
-        if words[0].text == "pixels" {
-            self.pixels(node, fit, &stands, &mut words);
-            let children = node.children.iter().map(|row| Made {
-                words: row.line.tokens.iter().map(|&t| copy(t)).collect(),
+        let art = words.get(2).is_some_and(|w| w.text == "art") && !node.children.is_empty();
+        if words[0].text == "pixels" || art {
+            let mut rows: Vec<Vec<Word>> = node
+                .children
+                .iter()
+                .map(|row| row.line.tokens.iter().map(|&t| copy(t)).collect())
+                .collect();
+            let word = |key: &str| words.iter().find_map(|w| w.text.strip_prefix(key));
+            // What is stiff keeps its pixels on every body.
+            if art && word("stiff=").is_none() {
+                let top = word("at=")
+                    .and_then(|t| numbers(t, 2))
+                    .map_or(0.0, |n| n[1]);
+                fit.rows(&mut rows, top + node.children.len() as f64 / 2.0);
+            }
+            self.pixels(node, fit, &rows, &stands, &mut words);
+            if art {
+                self.art(fit, &stands, &mut words);
+            }
+            let children = rows.into_iter().map(|words| Made {
+                words,
                 children: Vec::new(),
             });
             return Made {
@@ -800,18 +909,24 @@ impl<'a> Owner<'_, 'a> {
         &self,
         node: &Node<'a>,
         fit: &Fit,
+        drawn: &[Vec<Word>],
         stands: &impl Fn(&str) -> String,
         words: &mut Vec<Word>,
     ) {
         let rows = || node.children.iter().map(|r| r.line.tokens[0].text);
-        let wide = rows().map(|r| r.chars().count()).max().unwrap_or(0) as f64;
+        let count = |r: &str| r.chars().count();
+        let wide = rows().map(count).max().unwrap_or(0) as f64;
         let half = (wide / 2.0, node.children.len() as f64 / 2.0);
+        // How big they are on this body.
+        let wide = drawn.iter().map(|r| count(&r[0].text)).max().unwrap_or(0) as f64;
+        let size = (wide / 2.0, drawn.len() as f64 / 2.0);
         for w in words.iter_mut() {
             let at = w.text.strip_prefix("at=").and_then(|t| numbers(t, 2));
             if let Some(n) = at {
                 let p = fit.shape.place(fit.region, (n[0] + half.0, n[1] + half.1));
                 let place = |p: f64, half: f64| (p - half + 0.5).floor();
-                w.text = format!("at={},{}", place(p.0, half.0), place(p.1, half.1));
+                w.text = format!("at={},{}", place(p.0, size.0), place(p.1, size.1));
+                fit.reaches(p, size);
             }
         }
         // Those that the block says itself, which may be the item's colors.
@@ -852,6 +967,57 @@ impl<'a> Owner<'_, 'a> {
                 text: format!("keys={swaps}"),
                 pos: node.line.first().pos,
             }),
+        }
+    }
+}
+
+impl Owner<'_, '_> {
+    /// The other options of drawn rows. What is on a head goes with the neck, as one.
+    fn art(&self, fit: &Fit, stands: &impl Fn(&str) -> String, words: &mut Vec<Word>) {
+        let mut free = fit.region == Region::Head;
+        // What covers the body hangs from the hips, and does not lean with it there.
+        let mut hem = fit.region == Region::Torso;
+        for w in words.iter_mut().skip(3) {
+            let Some((key, value)) = w.text.split_once('=') else {
+                continue;
+            };
+            let value = match key {
+                "edge" | "outline" => stands(value),
+                "in" if self.has(value) => self.name(value),
+                "stiff" => {
+                    (free, hem) = (false, false);
+                    let Some(at) = fit.point(value) else { continue };
+                    at
+                }
+                "hem" => {
+                    hem = false;
+                    let Some(y) = numbers(value, 1) else { continue };
+                    write(fit.shape.place(fit.region, (MIDDLE, y[0])).1)
+                }
+                "drag" => {
+                    (free, hem) = (false, false);
+                    continue;
+                }
+                "mirror" => match fit.axis(value) {
+                    Some(axis) => axis,
+                    None => continue,
+                },
+                _ => continue,
+            };
+            w.text = format!("{key}={value}");
+        }
+        if hem {
+            words.push(Word {
+                text: format!("hem={}", write(fit.shape.hips())),
+                pos: words[2].pos,
+            });
+        }
+        if free {
+            let neck = fit.shape.place(Region::Head, NECK);
+            words.push(Word {
+                text: format!("stiff={},{}", write(neck.0), write(neck.1)),
+                pos: words[2].pos,
+            });
         }
     }
 }
@@ -913,13 +1079,34 @@ fn take<'a>(slots: &mut Slots<'a>, key: &str) -> Option<Token<'a>> {
 }
 
 /// The sides of a character, in the order their figures are made: the way it faces,
-/// whether from behind, and whether the other way round.
-const SIDES: [(&str, bool, bool); 4] = [
-    ("se", false, false),
-    ("sw", false, true),
-    ("nw", true, true),
-    ("ne", true, false),
+/// whether from behind, whether the other way round, and from where it is seen. Each
+/// four go round.
+const SIDES: [(&str, bool, bool, View); 8] = [
+    ("se", false, false, View::Quarter),
+    ("sw", false, true, View::Quarter),
+    ("nw", true, true, View::Quarter),
+    ("ne", true, false, View::Quarter),
+    // Drawn only when they are asked for.
+    ("s", false, false, View::Facing),
+    ("w", false, true, View::Side),
+    ("n", true, false, View::Away),
+    ("e", false, false, View::Side),
 ];
+
+/// What is drawn for them: from where, and whether from behind.
+const VIEWS: [(View, bool); 5] = [
+    (View::Quarter, false),
+    (View::Quarter, true),
+    (View::Facing, false),
+    (View::Side, false),
+    (View::Away, true),
+];
+
+/// The one of [`VIEWS`] that a side is.
+fn seen_as(back: bool, of: View) -> usize {
+    let view = VIEWS.iter().position(|v| *v == (of, back));
+    view.unwrap_or(0)
+}
 
 /// Columns kept for the names that each animation of a character makes.
 const NAMES: usize = 40;
@@ -1202,16 +1389,47 @@ fn character<'a>(node: &Node<'a>, shelf: &Shelf<'_, 'a>) -> Parsed<Vec<Made>> {
 
     let size = format!("{}x{}", body.shape.size.0, body.shape.size.1);
     let mut made = Vec::new();
-    // The names of the parts seen from the front and from behind, with their layers.
-    let mut parts: [Vec<(usize, Region, String, bool)>; 2] = Default::default();
-    let mut lines: [Vec<Made>; 2] = Default::default();
-    for (view, hidden) in [(0, Seen::Back), (1, Seen::Front)] {
-        for layer in 0..=LAYERS.len() {
+    let spinning = |n: &Node| n.children.iter().any(|c| c.keyword() == "spin");
+    // Who turns around is seen from everywhere, or from as many sides as it is asked for.
+    let crossed = sides[4..].contains(&true);
+    let cornered = sides[..4].contains(&true) || !crossed;
+    let turns = chosen.iter().any(|(_, n)| spinning(n));
+    let drawn = |i: usize| match i < 4 {
+        true => cornered,
+        false => sides[i] || (crossed && turns),
+    };
+    // The names of the parts seen from each view, with their layers, and their lines.
+    let mut parts: [Vec<(usize, Region, String, bool)>; 5] = Default::default();
+    let mut lines: [Vec<Made>; 5] = Default::default();
+    for (view, (of, back)) in VIEWS.into_iter().enumerate() {
+        let mut all = SIDES.iter().enumerate();
+        if !all.any(|(i, s)| drawn(i) && seen_as(s.1, s.3) == view) {
+            continue;
+        }
+        let shape = Shape {
+            view: of,
+            ..body.shape
+        };
+        let mut layers: Vec<usize> = (0..=LAYERS.len()).collect();
+        if matches!(of, View::Facing | View::Away) {
+            // One arm is as near as the other: both are over the torso.
+            layers[1..8].rotate_left(2);
+        }
+        for layer in layers {
             for owner in &owners {
-                let seen = owner.blocks.iter();
-                for b in seen.filter(|b| b.layer == layer && b.seen != hidden) {
+                let here = |b: &&Block| b.layer == layer;
+                let own = owner.blocks.iter().filter(here);
+                let own = own.clone().any(|b| b.seen == Seen::Only(of));
+                let seen = owner.blocks.iter().filter(here).filter(|b| match b.seen {
+                    Seen::Only(view) => view == of,
+                    _ if own => false,
+                    Seen::Both => true,
+                    Seen::Front => !back,
+                    Seen::Back => back,
+                });
+                for b in seen {
                     let fit = Fit {
-                        shape: &body.shape,
+                        shape: &shape,
                         region: b.region,
                         reach: Cell::default(),
                     };
@@ -1228,11 +1446,15 @@ fn character<'a>(node: &Node<'a>, shelf: &Shelf<'_, 'a>) -> Parsed<Vec<Made>> {
         }
     }
     let word = |text: String, pos: Position| Word { text, pos };
-    for (i, (side, back, mirror)) in SIDES.into_iter().enumerate() {
+    let built = of.pos;
+    for (i, (side, back, mirror, of)) in SIDES.into_iter().enumerate() {
+        if !drawn(i) {
+            continue;
+        }
         let mut words = vec![
             word("figure".into(), tokens[0].pos),
             word(format!("{}.{side}", name.text), name.at(i)),
-            word(size.clone(), of.pos),
+            word(size.clone(), built),
         ];
         words.extend(common.iter().cloned());
         if mirror {
@@ -1240,39 +1462,51 @@ fn character<'a>(node: &Node<'a>, shelf: &Shelf<'_, 'a>) -> Parsed<Vec<Made>> {
         }
         made.push(Made {
             words,
-            children: lines[usize::from(back)].clone(),
+            children: lines[seen_as(back, of)].clone(),
         });
     }
     let lint = common.iter().find(|w| w.text.starts_with("lint="));
     for (a, (action, node)) in chosen.into_iter().enumerate() {
         let frames = figure::frames(node) as i64;
-        // Who turns around is seen from everywhere.
-        let spins = node.children.iter().any(|c| c.keyword() == "spin");
-        for (i, (side, back, _)) in SIDES.into_iter().enumerate() {
-            if !sides[i] && !spins {
+        let spins = spinning(node);
+        for (i, (side, back, _, of)) in SIDES.into_iter().enumerate() {
+            let round = spins && if i < 4 { cornered } else { crossed };
+            if !sides[i] && !round {
                 continue;
             }
+            let shape = Shape {
+                view: of,
+                ..body.shape
+            };
             let pos = name.at(8 + (a * SIDES.len() + i) * NAMES);
             let mut words = vec![
                 word("motion".into(), tokens[0].pos),
                 word(format!("{}.{action}.{side}", name.text), pos),
                 word(format!("{}.{side}", name.text), name.pos),
             ];
-            let parts = &parts[usize::from(back)];
+            let parts = &parts[seen_as(back, of)];
             for t in &node.line.tokens[2..] {
-                words.extend(setting(*t, parts, &body.shape)?);
+                words.extend(setting(*t, parts, &shape)?);
             }
             words.extend(lint.cloned());
+            match of {
+                View::Facing => words.push(word("view=front".into(), pos)),
+                View::Away => words.push(word("view=back".into(), pos)),
+                View::Side => words.push(word("view=side".into(), pos)),
+                View::Quarter => {}
+            }
             let mut children = Vec::new();
             let glow = shared.iter().find(|(k, _)| k.text == "trail").map(|s| s.1);
             for line in &node.children {
                 let made = match line.keyword() {
                     "spin" => around(line, i, frames, &format!("{}.{action}", name.text))?,
                     "trail" => match glow {
-                        Some(ramp) => swept(line, parts, &body.shape, ramp)?,
+                        Some(ramp) => swept(line, parts, &shape, ramp)?,
                         None => Vec::new(),
                     },
-                    _ => movement(line, parts, &body.shape)?,
+                    "behind" if !back => Vec::new(),
+                    "behind" => beyond(line, parts)?,
+                    _ => movement(line, parts, &shape)?,
                 };
                 children.extend(made);
             }
@@ -1283,11 +1517,14 @@ fn character<'a>(node: &Node<'a>, shelf: &Shelf<'_, 'a>) -> Parsed<Vec<Made>> {
 }
 
 /// `sides=se,sw`: those that its actions are drawn from, in the order of [`SIDES`].
-fn moving_sides(t: Option<Token>) -> Parsed<[bool; 4]> {
+fn moving_sides(t: Option<Token>) -> Parsed<[bool; 8]> {
     let Some(t) = t else {
-        return Ok([true; 4]);
+        return Ok([true, true, true, true, false, false, false, false]);
     };
-    let mut seen = [false; 4];
+    if t.text == "all" {
+        return Ok([true; 8]);
+    }
+    let mut seen = [false; 8];
     let mut start = 0;
     for text in t.text.split(',') {
         let one = Token {
@@ -1298,7 +1535,7 @@ fn moving_sides(t: Option<Token>) -> Parsed<[bool; 4]> {
         let i = SIDES.iter().position(|s| s.0 == text).ok_or_else(|| {
             one.error(
                 ErrorCode::Syntax,
-                format!("Unknown side `{text}`; expected se, sw, nw or ne"),
+                format!("Unknown side `{text}`; expected s, se, e, ne, n, nw, w, sw or all"),
             )
         })?;
         seen[i] = true;
@@ -1429,7 +1666,8 @@ fn around(node: &Node, i: usize, frames: i64, of: &str) -> Parsed<Vec<Made>> {
     let line = |k: i64| {
         // To the nearest quarter of a turn.
         let quarters = (2 * (k + 1) * 4 * turns + count + 1).div_euclid(2 * (count + 1));
-        let side = SIDES[(i as i64 + quarters).rem_euclid(4) as usize].0;
+        // From a corner to a corner, or from a side to a side.
+        let side = SIDES[i / 4 * 4 + (i as i64 + quarters).rem_euclid(4) as usize].0;
         let frame = from + k;
         Made {
             words: vec![
@@ -1486,6 +1724,49 @@ fn placed(of: Token) -> Parsed<(Point, Region)> {
     Ok((at, region))
 }
 
+/// `behind near_forearm torso 2-6`: what is in front of the body, seen from behind.
+fn beyond(node: &Node, parts: &Parts) -> Parsed<Vec<Made>> {
+    let tokens = &node.line.tokens;
+    let (Some(&of), Some(&other)) = (tokens.get(1), tokens.get(2)) else {
+        return Err(tokens[0].end_error(
+            "Expected `behind JOINT OTHER [FROM-TO]`, such as `behind near_forearm torso 2-6`"
+                .into(),
+        ));
+    };
+    for t in [of, other] {
+        placed(t)?;
+        if t.text == "all" {
+            return Err(t.error(
+                ErrorCode::InvalidArgument,
+                "Something is behind something else, not all of it",
+            ));
+        }
+    }
+    let all = carried(of.text, parts, false).unwrap_or_default();
+    let first = parts.iter().find(|p| {
+        !p.3 && LAYERS.get(p.0).is_some_and(|l| l.0 == other.text) && !all.contains(&p.2)
+    });
+    let (false, Some(first)) = (all.is_empty(), first) else {
+        return Ok(Vec::new());
+    };
+    let mut words = vec![
+        copy(tokens[0]),
+        Word {
+            text: all.join(","),
+            pos: of.pos,
+        },
+        Word {
+            text: first.2.clone(),
+            pos: other.pos,
+        },
+    ];
+    words.extend(tokens[3..].iter().map(|&t| copy(t)));
+    Ok(vec![Made {
+        words,
+        children: Vec::new(),
+    }])
+}
+
 /// A line of an action, as the lines of a motion.
 fn movement(node: &Node, parts: &Parts, shape: &Shape) -> Parsed<Vec<Made>> {
     let tokens = &node.line.tokens;
@@ -1517,7 +1798,7 @@ fn movement(node: &Node, parts: &Parts, shape: &Shape) -> Parsed<Vec<Made>> {
         parts.iter().filter(own).map(|p| p.2.clone()).collect()
     };
     match first.text {
-        "swing" | "bend" | "turn" => {
+        "swing" | "bend" | "turn" | "raise" => {
             let (at, region) = placed(of)?;
             let all = carried(of.text, parts, false).unwrap_or_default();
             if all.is_empty() {
@@ -1527,7 +1808,7 @@ fn movement(node: &Node, parts: &Parts, shape: &Shape) -> Parsed<Vec<Made>> {
             let mut rest = rest();
             // Poses are the same for all; steps are as long as the body takes them.
             let by = match region {
-                _ if first.text == "turn" => 1.0,
+                _ if ["turn", "raise"].contains(&first.text) => 1.0,
                 Region::NearLeg | Region::FarLeg => shape.pace.0,
                 Region::NearArm | Region::FarArm => shape.pace.1,
                 _ => 1.0,
@@ -1574,7 +1855,7 @@ fn movement(node: &Node, parts: &Parts, shape: &Shape) -> Parsed<Vec<Made>> {
             return Err(first.error(
                 ErrorCode::Syntax,
                 format!(
-                    "Unknown action line `{other}`; expected `swing`, `bend`, `turn`, `move`, `stretch`, `hide`, `show`, `hold`, `spin` or `trail`"
+                    "Unknown action line `{other}`; expected `swing`, `bend`, `turn`, `raise`, `move`, `stretch`, `hide`, `show`, `behind`, `hold`, `spin` or `trail`"
                 ),
             ));
         }

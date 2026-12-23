@@ -8,8 +8,11 @@ use crate::{Error, ErrorCode, Limits, Result};
 /// What the names of the files that come with the crate start with.
 pub(crate) const LIBRARY: &str = "spritebox:";
 
-/// Those files, which import nothing.
-const FILES: [(&str, &str); 1] = [("people", include_str!("../library/people.spritebox"))];
+/// Those files, which import only each other.
+const FILES: [(&str, &str); 2] = [
+    ("people", include_str!("../library/people.spritebox")),
+    ("villagers", include_str!("../library/villagers.spritebox")),
+];
 
 /// Loads the text of a file by the name an `import` resolves to.
 pub(crate) type Loader<'l> = dyn FnMut(&str) -> Result<String> + 'l;
@@ -123,6 +126,9 @@ impl Files {
                 self.names.push(name);
                 self.texts.push((*text).to_owned());
                 self.targets.insert((file, line), i);
+                stack.push(i);
+                self.visit(i, stack, loading);
+                stack.pop();
                 continue;
             }
             let Some(loader) = loading.loader.as_mut() else {

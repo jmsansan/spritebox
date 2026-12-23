@@ -1,0 +1,1188 @@
+; Villagers: people drawn pixel by pixel, for `character`, and their clothes.
+;
+; They are drawn on the measure of `spritebox:people`, whose actions they do. Heads and
+; clothes are `art`, which goes in whole pixels, so that a face is the same in every
+; frame; arms and legs are flat tubes. Each is drawn from where it looks different: a
+; little turned (`front`), the same from behind (`back`), `facing`, from the `side`, and
+; `away`.
+import spritebox:people
+
+; ---- Bodies ----
+
+body villager 40x62
+  legs apart=1.3
+  arms apart=1.3
+  pace stride=0.7 swing=0.9
+  far_arm
+    part far_upper tube 24.5,28.5,1.9 25.2,33.4,1.8 ramp=skin shade=flat
+  far_forearm
+    part far_lower tube 25.2,33.4,1.8 25,38,1.6 ramp=skin shade=flat
+    part far_hand tube 25,39,1.6 24.8,40.6,1.5 ramp=skin shade=flat
+  far_leg
+    part far_thigh tube 22.6,41,2.4 22.6,47.7,2.2 ramp=skin shade=flat tone=-1
+  far_shin
+    part far_calf tube 22.6,47.7,2.2 22.6,55,1.8 ramp=skin shade=flat
+    part far_foot tube 22.6,56.8,1.5 23.4,57,1.3 ramp=skin shade=flat
+  near_leg
+    part near_thigh tube 17,41,2.4 17,47.7,2.2 ramp=skin shade=flat edge=auto
+  near_shin
+    part near_calf tube 17,47.7,2.2 17,55,1.8 ramp=skin shade=flat
+    part near_foot tube 17,56.8,1.5 17.8,57,1.3 ramp=skin shade=flat edge=auto
+  torso
+    part neck tube 20,23,2 20,27,2 ramp=skin shade=flat tone=-1
+  near_arm
+    part near_upper tube 14.6,28.5,1.9 13.8,33.6,1.8 ramp=skin shade=flat edge=auto
+  near_forearm
+    part near_lower tube 13.8,33.6,1.8 14,38,1.6 ramp=skin shade=flat edge=auto
+    part near_hand tube 14,39,1.7 14.2,40.8,1.6 ramp=skin shade=flat edge=auto
+
+body grandam 40x62 from=villager
+  pace stride=0.35 swing=0.5 time=1.4
+
+body tot 34x46 from=villager
+  legs tall=0.55 wide=0.85 apart=1.05
+  torso tall=0.62
+  arms tall=0.6 wide=0.85 apart=0.95
+  pace stride=0.8 swing=1.2 time=0.8
+
+; ---- Heads ----
+
+item mara_head hair=hair skin=skin eyes=eyes blush=skin@1 0=hair@0 1=hair@1 2=hair@2 3=hair@3 4=hair@4 a=skin@0 b=skin@1 c=skin@2 d=blush k=eyes@0 w=eyes@2 i=eyes@1
+  head front
+    part hair art at=6,5
+      .........0000000.........
+      .......002222222000......
+      .....0022333333322200....
+      ....022334444333332220...
+      ...02233444343333343220..
+      ...022343333333334332220.
+      ..0223333333233333333220.
+      ..0223333233323333233221.
+      ..0223332333212332321321.
+      .02233221333211c3322b1321
+      .01232122bbccc32bcccb1210
+      .01221122bccccccccccb10..
+      ..0121a12cccccccccccb0...
+      ..0121ba1cccccccccccc0...
+      .01221abbccccccccccca0...
+      .012110abddcccccccddba...
+      .0110.00abcccccbccccba...
+      ..00....0abbcccccccba....
+      ..........aabbbbbbaa.....
+    part eyes art at=16,16
+      kkk.....kkk
+      kwi....wik.
+      .wi.....ik.
+    part shut art at=16,16 hide=yes
+      ...........
+      k.k.....k.k
+      .kk.....kk.
+    part talk art at=20,21 hide=yes
+      aa
+      dd
+  head back
+    part hair_b art at=6,5
+      .........0000000.........
+      .......002222222000......
+      .....0022333333322200....
+      ....022334444333332220...
+      ...02233444343333343220..
+      ...022343333333334332220.
+      ..0223333333333333333220.
+      ..0223333233333333233221.
+      ..0223333233333332333221.
+      .02233332333333332333221.
+      .02233323333233332333210.
+      .02232323333233323332210.
+      .01232233332233323323210.
+      .01222233322332233223210.
+      .01122123321332132212ab0.
+      ..0110122321221122101ab0.
+      ..00..01221121101210ab0..
+      .......0110010b0110ba....
+      .......0..0aabbbbba......
+  head away
+    part hair_n art at=8,5
+      ........00000000........
+      ......002222222200......
+      ....00223333333322000...
+      ...0223344443333322220..
+      ..022334443343333332220.
+      ..022343333333333433220.
+      .02233333333333333332220
+      .02233332333333323332210
+      .02233332333333323332210
+      .02233323333233332333210
+      .02233323333233332332210
+      .02232323333233323332210
+      .01232233332233323323210
+      .01222233322332233223210
+      .01122123321332132212110
+      ..0110122321221122101110
+      ..00..012211211012100.0.
+      .......01100100110......
+      ........0aabbbbaa0......
+  head facing
+    part hair_s art at=8,5
+      ........00000000........
+      ......002222222200......
+      ....00223333333322000...
+      ...0223344443333322220..
+      ..022334443343333332220.
+      ..022343333333333433220.
+      .02233333323333333332220
+      .02233332333323333332210
+      .02233323323332332333210
+      .02232213213321321323210
+      .0122211b211321b12122210
+      .01221bbbb1cc1bbbb122110
+      .0121bccccccccccccb12110
+      ..011accccccccccccca110.
+      ..0121bccccccccccccb1210
+      .01210addccccccccdda0110
+      .0110.0abccccccccba0.010
+      ..00...0abbccccbba0..00.
+      .........aabbbbaa.......
+    part eyes art at=15,17
+      kkk....kkk
+      kwi....wik
+      .wi....wi.
+    part shut art at=15,17 hide=yes
+      ..........
+      k.k....k.k
+      .kk....kk.
+    part talk art at=19,21 hide=yes
+      aa
+      dd
+  head side
+    part hair_e art at=8,5
+      .......00000000........
+      .....002222222200......
+      ...0022333333333200....
+      ..022334444333333220...
+      ..0233444343333333320..
+      .023343333333333333220.
+      .022333333333333323320.
+      .022333333233333233220.
+      .0223333323333323323210
+      .022333233333233213210.
+      .02233323333213321b10..
+      .0223232333213321ccb0..
+      .022322332213221ccccb..
+      .012322332121a21ccccb..
+      .01222332211ab21cccccb.
+      .0112213221bbacdccccb..
+      .01101221201abcddcccb..
+      ..00.01110.0abbccccca..
+      ...........aabbbbba....
+    part eyes art at=24,17
+      .kk
+      .wi
+      .wi
+    part shut art at=24,17 hide=yes
+      ...
+      .kk
+      ...
+    part talk art at=27,20 hide=yes
+      aa
+      bd
+
+item ibo_head hair=hair skin=skin eyes=eyes blush=skin@1 0=hair@0 1=hair@1 2=hair@2 3=hair@3 a=skin@0 b=skin@1 c=skin@2 d=skin@3 e=blush k=eyes@0 w=eyes@2 i=eyes@1
+  head front
+    part hair art at=6,3
+      .........00000000.....
+      .......001121221100...
+      ......01212323212110..
+      .....0121232123212110.
+      ....012123212321232110
+      ....011212121212121121
+      ...0121211111121111111
+      ...0112110bbbbbb110111
+      ...011210bcddccccb0101
+      ....01110cccccccccc010
+      ....0110bcccccccccc0b0
+      ...ab010cccccccccccca.
+      ...acb0bcccccccccccca.
+      ...abb0bcccccccccccca.
+      ....aa01bccccccbcccca.
+      ......011bcccccbbccca.
+      ......0112b11111111b0.
+      ......011212aeee12110.
+      .......01121111112110.
+      ........0112212211100.
+      .........0112111100...
+      ..........00000000....
+    part eyes art at=15,13
+      kkk....kk
+      .........
+      .wi....ik
+      .wi....ik
+    part shut art at=15,13 hide=yes
+      kkk....kk
+      .........
+      .........
+      .kk....kk
+    part talk art at=19,20 hide=yes
+      kkk
+      eee
+  head back
+    part hair_b art at=6,3
+      .........00000000.....
+      .......001121221100...
+      ......01212323212110..
+      .....0121232123212110.
+      ....012123212321232110
+      ....011212321232121110
+      ...0121232123212321210
+      ...0112123212321232110
+      ...0121212321232121210
+      ...0112121212121212110
+      ....011211212112121110
+      ....011212112121112110
+      ...ab01121121121110b0.
+      ...acb0112112112110b0.
+      ...abb011211211210ab0.
+      ....aa0011112111100...
+      ......00111111110.....
+      .......0abbbbbba......
+      ........abbbbbba......
+  head away
+    part hair_n art at=9,3
+      .......00000000.......
+      .....001221221100.....
+      ...0012123232321100...
+      ..011232123321232110..
+      .01123212321232123210.
+      .01212321232123212110.
+      0121232123212321232110
+      0112123212321232121110
+      0121212321232121211110
+      .01121212121212121110.
+      .01121121212112121110.
+      ..011212112121121110..
+      .aa0112112112112110aa.
+      .acb01121121121110bca.
+      .abb01121121121110bba.
+      ..aa0011112111100aa...
+      .....001111111100.....
+      ......0abbbbbba0......
+      .......abbbbbba.......
+  head facing
+    part hair_s art at=9,3
+      .......00000000.......
+      .....001221221100.....
+      ...0012123232321100...
+      ..011232123321232110..
+      .01123212321232123210.
+      .01212321232123212110.
+      0121212121212121211110
+      0112121111111111121110
+      0112110bbbbbbbb0112110
+      .01210bcddccccdb01110.
+      ..0110cccccccccc0110..
+      .aa010cccccccccc010aa.
+      .acb0bccccccccccb0bca.
+      .abb0bccccccccccb0bba.
+      ..aa01bcccbbcccb10aa..
+      ....011bccbbccb110....
+      ....0112b1111b2110....
+      ....01121aeea12110....
+      .....012111111210.....
+      ......0122112210......
+      .......01111110.......
+      ........000000........
+    part eyes art at=15,13
+      kkk....kkk
+      ..........
+      .wi....wi.
+      .wi....wi.
+    part shut art at=15,13 hide=yes
+      kkk....kkk
+      ..........
+      ..........
+      .kk....kk.
+    part talk art at=19,20 hide=yes
+      kk
+      ee
+  head side
+    part hair_e art at=9,3
+      .....00000000.....
+      ...001221221100...
+      ..01212323232110..
+      .01212321232123210
+      .01123212321232110
+      011212321232121210
+      012121212121212110
+      01121211211111110.
+      0112112110bbbbbb0.
+      012112110bcddcccb.
+      011211210cccccccb.
+      .0121120ccccccccb.
+      .0110aa0ccccccccb.
+      ..010acb1bccccccbb
+      ...00abb1bccccccca
+      .....0a011bccccbb.
+      ......011211bbbb..
+      ......011221111110
+      .......01122aeee10
+      .......0112111110.
+      ........01122110..
+      .........00000....
+    part eyes art at=22,13
+      kkk
+      ...
+      .wi
+      .wi
+    part shut art at=22,13 hide=yes
+      kkk
+      ...
+      ...
+      .kk
+    part talk art at=22,21 hide=yes
+      kk
+
+item sena_head hair=hair skin=skin eyes=eyes blush=skin@1 0=hair@0 1=hair@1 2=hair@2 3=hair@3 4=hair@4 a=skin@0 b=skin@1 c=skin@2 d=blush k=eyes@0 w=eyes@2 i=eyes@1
+  head front
+    part hair art at=6,1
+      .......00000............
+      ......0233320...........
+      .....023444320..........
+      .....0234433200000......
+      ......0233322222220.....
+      .....00222333333322200..
+      ....022334444333332220..
+      ...02233444333343333220.
+      ...022344333343333333220
+      ..0223343334333334333220
+      ..0233343334333333433320
+      ..0233333322222222233320
+      ..022333221cccccc1223321
+      ..02233221bccccccccb1220
+      ...0122121bcccccccccb110
+      ...0a1211cccccccccccb0..
+      ...0ba1cccccccccccccb0..
+      ....abbcccccccccccccb...
+      ....0abbccccccccccccca..
+      .....0abdcccccccccdba...
+      ......0abccccbccccba....
+      .......0abbccccbbba.....
+      .........aabbbbbaa......
+    part eyes art at=16,14
+      .33.....33.
+      ...........
+      kkk.....kkk
+      .wi.....wi.
+      .wi.....wi.
+    part shut art at=16,14 hide=yes
+      .33.....33.
+      ...........
+      ...........
+      kkk.....kkk
+    part talk art at=20,22 hide=yes
+      aa
+      bb
+  head back
+    part hair_b art at=6,1
+      .......00000............
+      ......0233320...........
+      .....023444320..........
+      .....0234433200000......
+      .....00233322222220.....
+      ....002222233333322200..
+      ...02233322333333332220.
+      ...02334432333343333220.
+      ..0223443333334333333220
+      ..0223433334333343333322
+      ..0233343334333343333322
+      ..0233343333433433333320
+      ..0233334333433433343320
+      ..0223333433343433433220
+      ..0222333343343334332210
+      ...022233334334334322210
+      ...012222333433343222110
+      ....0112222333332222110.
+      .....01122222222221110..
+      ......011112222211100...
+      .......0000abbba000.....
+      ..........abbbbba.......
+  head facing
+    part hair_s art at=8,1
+      .........000000.........
+      ........02333320........
+      .......0234444320.......
+      .......0234443320.......
+      .....00022333322000.....
+      ....002222333333222200..
+      ...02233443333333332220.
+      ..022344433343343333222.
+      ..023443333433433333332.
+      .02234333343333433333220
+      .02333334333333343333320
+      .02333332222222222333320
+      .022333221cccccc12233220
+      .0122332bccccccccb233210
+      ..01221bccccccccccb12210
+      ..0a121cccccccccccc121a.
+      ..0ab1cccccccccccccc1ba.
+      ...abbccccccccccccccbba.
+      ....0abccccccccccccba0..
+      .....0adccccccccccda0...
+      ......0abcccbbcccba0....
+      .......0abbcccccba0.....
+      .........aabbbbaa.......
+    part eyes art at=15,14
+      33......33
+      ..........
+      kkk....kkk
+      .wi....wi.
+      .wi....wi.
+    part shut art at=15,14 hide=yes
+      33......33
+      ..........
+      ..........
+      kkk....kkk
+    part talk art at=19,22 hide=yes
+      aa
+      bb
+  head side
+    part hair_e art at=8,1
+      ....00000..............
+      ...0233320.............
+      ..023444320............
+      ..0234433200000000.....
+      ...02333222222222200...
+      ...002233333333332220..
+      ..02233444333333333220.
+      ..023344433333333333220
+      .0223443333333333333320
+      .0233433333433333333320
+      .0233333334333333322220
+      .023333334333333221ccb.
+      .02333343333332211cccb.
+      .0223343333322bcccccccb
+      ..023333332211bcccccccb
+      ..0222333211ab1cccccccb
+      ...01222211bbacccccccca
+      ....0112210abbccccccccb
+      .....0000.0abcccccccccb
+      ..........0abcccccccdb.
+      ..........0aabcccccbbb.
+      ...........aabbccccca..
+      ...........aaabbbbba...
+    part eyes art at=26,14
+      .33
+      ...
+      kkk
+      .wi
+      .wi
+    part shut art at=26,14 hide=yes
+      .33
+      ...
+      ...
+      kkk
+    part talk art at=26,21 hide=yes
+      aa
+      bb
+
+item pip_head hair=hair skin=skin eyes=eyes blush=skin@1 0=hair@0 1=hair@1 2=hair@2 3=hair@3 4=hair@4 a=skin@0 b=skin@1 c=skin@2 d=blush k=eyes@0 i=eyes@1
+  head front
+    part hair art at=11,10
+      ....00.00000......
+      ...02202222200....
+      ..022332333332200.
+      .02233444333333220
+      .02334443333333320
+      022333433333333320
+      022333333233323220
+      022323332332332210
+      0122122321b212b10.
+      .01211bccccccccb0.
+      .0ab1bccccccccccb.
+      .0abbcccccccccccb.
+      ..0abcccccccccccb.
+      ...abdccccccccdba.
+      ....abbccccccbba..
+      ......aabbbbaa....
+    part eyes art at=18,19
+      k.....k
+      k.....k
+      i.....i
+    part shut art at=18,19 hide=yes
+      .......
+      .......
+      k.....k
+    part talk art at=21,23 hide=yes
+      aa
+  head back
+    part hair_b art at=11,10
+      ....00.00000......
+      ...02202222200....
+      ..022332333332200.
+      .02233444333333220
+      .02334443333333320
+      022333433333333320
+      022333333333333320
+      022333323333233220
+      022333323332333220
+      012333233332332210
+      012232333233232210
+      .01223233232322110
+      .0112212322122110.
+      ..00110121101100..
+      .....0aabbbaa0....
+      .......abbba......
+  head facing
+    part hair_s art at=11,10
+      .....0000.000.....
+      ...0022222022200..
+      ..022333332332220.
+      .0223344433333320.
+      .0233444333333320.
+      022334433333333220
+      022333332333233220
+      022323323323232210
+      0122122b22b2122210
+      .0121bccccccb1210.
+      .0a1bccccccccb1a0.
+      .0abccccccccccba0.
+      ..0bccccccccccb0..
+      ...abdccccccdba...
+      ....abbccccbba....
+      ......aabbaa......
+    part eyes art at=17,19
+      k....k
+      k....k
+      i....i
+    part shut art at=17,19 hide=yes
+      ......
+      ......
+      k....k
+    part talk art at=19,23 hide=yes
+      aa
+  head side
+    part hair_e art at=11,10
+      .....00.0000.......
+      ...002202222200....
+      ..022332333333220..
+      .02233444333333220.
+      .02334443333333322.
+      022334433333333320.
+      022333333333233220.
+      022333233323221220.
+      0123332332321bcb...
+      012232332221bcccb..
+      .012232221abcccccb.
+      .0112211abbcccccbb.
+      ..00110.abbcccccb..
+      .......0abbccdcb...
+      ........0abbccba...
+      ..........aabbb....
+    part eyes art at=24,19
+      k
+      k
+      i
+    part shut art at=24,19 hide=yes
+      .
+      .
+      k
+    part talk art at=25,23 hide=yes
+      aa
+
+; ---- Clothes ----
+
+item peacoat cloth=cloth trim=trim belt=belt N=cloth@0 n=cloth@1 m=cloth@2 l=cloth@3 T=belt@0 t=belt@1 u=belt@2 z=trim@2 y=trim@1 Y=trim@0 q=linen@3 p=linen@1
+  far_arm
+    part sleeve tube 24.5,28.8,2.3 25.4,33.4,2.3 ramp=cloth shade=flat edge=auto
+  far_forearm
+    part cuff tube 25.4,33.4,2.3 25.2,38,2.3 ramp=cloth shade=flat
+  torso front
+    part coat art at=12,26 edge=N
+      ....NmmmmmmmmN...
+      ..NNmmmmmmmmmNN..
+      .NmmmmmmmqqnmmnN.
+      .NmlmmmmNqpnmnnN.
+      .NmlmzmmNNqnmnnN.
+      .NmlmmmmNNmmmmnN.
+      .NmmmmmmmNmmmmnN.
+      .NmmmzmmmNmmmmnN.
+      .NmmmmmmmNmmmnnN.
+      .NnmmmmmmNmmmnnN.
+      .NTTTTTTTzyTTTTN.
+      .NuTTTTTTYYTTTtN.
+      .NlmmmmmNNmmmmnN.
+      NlmmmnmmNNmnmmnnN
+      NmmmmnmmNmmnmmmnN
+      NmmmnnmmNmmnnmmnN
+      NlmmnnmmNmmnnmmnN
+      NlmmnmmnNNmmnmmnN
+      NmmmnmmnNNmmnmnnN
+      NNnnnnnnNNnnnnnNN
+      .NNNNNNNN.NNNNNN.
+  near_arm
+    part sleeve_b tube 14.6,28.8,2.4 13.6,33.6,2.4 ramp=cloth shade=flat edge=auto
+  near_forearm
+    part cuff_b tube 13.6,33.6,2.4 13.8,38,2.4 ramp=cloth shade=flat
+  torso back
+    part coat_b art at=12,26 edge=N
+      ....NmmmmmmmmN...
+      ..NNmmmmmmmmmNN..
+      .NmmmmmmmmmmmmnN.
+      .NmlmmmmmmmmmnnN.
+      .NmlmmmmmmmmmnnN.
+      .NmlmmmmnmmmmmnN.
+      .NmmmmmmnmmmmmnN.
+      .NmmmmmmnmmmmmnN.
+      .NmmmmmmnmmmmnnN.
+      .NnmmmmmnmmmmnnN.
+      .NTTTTTTTTTTTTTN.
+      .NuTTTTTTTTTTTtN.
+      .NlmmmmmnmmmmmnN.
+      NlmmmnmmnmmnmmnnN
+      NmmmmnmmnmmnmmmnN
+      NmmmnnmmnmmnnmmnN
+      NlmmnnmmNmmnnmmnN
+      NlmmnmmnNnmmnmmnN
+      NmmmnmmnNnmmnmnnN
+      NNnnnnnnNnnnnnnNN
+      .NNNNNNNNNNNNNNN.
+  torso facing
+    part coat_s art at=12,26 edge=N
+      ....NmmmmmmN....
+      ..NNmmmmmmmmNN..
+      .NmmmmNqqNmmmnN.
+      .NmlmmNqpNmmmnN.
+      .NmlmmmnNmmmmnN.
+      .NmlmmmnNzmmmnN.
+      .NmmmmmnNmmmmnN.
+      .NmmmmmnNmmmmnN.
+      .NmmmmmnNzmmnnN.
+      .NnmmmmnNmmmnnN.
+      .NTTTTTzzTTTTTN.
+      .NuTTTTYYTTTTtN.
+      .NlmmmmnNmmmmnN.
+      NlmmnmmnNmmnmmnN
+      NmmmnmmnNmmnmmnN
+      NmmnnmmnNmmnnmnN
+      NlmnnmmnNmmnnmnN
+      NlmnmmnnNnmmnmnN
+      NmmnmmnnNnmmnnnN
+      NNnnnnnnNnnnnnNN
+      .NNNNNN..NNNNNN.
+  torso side
+    part coat_e art at=14,26 edge=N
+      ...NmmmmN...
+      ..NmmmmmmN..
+      .NnmmmmmmnN.
+      .NnmmmmmzmN.
+      .NnmmmmmmmN.
+      .NnnmmmmmmN.
+      .NnnmmmmzmN.
+      .NnnmmmmmmN.
+      .NnnmmmmmmN.
+      .NnnnmmmmmN.
+      .NTTTTTTTzN.
+      .NtTTTTTTYN.
+      .NnmmmmmmmN.
+      NnnmmnmmmmmN
+      NnnmmnmmnmmN
+      NnnmnnmmnmmN
+      NnnmnnmmnmmN
+      NnnmnmmmnmnN
+      NnnnnmmnnmnN
+      NNnnnnnnnnNN
+      .NNNNNNNNNN.
+
+item neckscarf cloth=cloth Y=cloth@0 y=cloth@1 z=cloth@2
+  over front
+    part scarf art at=13,24
+      .YY.........YY.
+      YzzyY.....YzzyY
+      YyzzzzzzzzzzyyY
+      YYyyyzzzzyyyyYY
+      .YYYYyyyyyYYYY.
+      .......YYzyY...
+      ........YzyyY..
+      .........YzyY..
+      .........YyyyY.
+      ..........YyyY.
+      ...........YYY.
+  over back
+    part scarf_b art at=13,24
+      .YYY.......YYY.
+      YzzyYYYYYYYzzyY
+      YyzzzzzzzzzzyyY
+      YYyyzzzzzzyyyYY
+      .YYYYYYYYYYYYY.
+  over side
+    part scarf_e art at=14,24
+      ..YY....YY..
+      .YzzyYYYzzY.
+      .YyzzzzzzzyY
+      .YYyyyzzyyY.
+      ..YYYYyyYY..
+      ......YzyY..
+      .......YzyY.
+      .......YyyY.
+      ........YYY.
+
+item smock cloth=cloth leather=leather legs=legs G=legs@0 g=legs@1 P=cloth@0 p=cloth@1 q=cloth@2 r=cloth@3 5=leather@0 6=leather@1 7=leather@2 8=leather@3
+  far_arm
+    part sleeve tube 24.5,28.8,2.4 25.4,33.2,2.5 ramp=cloth shade=flat edge=auto
+  torso front
+    part shirt art at=12,24 edge=P
+      ....PPPP...PPP...
+      ..PPqqqP...PqqPP.
+      .PrqqqqqP.PqqqqpP
+      .PqqqqqqqPqqqqqpP
+      .Prqq5qqqqqqq5qpP
+      .Pqqqq5qqqqq5qqpP
+      .Pqqqq56666655qpP
+      .Pqp57777777775pP
+      .Pqp58777777765pP
+      .Pqp57777777765pP
+      .Pqp57888887765pP
+      .Pqp57777777765pP
+      .PP57777777766755
+      .P555555785555555
+      .P577775555777665
+      .P587777777777665
+      .P587666667777665
+      .P587677767777665
+      .P587677767777665
+      .P587666667777665
+      .P587777777777665
+      ..587777777777665
+      ..577777777776655
+      ..555555555555555
+  near_arm
+    part sleeve_b tube 14.6,28.8,2.5 13.7,33.2,2.6 ramp=cloth shade=flat edge=auto
+  torso back
+    part shirt_b art at=12,24 edge=P
+      ....PPPPPPPPP....
+      ..PPqqqqqqqqqPP..
+      .PrqqqqqqqqqqqpP.
+      .Pqq5qqqqqqq5qpP.
+      .Pqqq5qqqqq5qqpP.
+      .Pqqqq5qqq5qqqpP.
+      .Pqqqqq5q5qqqqpP.
+      .Pqqqqqq5qqqqqpP.
+      .Pqqqqq5q5qqqqpP.
+      .Pqqqq5qqq5qqppP.
+      .Pqqq5qqqqq5qppP.
+      .Pqq5qqqqqqq5ppP.
+      .P5555555855555P.
+      .P577765686775P..
+      .P57765gGg56775P.
+      .P5765gggGg5675P.
+      .P5765gggGg5675P.
+      .P5765gggGg5675P.
+      .P5765gggGg5675P.
+      .P57665GGG56675P.
+      ..5776.....6675..
+      ..5776.....6675..
+      ..5766.....6665..
+      ..5555.....5555..
+  torso facing
+    part shirt_s art at=12,24 edge=P
+      ....PPP..PPP....
+      ..PPqqqPPqqqPP..
+      .PrqqqqqqqqqqpP.
+      .Pqq5qqqqqq5qpP.
+      .Pqqq5qqqq5qqpP.
+      .Pqq56666665qpP.
+      .Pqp57777765qpP.
+      .Pqp58777765qpP.
+      .Pqp57777765qpP.
+      .Pqp57888765qpP.
+      .Pqp57777765qpP.
+      .P557777776655P.
+      .P555555855555P.
+      .P577755557765P.
+      .P587777777665P.
+      .P587666667765P.
+      .P587677767765P.
+      .P587677767765P.
+      .P587666667765P.
+      .P587777777665P.
+      ..587777777665..
+      ..587777777665..
+      ..577777776655..
+      ..555555555555..
+  torso side
+    part shirt_e art at=14,24 edge=P
+      ...PPPPPP...
+      ..PqqqqqqP..
+      .PpqqqqqqqP.
+      .Ppqqqqq5qP.
+      .Ppqqqq5qqP.
+      .Ppqqqq5665.
+      .Ppqqq57775.
+      .Ppqqq57775.
+      .Ppqqq57785.
+      .Ppqqq57775.
+      .Ppqq577775.
+      .Pp55577775.
+      .5555555565.
+      .Pp57777775.
+      .Pp577777785
+      .Pp577666785
+      .Pp576777685
+      .Pp576777685
+      .Pp577666785
+      .PP577777785
+      ...577777785
+      ...57777775.
+      ...57777775.
+      ...55555555.
+
+item hose main=legs
+  far_leg
+    part thigh tube 22.6,41,2.5 22.6,47.7,2.2 ramp=main shade=flat tone=-1
+  far_shin
+    part shin tube 22.6,47.7,2.2 22.6,55,1.9 ramp=main shade=flat tone=-1
+  near_leg
+    part thigh_b tube 17,41,2.5 17,47.7,2.2 ramp=main shade=flat edge=auto
+  near_shin
+    part shin_b tube 17,47.7,2.2 17,55,1.9 ramp=main shade=flat
+
+item ankle_boots main=boots B=main@0 v=main@1 V=main@2
+  far_shin front
+    part foot art at=20,51
+      BBBBBB..
+      BVVVvB..
+      BvVvvB..
+      BVVvvB..
+      BVVvvB..
+      BVVVvBB.
+      BVVVVvvB
+      BBBBBBBB
+  far_shin back
+    part foot_n art at=20,51
+      BBBBBB..
+      BVVVvB..
+      BvVvvB..
+      BVVvvB..
+      BVVvvB..
+      BVVVvBB.
+      BVVVVvvB
+      BBBBBBBB
+  far_shin side
+    part foot_e art at=20,51
+      BBBBBB..
+      BVVVvB..
+      BvVvvB..
+      BVVvvB..
+      BVVvvB..
+      BVVVvBB.
+      BVVVVvvB
+      BBBBBBBB
+  far_shin facing
+    part foot_s art at=20,51
+      BBBBBB
+      BVVVvB
+      BvVvvB
+      BVVvvB
+      BVVvvB
+      BVVVvB
+      BVVVvB
+      BBBBBB
+  far_shin away
+    part foot_a art at=20,51
+      BBBBBB
+      BVVVvB
+      BvVvvB
+      BVVvvB
+      BVVvvB
+      BVVVvB
+      BVVVvB
+      BBBBBB
+  near_shin front
+    part foot_b art at=14,51
+      BBBBBB..
+      BVVVvB..
+      BvVvvB..
+      BVVvvB..
+      BVVvvB..
+      BVVVvBB.
+      BVVVVvvB
+      BBBBBBBB
+  near_shin back
+    part foot_bn art at=14,51
+      BBBBBB..
+      BVVVvB..
+      BvVvvB..
+      BVVvvB..
+      BVVvvB..
+      BVVVvBB.
+      BVVVVvvB
+      BBBBBBBB
+  near_shin side
+    part foot_be art at=14,51
+      BBBBBB..
+      BVVVvB..
+      BvVvvB..
+      BVVvvB..
+      BVVvvB..
+      BVVVvBB.
+      BVVVVvvB
+      BBBBBBBB
+  near_shin facing
+    part foot_bs art at=14,51
+      BBBBBB
+      BVVVvB
+      BvVvvB
+      BVVvvB
+      BVVvvB
+      BVVVvB
+      BVVVvB
+      BBBBBB
+  near_shin away
+    part foot_ba art at=14,51
+      BBBBBB
+      BVVVvB
+      BvVvvB
+      BVVvvB
+      BVVvvB
+      BVVVvB
+      BVVVvB
+      BBBBBB
+
+item long_robe cloth=cloth trim=trim belt=belt N=cloth@0 n=cloth@1 m=cloth@2 l=cloth@3 q=trim@2 p=trim@1 T=belt@0 t=belt@1 u=belt@2
+  far_arm
+    part sleeve tube 24.5,28.8,2.4 25.4,33.4,2.6 ramp=cloth shade=flat edge=auto
+  far_forearm
+    part cuff tube 25.4,33.4,2.6 25.2,38,3.2 ramp=cloth shade=flat edge=auto
+  torso front
+    part robe art at=12,26 edge=N
+      ....NqqmmmqqN....
+      ..NNmqqmmqqmmNN..
+      .NmmmmqqqqmmmmnN.
+      .NmlmmmqqmmmmnnN.
+      .NmlmmmmqqmmmmnN.
+      .NmlmmmmmqqmmmnN.
+      .NmmmmmmmmqqmmnN.
+      .NmmmmmmmmmqqnnN.
+      .NuuuuuuuuuuuutN.
+      .NttttttTuutttTN.
+      .NTTTTTTTuuTTTTN.
+      .NmlmmmmNuTmmmnN.
+      .NmlmmmnNuTnmmnN.
+      .NmlmmmnmNNmmmnN.
+      .NmlmmmnmmNmmmnN.
+      NmmlmmnnmmNmmmnnN
+      NmlmmmnmmmNmmmmnN
+      NmlmmmnmmmNnmmmnN
+      NmlmmmnmmmNnmmmnN
+      NmlmmnnmmmNnmmmnN
+      NmlmmnmmmmNnmmmnN
+      NmlmmnmmmmNnnmmnN
+      NmlmmnmmmmNnnmmnN
+      NmmmnnmmmmNnnmmnN
+      NmmmnmmmmmNmnmmnN
+      NmmmnmmmmmNmnmmnN
+      NmmmnmmmmmNmnmmnN
+      NqqqqqqqqqNpqqqpN
+      NNNNNNNNNNNNNNNNN
+  torso back
+    part robe_b art at=12,26 edge=N
+      ....NqqqqqqqN....
+      ..NNmmqqqqqmmNN..
+      .NmmmmmmmmmmmmnN.
+      .NmlmmmmmmmmmnnN.
+      .NmlmmmmmmmmmmnN.
+      .NmlmmmmmmmmmmnN.
+      .NmmmmmmmmmmmmnN.
+      .NmmmmmmmmmmmnnN.
+      .NuuuuuuuuuuuutN.
+      .NtttttuuutttttN.
+      .NTTTTTuTuTTTTTN.
+      .NmlmmmuTuTmmmnN.
+      .NmlmmmuTuTnmmnN.
+      .NmlmmmnmmmmmmnN.
+      .NmlmmmnmmmmmmnN.
+      NmmlmmnnmmmmmmnnN
+      NmlmmmnmmmmmmmmnN
+      NmlmmmnmmmmnmmmnN
+      NmlmmmnmmmmnmmmnN
+      NmlmmnnmmmmnmmmnN
+      NmlmmnmmmmmnmmmnN
+      NmlmmnmmmmmnnmmnN
+      NmlmmnmmmmmnnmmnN
+      NmmmnnmmmmmnnmmnN
+      NmmmnmmmmmmmnmmnN
+      NmmmnmmmmmmmnmmnN
+      NmmmnmmmmmmmnmmnN
+      NqqqqqqqqqqqqqqpN
+      NNNNNNNNNNNNNNNNN
+  torso side
+    part robe_e art at=13,26 edge=N
+      ....NmmqqN....
+      ...NmmmmqqN...
+      ..NnmmmmmqqN..
+      ..NnmmmmmmqN..
+      ..NnmmmmmmmN..
+      ..NnnmmmmmmN..
+      ..NnnmmmmmmN..
+      ..NnnmmmmmmN..
+      ..NtuuuuuuuN..
+      ..NTtttttttN..
+      ..NTTTTTTTTN..
+      ..NnnmmnmmmN..
+      ..NnnmmnmmmN..
+      ..NnmmmnmmmN..
+      .NnnmmnnmmmmN.
+      .NnnmmnmmmmmN.
+      .NnnmmnmmmnmN.
+      .NnnmmnmmmnmN.
+      .NnnmnnmmmnmN.
+      NnnmmnmmmmnmmN
+      NnnmmnmmmmnmmN
+      NnnmnnmmmmnmmN
+      NnnmnmmmmmnmmN
+      NnnmnmmmmnnmmN
+      NnnmnmmmmnmmmN
+      NnnmnmmmmnmmmN
+      NnnmnmmmmnmmmN
+      NpqqqqqqqqqqqN
+      NNNNNNNNNNNNNN
+  near_arm
+    part sleeve_b tube 14.6,28.8,2.5 13.6,33.6,2.7 ramp=cloth shade=flat edge=auto
+  near_forearm
+    part cuff_b tube 13.6,33.6,2.7 13.8,38,3.3 ramp=cloth shade=flat edge=auto
+
+item tunic cloth=cloth trim=trim N=cloth@0 n=cloth@1 m=cloth@2 l=cloth@3 y=trim@2 Y=trim@0
+  far_arm
+    part sleeve tube 24.5,28.8,2.3 25.2,33.4,2.3 ramp=cloth shade=flat edge=auto
+  far_forearm
+    part cuff tube 25.2,33.4,2.3 25,37,2.2 ramp=cloth shade=flat edge=auto
+  torso front
+    part top art at=14,30 stiff=20,40 edge=N
+      ...NyyyyyN..
+      .NNmyyyymNN.
+      .NmmmYymmnN.
+      .NlmmmmmmnN.
+      .NlmmmmmmnN.
+      .NmmmmmmmnN.
+      .NYYYYyYYYN.
+      .NlmmmmmmnN.
+      NlmmnmmnmmnN
+      NmmmnmmnmnnN
+      NNnnnnnnnnNN
+      .NNNNNNNNNN.
+  torso back
+    part top_b art at=14,30 stiff=20,40 edge=N
+      ...NyyyyyN..
+      .NNmYyyyYNN.
+      .NmmmmmmmnN.
+      .NlmmmmmmnN.
+      .NlmmmmmmnN.
+      .NmmmmmmmnN.
+      .NYYYYYYYYN.
+      .NlmmmmmmnN.
+      NlmmnmmnmmnN
+      NmmmnmmnmnnN
+      NNnnnnnnnnNN
+      .NNNNNNNNNN.
+  torso side
+    part top_e art at=15,30 stiff=20,40 edge=N
+      ..NyyyyN..
+      .NnmyyymN.
+      .NnmmmmmN.
+      .NnmmmmmN.
+      .NnmmmmmN.
+      .NnnmmmmN.
+      .NYYYYYyN.
+      .NnmmmmmN.
+      NnnmmnmmmN
+      NnnmnmmmnN
+      NNnnnnnnNN
+      .NNNNNNNN.
+  near_arm
+    part sleeve_b tube 14.6,28.8,2.4 13.8,33.4,2.4 ramp=cloth shade=flat edge=auto
+  near_forearm
+    part cuff_b tube 13.8,33.4,2.4 14,37,2.2 ramp=cloth shade=flat edge=auto
+
+; ---- To eat and drink ----
+;
+; Seen only while an action says so.
+
+item mug clay=clay skin=skin P=clay@0 p=clay@1 q=clay@2 r=clay@3 a=skin@0 b=skin@1 c=skin@2 C=skin@2
+  held front
+    part prop art at=11,35 hide=yes
+      PPPPPP..
+      PrqqpPPP
+      PrqqpP.P
+      PccbpPPP
+      aCcbpP..
+      .aaPP...
+  raised front
+    part lifted art at=11,35 hide=yes
+      PPPPPP..
+      PrqqpPPP
+      PrqqpP.P
+      PccbpPPP
+      aCcbpP..
+      .aaPP...
+  raised facing
+    part lifted art at=17,35 hide=yes
+      PPPPPP..
+      PrqqpPPP
+      PrqqpP.P
+      PccbpPPP
+      aCcbpP..
+      .aaPP...
+
+item bowl clay=clay food=food skin=skin P=clay@0 p=clay@1 q=clay@2 r=clay@3 G=food@1 g=food@2 s=food@3 S=food@2 a=skin@0 b=skin@1 c=skin@2 C=skin@2
+  held front
+    part prop art at=10,34 hide=yes
+      ..gGgGg...
+      .GgsSgGgG.
+      PPPPPPPPPP
+      PrqqqqqppP
+      .PrqqqppP.
+      ..PccbpP..
+      ...aaaa...
+  raised front
+    part lifted art at=10,34 hide=yes
+      ..gGgGg...
+      .GgsSgGgG.
+      PPPPPPPPPP
+      PrqqqqqppP
+      .PrqqqppP.
+      ..PccbpP..
+      ...aaaa...
+  raised facing
+    part lifted art at=15,34 hide=yes
+      ..gGgGg...
+      .GgsSgGgG.
+      PPPPPPPPPP
+      PrqqqqqppP
+      .PrqqqppP.
+      ..PccbpP..
+      ...aaaa...
+
+item bun crust=crust skin=skin S=crust@0 s=crust@1 t=crust@2 u=crust@3 a=skin@0 b=skin@1 c=skin@2 C=skin@2
+  held front
+    part prop art at=11,35 hide=yes
+      ..SSSS..
+      .SttttS.
+      SttuttsS
+      SsttttsS
+      .SccbSS.
+      ..aaa...
+  raised front
+    part lifted art at=11,35 hide=yes
+      ..SSSS..
+      .SttttS.
+      SttuttsS
+      SsttttsS
+      .SccbSS.
+      ..aaa...
+  raised facing
+    part lifted art at=16,35 hide=yes
+      ..SSSS..
+      .SttttS.
+      SttuttsS
+      SsttttsS
+      .SccbSS.
+      ..aaa...

@@ -7,8 +7,9 @@ use super::lex::{Node, Token};
 use super::sprite::{Body, SpriteDef};
 use super::track::{self, Track};
 use super::{Header, Parsed, Parser, check_name, duplicate, size};
-use crate::figure::{self, Bend, Hung, Light, Outline, Paint, Part, Point, Shape, Skin};
+use crate::figure::{self, Art, Bend, Hung, Light, Outline, Paint, Part, Point, Shape, Skin};
 use crate::fx::{Air, Look, Strip};
+use crate::rig::Grid;
 use crate::sprite::{EMPTY, Layer};
 use crate::trace::Marks;
 use crate::{ErrorCode, Palette, Sprite};
@@ -42,11 +43,23 @@ pub(crate) struct Motion<'a> {
     stretch: Option<Track>,
     /// Where the figure stands: what it is stretched from.
     ground: f64,
+    /// How far down what comes nearer goes, when it is seen from the front, or up from
+    /// behind: what turns then goes to and fro, not to the sides.
+    depth: Option<f64>,
     /// Whether it ends, instead of beginning again.
     once: bool,
     trails: Vec<Trail<'a>>,
     /// Parts and blocks of pixels, and the frames, from 1, that they are shown in.
     shows: Vec<(Token<'a>, bool, u32, u32)>,
+    behind: Vec<Behind>,
+}
+
+/// Parts by place that are drawn before another, in some frames, from 1.
+struct Behind {
+    parts: Vec<usize>,
+    of: usize,
+    from: u32,
+    to: u32,
 }
 
 enum Going {
@@ -76,7 +89,7 @@ struct Moment {
     phase: f64,
     /// The frame, counted from 1, and what is between.
     frame: f64,
-    turns: Vec<(Point, f64)>,
+    turns: Vec<(Place, f64)>,
     /// What keeps the lowest foot on the ground.
     down: f64,
     /// How far all of it has gone, and how wide and tall it is.
@@ -84,7 +97,12 @@ struct Moment {
     stretch: Option<Point>,
 }
 
+/// A point, and how much nearer it is than where it was drawn.
+type Place = (Point, f64);
+
 struct Swing {
+    /// Whether it goes nearer and farther where the figure is seen from, not across.
+    deep: bool,
     /// Parts by place, turned together around where the first is held.
     parts: Vec<usize>,
     /// Blocks of pixels by place, which go with the parts, upright.
@@ -129,8 +147,18 @@ impl Motion<'_> {
         let down = if self.feet.is_empty() {
             0.0
         } else {
-            let now = |i: usize| shape(i).map(|q| self.carried(i, &turns, q)).lowest();
-            lowest(&|i| shape(i).lowest()) - lowest(&now)
+            // What is nearer stands no lower for it.
+            let now = |i: usize, down: f64| {
+                let place = |q: Point| {
+                    let p = self.turned(&turns, q, |s| s.parts.contains(&i)).0;
+                    (p.0, p.1 + down)
+                };
+                shape(i).map(place).lowest()
+            };
+            let rest = lowest(&|i| shape(i).lowest());
+            let down = rest - lowest(&|i| now(i, 0.0));
+            // Drawn pixels go by whole ones: once more, for what was rounded away.
+            down + rest - lowest(&|i| now(i, down))
         };
         Moment {
             down,
@@ -253,12 +281,13 @@ impl Motion<'_> {
     }
 
     /// The turns of each swing at a moment: around where, and how far.
-    fn turns(&self, phase: f64, frame: f64) -> Vec<(Point, f64)> {
-        let mut turns: Vec<(Point, f64)> = Vec::new();
+    fn turns(&self, phase: f64, frame: f64) -> Vec<(Place, f64)> {
+        let mut turns: Vec<(Place, f64)> = Vec::new();
         for swing in &self.swings {
             let first = swing.parts[0];
             let pivot = || self.figure.parts[first].shape.pivot();
-            let held = self.carried(first, &turns, swing.at.unwrap_or_else(pivot));
+            let held = swing.at.unwrap_or_else(pivot);
+            let held = self.turned(&turns, held, |s| s.parts.contains(&first));
             let wave = crate::rig::sin_cos(phase - swing.later).0;
             let angle = match &swing.kind {
                 Turning::Swing => swing.degrees * wave,
@@ -271,20 +300,32 @@ impl Motion<'_> {
         turns
     }
 
+    /// Where a point goes with the first `turns`, of the swings that carry it.
+    fn turned(&self, turns: &[(Place, f64)], p: Point, with: impl Fn(&Swing) -> bool) -> Place {
+        let swings = self.swings.iter().zip(turns).filter(|(s, _)| with(s));
+        swings.fold((p, 0.0), |(p, near), (s, &((held, deep), angle))| {
+            if !s.deep {
+                return (figure::turn(p, held, angle), near);
+            }
+            // Seen from the front, what went to the right comes nearer.
+            let (near, y) = figure::turn((near, p.1), (deep, held.1), angle);
+            ((p.0, y), near)
+        })
+    }
+
+    /// Where it is seen.
+    fn seen(&self, (p, near): Place) -> Point {
+        (p.0, p.1 + near * self.depth.unwrap_or(0.0))
+    }
+
     /// A point of a part, after the first `turns`.
-    fn carried(&self, part: usize, turns: &[(Point, f64)], p: Point) -> Point {
-        let swings = self.swings.iter().zip(turns);
-        swings
-            .filter(|(s, _)| s.parts.contains(&part))
-            .fold(p, |p, (_, &(held, angle))| figure::turn(p, held, angle))
+    fn carried(&self, part: usize, turns: &[(Place, f64)], p: Point) -> Point {
+        self.seen(self.turned(turns, p, |s| s.parts.contains(&part)))
     }
 
     /// The middle of a block of pixels, after `turns`.
-    fn carried_pixels(&self, block: usize, turns: &[(Point, f64)], p: Point) -> Point {
-        let swings = self.swings.iter().zip(turns);
-        swings
-            .filter(|(s, _)| s.pixels.contains(&block))
-            .fold(p, |p, (_, &(held, angle))| figure::turn(p, held, angle))
+    fn carried_pixels(&self, block: usize, turns: &[(Place, f64)], p: Point) -> Point {
+        self.seen(self.turned(turns, p, |s| s.pixels.contains(&block)))
     }
 }
 
@@ -295,6 +336,9 @@ const STEPS: usize = 8;
 pub(super) fn frames(node: &Node) -> usize {
     frames_up_to(node, MOST_FRAMES)
 }
+
+/// How far down a pixel nearer is, seen from the front and a little above.
+const NEARER: f64 = 0.22;
 
 /// The most frames of a motion or an effect.
 pub(super) const MOST_FRAMES: usize = 32;
@@ -321,6 +365,7 @@ pub(super) struct PartDef<'a> {
     rim: i32,
     edge: Option<Token<'a>>,
     tone: i32,
+    flat: bool,
     outline: Option<Token<'a>>,
     shadow: bool,
     within: Option<Token<'a>>,
@@ -333,6 +378,8 @@ pub(super) struct PartDef<'a> {
 enum PaintDef<'a> {
     Ramp(Token<'a>),
     Key(Token<'a>),
+    /// Rows of keys, and those that stand for others.
+    Drawn(Vec<Token<'a>>, Vec<(char, Token<'a>)>),
 }
 
 /// Hand-placed pixels, over every part.
@@ -345,7 +392,8 @@ pub(super) struct PixelsDef<'a> {
     keys: Vec<(char, Token<'a>)>,
 }
 
-const SHAPES: &str = "`ellipse`, `capsule`, `rect`, `polygon`, `line`, `tube`, `blob` or `fin`";
+const SHAPES: &str =
+    "`ellipse`, `capsule`, `rect`, `polygon`, `line`, `tube`, `blob`, `fin` or `art`";
 
 /// A number of pixels, with up to two decimals.
 pub(super) fn number(token: Token) -> Parsed<f64> {
@@ -593,6 +641,18 @@ impl<'a> Parser<'a, '_> {
         };
         let feet = header.option("feet");
         let mirror = header.option("mirror").map(yes_no).transpose()?;
+        let depth = match header.option("view") {
+            None => None,
+            Some(t) if t.text == "side" => Some(0.0),
+            Some(t) if t.text == "front" => Some(NEARER),
+            Some(t) if t.text == "back" => Some(-NEARER),
+            Some(t) => {
+                return Err(t.error(
+                    ErrorCode::Syntax,
+                    format!("Expected `front`, `back` or `side`, not `{}`", t.text),
+                ));
+            }
+        };
         if let Some(extra) = node.children.get(256) {
             return Err(extra
                 .line
@@ -602,7 +662,7 @@ impl<'a> Parser<'a, '_> {
         let lint = header.option("lint");
         header.finish(
             "motion",
-            "`frames=`, `ticks=`, `rise=`, `sway=`, `bob=`, `feet=`, `mirror=` or `lint=`",
+            "`frames=`, `ticks=`, `rise=`, `sway=`, `bob=`, `feet=`, `mirror=`, `view=` or `lint=`",
         )?;
         self.lint_option(crate::lint::Kind::Animation, name, lint)?;
         let group = |t: Token<'a>| -> Parsed<Vec<usize>> {
@@ -621,7 +681,7 @@ impl<'a> Parser<'a, '_> {
         };
         let feet = feet.map_or(Ok(Vec::new()), group)?;
         let (mut swings, mut moves, mut shows) = (Vec::new(), Vec::new(), Vec::new());
-        let (mut stretch, mut trails) = (None, Vec::new());
+        let (mut stretch, mut trails, mut behind) = (None, Vec::new(), Vec::new());
         // The ticks of each frame, and the sprites shown instead of some.
         let mut times = vec![ticks; count as usize];
         let mut others: Vec<Option<Token<'a>>> = vec![None; count as usize];
@@ -631,7 +691,7 @@ impl<'a> Parser<'a, '_> {
             let (Some(&part), Some(&value)) = (tokens.get(1), tokens.get(2)) else {
                 return Err(first.error(
                     ErrorCode::Syntax,
-                    "Expected `swing PART DEGREES [LATER]`, `turn PART FRAME:DEGREES ...`, `move PART X,Y [LATER]`, `hide PART FROM-TO`, `show PART FROM-TO`, `hold FRAMES TICKS`, `stretch all FRAME:WIDE,TALL ...` or `trail PART FROM-TO ramp=NAME`",
+                    "Expected `swing PART DEGREES [LATER]`, `turn PART FRAME:DEGREES ...`, `move PART X,Y [LATER]`, `hide PART FROM-TO`, `show PART FROM-TO`, `behind PART OTHER [FROM-TO]`, `hold FRAMES TICKS`, `stretch all FRAME:WIDE,TALL ...` or `trail PART FROM-TO ramp=NAME`",
                 ));
             };
             let span = |t: Token<'a>| -> Parsed<(u32, u32)> {
@@ -649,7 +709,7 @@ impl<'a> Parser<'a, '_> {
                 )
             };
             match first.text {
-                "swing" | "bend" | "turn" => {
+                "swing" | "bend" | "turn" | "raise" => {
                     let mut more = tokens[3..].to_vec();
                     let at = more.iter().position(|t| t.text.starts_with("at="));
                     let at = at.map(|i| {
@@ -659,7 +719,7 @@ impl<'a> Parser<'a, '_> {
                             pos: t.at(3),
                         })
                     });
-                    let keyed = first.text == "turn" && track::is_key(&value);
+                    let keyed = ["turn", "raise"].contains(&first.text) && track::is_key(&value);
                     let kind = match first.text {
                         _ if keyed => {
                             let keys: Vec<Token> =
@@ -686,7 +746,10 @@ impl<'a> Parser<'a, '_> {
                             parts.extend(group(Token { text: name, ..part })?);
                         }
                     }
+                    // What turns as it walks goes to and fro; what is raised, to a side.
+                    let raised = first.text == "raise";
                     swings.push(Swing {
+                        deep: depth.is_some_and(|d| (d == 0.0) == raised),
                         parts,
                         pixels: names().skip(1).filter_map(block).collect(),
                         degrees: if keyed { 0.0 } else { number(value)? },
@@ -722,6 +785,28 @@ impl<'a> Parser<'a, '_> {
                         ErrorCode::Syntax,
                         "Expected `stretch all FRAME:WIDE,TALL ...`, such as `stretch all 1:1,1 3:1.2,0.8 5:1,1`",
                     ));
+                }
+                "behind" => {
+                    let parts = group(part)?;
+                    let of = group(value)?;
+                    if of.len() != 1 || parts.contains(&of[0]) {
+                        return Err(value.error(
+                            ErrorCode::InvalidArgument,
+                            "Expected one other part, such as `behind hand body 2-6`",
+                        ));
+                    }
+                    if let Some(extra) = tokens.get(4) {
+                        return Err(
+                            extra.error(ErrorCode::Syntax, format!("Unexpected `{}`", extra.text))
+                        );
+                    }
+                    let (from, to) = tokens.get(3).map_or(Ok((1, count)), |&t| span(t))?;
+                    behind.push(Behind {
+                        parts,
+                        of: of[0],
+                        from,
+                        to,
+                    });
                 }
                 "hold" => {
                     let (from, to) = span(part)?;
@@ -791,7 +876,7 @@ impl<'a> Parser<'a, '_> {
                     return Err(first.error(
                         ErrorCode::Syntax,
                         format!(
-                            "Unknown motion line `{other}`; expected `swing`, `bend`, `turn`, `move`, `stretch`, `hide`, `show`, `hold`, `use` or `trail`"
+                            "Unknown motion line `{other}`; expected `swing`, `bend`, `turn`, `raise`, `move`, `stretch`, `hide`, `show`, `behind`, `hold`, `use` or `trail`"
                         ),
                     ));
                 }
@@ -808,6 +893,7 @@ impl<'a> Parser<'a, '_> {
         let ground = ground.into_iter().map(|i| figure.parts[i].shape.lowest());
         let ground = ground.fold(f64::MIN, f64::max).max(0.0);
         let motion = Rc::new(Motion {
+            depth,
             stretch,
             ground,
             once,
@@ -827,6 +913,7 @@ impl<'a> Parser<'a, '_> {
             mirror: mirror.unwrap_or(false),
             moves,
             shows,
+            behind,
         });
         let mut names = Vec::new();
         for i in 0..count {
@@ -889,9 +976,32 @@ impl<'a> Parser<'a, '_> {
         for (id, p) in def.parts.iter().enumerate() {
             let make = || -> Parsed<Part> {
                 let ramp = |t: Token| effect::ramp_of(palette, t);
-                let paint = match p.paint {
-                    PaintDef::Key(t) => Paint::Key(key(t)?),
-                    PaintDef::Ramp(t) => Paint::Ramp(ramp(t)?),
+                let paint = match &p.paint {
+                    PaintDef::Key(t) => Paint::Key(key(*t)?),
+                    PaintDef::Ramp(t) => Paint::Ramp(ramp(*t)?),
+                    PaintDef::Drawn(rows, keys) => {
+                        let mut drawn: Vec<(char, Option<char>)> = Vec::new();
+                        for row in rows {
+                            for (dx, k) in row.text.chars().enumerate() {
+                                if drawn.iter().any(|d| d.0 == k) {
+                                    continue;
+                                }
+                                let to = match keys.iter().find(|s| s.0 == k) {
+                                    Some(&(_, t)) => key(t)?,
+                                    None => k,
+                                };
+                                let color = palette.color(to).ok_or_else(|| {
+                                    crate::Error::at(
+                                        row.at(dx),
+                                        ErrorCode::UnknownName,
+                                        format!("Key `{to}` is not in palette `{}`", palette.name),
+                                    )
+                                })?;
+                                drawn.push((k, (color.a > 0).then_some(to)));
+                            }
+                        }
+                        Paint::Drawn(drawn)
+                    }
                 };
                 let ramps = p.ramps.iter().map(|&t| ramp(t)).collect::<Parsed<_>>()?;
                 let edge = match p.edge {
@@ -918,17 +1028,21 @@ impl<'a> Parser<'a, '_> {
                 };
                 Ok(Part {
                     shape,
-                    paint,
                     skins: p.skins.clone(),
                     ramps,
                     rim: p.rim,
                     edge,
                     tone: p.tone,
-                    outline: p.outline.map(outline).transpose()?.unwrap_or(all),
+                    flat: p.flat,
+                    outline: p.outline.map(outline).transpose()?.unwrap_or(match paint {
+                        Paint::Drawn(_) => Outline::None,
+                        _ => all,
+                    }),
                     // Markings painted on a part lie on it, and cast nothing.
                     shadow: p.shadow && within.is_none(),
                     within,
                     id,
+                    paint,
                 })
             };
             match make() {
@@ -962,6 +1076,20 @@ impl<'a> Parser<'a, '_> {
                 }
                 Err(e) => errors.push(e),
             }
+        }
+        for b in motion.iter().flat_map(|(m, i)| {
+            let now = i + 1;
+            m.behind
+                .iter()
+                .filter(move |b| (b.from..=b.to).contains(&now))
+        }) {
+            let (back, mut rest): (Vec<Part>, Vec<Part>) =
+                parts.into_iter().partition(|p| b.parts.contains(&p.id));
+            // What is hidden has nothing behind it.
+            let at = rest.iter().position(|p| p.id >= b.of);
+            let at = at.unwrap_or(rest.len());
+            rest.splice(at..at, back);
+            parts = rest;
         }
         let (width, height) = (def.width as usize, def.height as usize);
         let mut top = vec![EMPTY; width * height];
@@ -1185,6 +1313,9 @@ impl<'a> Parser<'a, '_> {
 
 /// `part NAME SHAPE ...`.
 pub(super) fn part<'a>(node: &Node<'a>) -> Parsed<PartDef<'a>> {
+    if node.line.tokens.get(2).is_some_and(|t| t.text == "art") {
+        return art(node);
+    }
     if let Some(child) = node.children.first() {
         return Err(child
             .line
@@ -1382,19 +1513,7 @@ pub(super) fn part<'a>(node: &Node<'a>) -> Parsed<PartDef<'a>> {
                 )
             })?,
     };
-    let mirror = match header.option("mirror") {
-        None => None,
-        Some(t) => {
-            let axis = number(t)?;
-            if (axis * 2.0).fract() != 0.0 {
-                return Err(t.error(
-                    ErrorCode::InvalidArgument,
-                    "A mirror's axis is a whole or half pixel",
-                ));
-            }
-            Some(axis)
-        }
-    };
+    let mirror = header.option("mirror").map(axis).transpose()?;
     let mut ramps = Vec::new();
     let mut skins = Vec::new();
     // In this order: stripes and spots lie over the belly, and scales over all.
@@ -1464,6 +1583,19 @@ pub(super) fn part<'a>(node: &Node<'a>) -> Parsed<PartDef<'a>> {
             "Belly, stripes, spots and scales need a part with `ramp=`",
         ));
     }
+    let flat = match header.option("shade") {
+        None => false,
+        Some(t) => match t.text {
+            "flat" => true,
+            "round" => false,
+            other => {
+                return Err(t.error(
+                    ErrorCode::Syntax,
+                    format!("Expected `shade=flat` or `shade=round`, not `{other}`"),
+                ));
+            }
+        },
+    };
     let rim = header
         .option("rim")
         .map(|t| whole_number(t, 0, 8))
@@ -1480,7 +1612,7 @@ pub(super) fn part<'a>(node: &Node<'a>) -> Parsed<PartDef<'a>> {
         .unwrap_or(false);
     header.finish(
         kind.text,
-        "the options of its shape, `ramp=`, `key=`, `tone=`, `mirror=`, `belly=`, `stripes=`, `spots=`, `scales=`, `rim=`, `edge=`, `outline=`, `shadow=`, `in=`, `drag=` or `hide=`",
+        "the options of its shape, `ramp=`, `key=`, `tone=`, `shade=`, `mirror=`, `belly=`, `stripes=`, `spots=`, `scales=`, `rim=`, `edge=`, `outline=`, `shadow=`, `in=`, `drag=` or `hide=`",
     )?;
     Ok(PartDef {
         name,
@@ -1492,12 +1624,141 @@ pub(super) fn part<'a>(node: &Node<'a>) -> Parsed<PartDef<'a>> {
         rim: rim.unwrap_or(0) as i32,
         edge,
         tone,
+        flat,
         outline,
         shadow: shadow.unwrap_or(true),
         within,
         hidden,
         drag,
     })
+}
+
+/// `mirror=X`.
+fn axis(t: Token) -> Parsed<f64> {
+    let axis = number(t)?;
+    if (axis * 2.0).fract() != 0.0 {
+        return Err(t.error(
+            ErrorCode::InvalidArgument,
+            "A mirror's axis is a whole or half pixel",
+        ));
+    }
+    Ok(axis)
+}
+
+/// `part NAME art at=X,Y`, then rows of keys.
+fn art<'a>(node: &Node<'a>) -> Parsed<PartDef<'a>> {
+    let mut header = Header::new(node, "part")?;
+    let name = header.name;
+    if let Some(extra) = header.args.get(1) {
+        return Err(extra.error(
+            ErrorCode::Syntax,
+            format!("Unexpected `{}` after `art`", extra.text),
+        ));
+    }
+    let at = header.option("at").ok_or_else(|| {
+        header.args[0].end_error("Art needs `at=X,Y`, its top left corner".to_owned())
+    })?;
+    let at = whole(at)?;
+    let keys = header.option("keys").map(stands).transpose()?;
+    let stiff = header.option("stiff").map(point).transpose()?;
+    let hem = header.option("hem").map(number).transpose()?;
+    let mirror = header.option("mirror").map(axis).transpose()?;
+    let (edge, outline) = (header.option("edge"), header.option("outline"));
+    let shadow = header.option("shadow").map(yes_no).transpose()?;
+    let within = header.option("in");
+    let drag = header.option("drag").map(drag).transpose()?;
+    let hidden = header.option("hide").map(yes_no).transpose()?;
+    header.finish(
+        "art",
+        "`at=`, `keys=`, `stiff=`, `hem=`, `mirror=`, `edge=`, `outline=`, `shadow=`, `in=`, `drag=` or `hide=`",
+    )?;
+    let rows = rows(node, name, "art")?;
+    let count = |row: &Token| row.text.chars().count();
+    let wide = count(&rows[0]);
+    if let Some(row) = rows.iter().find(|r| count(r) != wide) {
+        return Err(row.error(
+            ErrorCode::InvalidArgument,
+            format!(
+                "This row has {} keys, and the first has {wide}; `.` is an empty pixel",
+                count(row)
+            ),
+        ));
+    }
+    let mut grid = Grid::new(wide as u32, rows.len() as u32);
+    for (y, row) in rows.iter().enumerate() {
+        for (x, key) in row.text.chars().enumerate() {
+            grid.set(x as i64, y as i64, key);
+        }
+    }
+    Ok(PartDef {
+        name,
+        shape: Shape::Art(Art::new(grid, at, stiff, hem)),
+        mirror,
+        paint: PaintDef::Drawn(rows, keys.unwrap_or_default()),
+        skins: Vec::new(),
+        ramps: Vec::new(),
+        rim: 0,
+        edge,
+        tone: 0,
+        flat: false,
+        outline,
+        shadow: shadow.unwrap_or(true),
+        within,
+        hidden: hidden.unwrap_or(false),
+        drag,
+    })
+}
+
+/// `keys=K:KEY,...`: keys that stand for others in rows.
+fn stands(t: Token) -> Parsed<Vec<(char, Token)>> {
+    let mut keys = Vec::new();
+    let mut start = 0;
+    for one in t.text.split(',') {
+        let mut chars = one.chars();
+        match (chars.next(), chars.next()) {
+            (Some(k), Some(':')) if one.len() > k.len_utf8() + 1 => keys.push((
+                k,
+                Token {
+                    text: &one[k.len_utf8() + 1..],
+                    pos: t.at(start + 2),
+                },
+            )),
+            _ => {
+                return Err(Token {
+                    text: one,
+                    pos: t.at(start),
+                }
+                .error(
+                    ErrorCode::Syntax,
+                    "Expected `keys=K:KEY,...`, such as `keys=i:blue@1`",
+                ));
+            }
+        }
+        start += one.chars().count() + 1;
+    }
+    Ok(keys)
+}
+
+/// Rows of keys under a line.
+fn rows<'a>(node: &Node<'a>, name: Token, under: &str) -> Parsed<Vec<Token<'a>>> {
+    let mut rows = Vec::new();
+    for child in &node.children {
+        let row = child.line.first();
+        if let Some(extra) = child.line.tokens.get(1) {
+            return Err(extra.error(ErrorCode::Syntax, "A row of pixels has no spaces"));
+        }
+        if let Some(below) = child.children.first() {
+            return Err(below
+                .line
+                .first()
+                .error(ErrorCode::Syntax, "Unexpected indented line"));
+        }
+        rows.push(row);
+    }
+    if rows.is_empty() {
+        return Err(name.end_error(format!("Expected rows of keys under `{under}`")));
+    }
+    Ok(rows)
 }
 
 /// `drag=LAG[,FALL]`.
@@ -1535,51 +1796,9 @@ pub(super) fn pixels<'a>(node: &Node<'a>) -> Parsed<(Token<'a>, PixelsDef<'a>)> 
         .map(yes_no)
         .transpose()?
         .unwrap_or(false);
-    let mut keys = Vec::new();
-    if let Some(t) = header.option("keys") {
-        let mut start = 0;
-        for one in t.text.split(',') {
-            let mut chars = one.chars();
-            match (chars.next(), chars.next()) {
-                (Some(k), Some(':')) if one.len() > k.len_utf8() + 1 => keys.push((
-                    k,
-                    Token {
-                        text: &one[k.len_utf8() + 1..],
-                        pos: t.at(start + 2),
-                    },
-                )),
-                _ => {
-                    return Err(Token {
-                        text: one,
-                        pos: t.at(start),
-                    }
-                    .error(
-                        ErrorCode::Syntax,
-                        "Expected `keys=K:KEY,...`, such as `keys=i:blue@1`",
-                    ));
-                }
-            }
-            start += one.chars().count() + 1;
-        }
-    }
+    let keys = header.option("keys").map(stands).transpose()?;
     header.finish("block of pixels", "`at=`, `keys=` or `hide=`")?;
-    let mut rows = Vec::new();
-    for child in &node.children {
-        let row = child.line.first();
-        if let Some(extra) = child.line.tokens.get(1) {
-            return Err(extra.error(ErrorCode::Syntax, "A row of pixels has no spaces"));
-        }
-        if let Some(below) = child.children.first() {
-            return Err(below
-                .line
-                .first()
-                .error(ErrorCode::Syntax, "Unexpected indented line"));
-        }
-        rows.push(row);
-    }
-    if rows.is_empty() {
-        return Err(name.end_error("Expected rows of keys under `pixels`".to_owned()));
-    }
+    let rows = rows(node, name, "pixels")?;
     Ok((
         name,
         PixelsDef {
@@ -1587,7 +1806,7 @@ pub(super) fn pixels<'a>(node: &Node<'a>) -> Parsed<(Token<'a>, PixelsDef<'a>)> 
             hidden,
             at,
             rows,
-            keys,
+            keys: keys.unwrap_or_default(),
         },
     ))
 }

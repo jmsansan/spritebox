@@ -759,6 +759,105 @@ action work frames=8 ticks=6 room=12,8
   turn torso 5
   swing torso 5
 
+; ---- Every day ----
+;
+; Nothing but the person: what they sit on or lie on is another sprite. What is eaten or
+; drunk is an item, `mug`, `bowl` or `bun` of `spritebox:villagers`, seen only then.
+
+action chat frames=16 ticks=7
+  turn near_arm 1:0 3:-26 5:-16 7:-34 10:-20 13:0 16:0
+  turn near_forearm 1:0 3:-88 5:-58 7:-98 10:-60 13:0 16:0
+  turn far_arm 1:0 9:0 11:-14 14:0 16:0
+  turn far_forearm 1:0 9:0 11:-70 14:0 16:0
+  behind near_forearm torso 2-12
+  move head 0,0.7
+  show talk 2-3
+  show talk 5-7
+  show talk 9-9
+  show talk 11-12
+  hide eyes 14
+  show shut 14
+
+action bow once frames=12 ticks=5
+  turn torso 1:0 5:24 8:24 12:0
+  turn near_arm 1:0 5:-18 8:-18 12:0
+  turn far_arm 1:0 5:-18 8:-18 12:0
+  move head 1:0,0 5:2,2 8:2,2 12:0,0
+  hide eyes 4-9
+  show shut 4-9
+  hold 6 14
+
+action cheer frames=8 ticks=4 room=6,16
+  raise near_arm 1:140 3:158 5:140 7:158 8:150
+  raise near_forearm 1:14 3:-4 5:14 7:-4 8:6
+  raise far_arm 1:-140 3:-158 5:-140 7:-158 8:-150
+  raise far_forearm 1:-14 3:4 5:-14 7:4 8:-6
+  move all 1:0,0 3:0,-6 5:0,0 7:0,-6 8:0,-2
+  hide eyes 1-8
+  show shut 1-8
+  show talk 1-8
+
+action surprise once frames=12 ticks=4 room=4,8
+  raise near_arm 1:0 3:44 9:36 12:0
+  raise near_forearm 1:0 3:-30 9:-24 12:0
+  raise far_arm 1:0 3:-44 9:-36 12:0
+  raise far_forearm 1:0 3:30 9:24 12:0
+  move all 1:0,0 3:0,-5 5:0,0 12:0,0
+  show talk 2-10
+
+action sigh once frames=16 ticks=6
+  turn torso 1:0 4:-3 8:7 13:7 16:0
+  move head 1:0,0 4:0,-1 8:1,2 13:1,2 16:0,0
+  turn near_arm 1:0 4:4 8:-10 13:-10 16:0
+  turn far_arm 1:0 4:4 8:-10 13:-10 16:0
+  hide eyes 5-13
+  show shut 5-13
+  show talk 7-10
+
+; Arms up, and a yawn.
+action stretch once frames=16 ticks=6 room=4,16
+  raise near_arm 1:0 6:160 12:164 16:0
+  raise near_forearm 1:0 6:-24 12:-30 16:0
+  raise far_arm 1:0 6:-160 12:-164 16:0
+  raise far_forearm 1:0 6:24 12:30 16:0
+  move head 1:0,0 6:0,-1 12:0,-1 16:0,0
+  hide eyes 4-13
+  show shut 4-13
+  show talk 6-11
+
+; Lying down on nothing, for a bed or the grass.
+action sleep frames=8 ticks=16 room=34,0
+  turn all -90
+  move all 1:4,-9 8:4,-9
+  swing near_forearm 3
+  hide eyes 1-8
+  show shut 1-8
+
+action drink frames=16 ticks=6
+  behind near_forearm torso
+  show prop 1-16
+  turn near_arm 1:-10 5:-34 11:-34 15:-10 16:-10
+  turn near_forearm 1:-86 5:-122 11:-122 15:-86 16:-86
+  turn held 1:96 5:156 11:156 15:96 16:96
+  hide prop 5-11
+  show lifted 5-11
+  hide eyes 6-10
+  show shut 6-10
+
+action eat frames=16 ticks=5
+  behind near_forearm torso
+  show prop 1-16
+  turn near_arm 1:-10 4:-34 6:-34 9:-10 16:-10
+  turn near_forearm 1:-86 4:-122 6:-122 9:-86 16:-86
+  turn held 1:96 4:156 6:156 9:96 16:96
+  hide prop 4-6
+  show lifted 4-6
+  show talk 3-4
+  show talk 9-9
+  show talk 11-11
+  show talk 13-13
+  move head 0,0.7
+
 ; ---- Fighting ----
 ;
 ; Blows begin and end in the pose of `ready`, so that one can follow another. The

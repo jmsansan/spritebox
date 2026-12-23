@@ -12,7 +12,7 @@ keeps the art from looking generated.
      patches on them with `in=`, and skins such as `scales=` and `belly=`. Finish the
      face with `pixels`: eyes with a glint are what people look at first.
    - `character`: people. A body and what it wears, from `import spritebox:people`; it
-     walks four ways. Read `spritebox library people` for what there is, change the body
+     walks four ways, or eight. Read `spritebox library people` for what there is, change the body
      and the hat or hair of each, and add one `item` of your own to those who matter.
    - `motion`: to make a figure swim, breathe, wave, blink or walk, with `feet=`; with keys,
      to make it strike, jump or fall. `effect`: slashes, bursts, rings, dust and sparks.
@@ -23,6 +23,17 @@ keeps the art from looking generated.
      with `put`, and lit with `shadow` and `glow`; `night` with its lamps for the dark.
      Give furniture `footprint=` and `turns=`, and look at its four sides; give rooms
      `order=depth`, and put things on tiles.
+   People are the hardest. Do not build a face from circles: draw it.
+   - Head and clothes by hand, as `art`, 22 to 25 pixels wide in a person of 60. Arms and legs
+     are tubes with `shade=flat`. Start from `import spritebox:villagers`.
+   - Flat areas with angular folds, in three close shades; the outline of each thing is a dark
+     shade of its own color, not black.
+   - Hair in locks with ragged ends. Small face, set low: eyes of 3x3 with a dark lid, a white
+     pixel and the iris; the nose is one pixel or none, and the mouth too until they talk.
+   - Smaller people get a face of their own, not a shrunk one: at 45 pixels, eyes of 1x3.
+   - Draw the head once for each view and never again in a frame: `critique` notes `boil`
+     when it changes. Look at a walk and at the eight sides before going on.
+   - Nothing they sit or lean on goes in their sprite.
    For a person: three heads tall, narrow shoulders, the face turned a little to one side,
    and one thing nobody else wears. `examples/atelier/cast.spritebox` has twelve from
    templates, and `folk.spritebox` four drawn part by part.

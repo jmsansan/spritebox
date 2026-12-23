@@ -4,6 +4,11 @@
 //! IEEE 754 rounds the same way everywhere, so the pixels are the same on every
 //! platform.
 
+use std::rc::Rc;
+
+use crate::rig::Grid;
+use crate::sprite::EMPTY;
+
 /// Where the light of a figure comes from.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct Light {
@@ -68,6 +73,205 @@ pub(crate) enum Shape {
         from: (i64, i64),
         to: (i64, i64),
     },
+    /// Pixels drawn by hand.
+    Art(Art),
+}
+
+/// Pixels drawn by hand, that go as whole pixels.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Art {
+    grid: Rc<Grid>,
+    at: (i64, i64),
+    /// The point that all of it goes with, without leaning.
+    stiff: Option<Point>,
+    /// The height below which its rows hang, and go as the one there does.
+    hem: Option<f64>,
+    went: Went,
+    /// Whether it is seen the other way round, and what is added to its columns then.
+    flip: bool,
+    shift: i64,
+}
+
+/// How drawn pixels have gone from where they were drawn.
+#[derive(Clone, Debug, PartialEq)]
+enum Went {
+    /// Each row by whole pixels.
+    Rows(Vec<(i64, i64)>),
+    /// Turned or stretched: where its middle is, and a pixel across and down.
+    Turned(Point, Point, Point),
+}
+
+/// Leaning less than this, in the sine of the angle, moves rows; more turns the pixels.
+/// What hangs from a hem leans more before it does.
+const LEANS: f64 = 0.5;
+const HANGS: f64 = 0.68;
+
+impl Art {
+    pub fn new(grid: Grid, at: (i64, i64), stiff: Option<Point>, hem: Option<f64>) -> Art {
+        Art {
+            went: Went::Rows(vec![(0, 0); grid.height as usize]),
+            grid: Rc::new(grid),
+            at,
+            stiff,
+            hem,
+            flip: false,
+            shift: 0,
+        }
+    }
+
+    fn size(&self) -> Point {
+        (self.grid.width as f64, self.grid.height as f64)
+    }
+
+    fn middle(&self) -> Point {
+        let (w, h) = self.size();
+        (self.at.0 as f64 + w / 2.0, self.at.1 as f64 + h / 2.0)
+    }
+
+    /// What `f` does to each of its points, in whole pixels unless it turns a lot. Its
+    /// rows keep their pixels, so that a face or a fold is the same in every frame.
+    fn moved(&self, f: impl Fn(Point) -> Point) -> Art {
+        let nearest = |n: f64| (n + 0.5).floor() as i64;
+        let (w, h) = self.size();
+        let middle = self.middle();
+        let held = self.stiff.unwrap_or(middle);
+        let span = |by: Point, n: f64| {
+            let (a, b) = (
+                f((held.0 - by.0 / 2.0, held.1 - by.1 / 2.0)),
+                f((held.0 + by.0 / 2.0, held.1 + by.1 / 2.0)),
+            );
+            ((b.0 - a.0) / n, (b.1 - a.1) / n)
+        };
+        let (across, down) = (span((w, 0.0), w), span((0.0, h), h));
+        let long = away(down, (0.0, 0.0)).max(1e-9);
+        let lean = (down.0 / long).abs();
+        let upright = down.1 > 0.0 && lean < if self.hem.is_some() { HANGS } else { LEANS };
+        let wide = (across.0 - 1.0).abs() < 0.14;
+        let by = |p: Point| {
+            let q = f(p);
+            (nearest(q.0 - p.0), nearest(q.1 - p.1))
+        };
+        let went = if self.stiff.is_some() && upright {
+            Went::Rows(vec![by(held); self.grid.height as usize])
+        } else if upright && (wide || self.stiff.is_some()) && (w <= h * 1.5 || lean < 0.04) {
+            let rows = 0..self.grid.height as i64;
+            Went::Rows(
+                rows.map(|y| (self.at.1 + y) as f64 + 0.5)
+                    .map(|y| by((middle.0, self.hem.map_or(y, |hem| y.min(hem)))))
+                    .collect(),
+            )
+        } else {
+            Went::Turned(f(middle), across, down)
+        };
+        Art {
+            went,
+            ..self.clone()
+        }
+    }
+
+    fn mirrored(&self, axis: f64) -> Art {
+        Art {
+            flip: !self.flip,
+            shift: (2.0 * axis) as i64 - 1 - self.shift,
+            ..self.clone()
+        }
+    }
+
+    /// How low it reaches, without its last row, which is its own outline: other shapes
+    /// are outlined below what they say.
+    fn lowest(&self) -> f64 {
+        let w = self.grid.width as usize;
+        let rows = self.grid.keys.chunks(w.max(1)).enumerate();
+        let drawn = rows.filter(|(_, row)| row.iter().any(|&k| k != EMPTY));
+        match &self.went {
+            Went::Rows(by) => drawn
+                .map(|(y, _)| (self.at.1 + y as i64 + by[y].1) as f64)
+                .fold(f64::MIN, f64::max),
+            Went::Turned(at, across, down) => {
+                let (w, h) = self.size();
+                drawn
+                    .flat_map(|(y, row)| {
+                        let left = row.iter().position(|&k| k != EMPTY).unwrap_or(0);
+                        let right = row.iter().rposition(|&k| k != EMPTY).unwrap_or(0) + 1;
+                        [(left, y), (right, y), (left, y + 1), (right, y + 1)]
+                    })
+                    .map(|(x, y)| {
+                        let (u, v) = (x as f64 - w / 2.0, y as f64 - h / 2.0);
+                        at.1 + u * across.1 + v * down.1 - 1.0
+                    })
+                    .fold(f64::MIN, f64::max)
+            }
+        }
+    }
+
+    fn cost(&self, canvas: u64) -> u64 {
+        let area = self.grid.keys.len() as u64;
+        match self.went {
+            Went::Rows(_) => area * 8,
+            Went::Turned(..) => area * 80 + canvas,
+        }
+    }
+
+    /// Each pixel that it covers, and its key.
+    fn pixels(&self, width: u32, height: u32, mut put: impl FnMut(u32, u32, char)) {
+        let mut set = |x: i64, y: i64, key: char| {
+            let x = if self.flip { -x } else { x } + self.shift;
+            if key != EMPTY && (0..width as i64).contains(&x) && (0..height as i64).contains(&y) {
+                put(x as u32, y as u32, key);
+            }
+        };
+        match &self.went {
+            Went::Rows(by) => {
+                let mut before: Option<i64> = None;
+                for (y, by) in by.iter().enumerate() {
+                    let to = self.at.1 + y as i64 + by.1;
+                    // Rows that spread leave no gap between them.
+                    let from =
+                        before.map_or(to, |b| if to > b { (b + 1).max(to - 16) } else { to });
+                    before = Some(to);
+                    for row in from..=to {
+                        for x in 0..self.grid.width as i64 {
+                            set(self.at.0 + x + by.0, row, self.grid.get(x, y as i64));
+                        }
+                    }
+                }
+            }
+            Went::Turned(at, across, down) => {
+                let (w, h) = self.size();
+                let det = across.0 * down.1 - across.1 * down.0;
+                if det.abs() < 1e-6 {
+                    return;
+                }
+                // Enlarged with Scale2x, so that its lines stay lines when it is turned.
+                let (large, by) = match self.grid.keys.len() <= 4096 {
+                    true => (self.grid.scale2x().scale2x().scale2x(), 8.0),
+                    false => (self.grid.scale2x(), 2.0),
+                };
+                let reach = |a: f64, b: f64| (a.abs() * w + b.abs() * h) / 2.0 + 1.0;
+                let range = |at: f64, reach: f64, least: f64, most: f64| {
+                    let from = (at - reach).floor().clamp(least, most) as i64;
+                    from..(at + reach).ceil().clamp(least, most) as i64
+                };
+                // Before it is mirrored, it may be out of the canvas.
+                let (left, right) = match self.flip {
+                    true => (self.shift - width as i64, self.shift + 1),
+                    false => (-self.shift, width as i64 - self.shift),
+                };
+                for y in range(at.1, reach(across.1, down.1), 0.0, height as f64) {
+                    for x in range(at.0, reach(across.0, down.0), left as f64, right as f64) {
+                        let (dx, dy) = (x as f64 + 0.5 - at.0, y as f64 + 0.5 - at.1);
+                        let u = (dx * down.1 - dy * down.0) / det + w / 2.0;
+                        let v = (dy * across.0 - dx * across.1) / det + h / 2.0;
+                        set(
+                            x,
+                            y,
+                            large.get((u * by).floor() as i64, (v * by).floor() as i64),
+                        );
+                    }
+                }
+            }
+        }
+    }
 }
 
 impl Shape {
@@ -112,6 +316,7 @@ impl Shape {
                     to: flip(*to),
                 }
             }
+            Shape::Art(art) => Shape::Art(art.mirrored(axis)),
         }
     }
 
@@ -135,6 +340,7 @@ impl Shape {
                     *p = (q.0.floor() as i64, q.1.floor() as i64);
                 }
             }
+            Shape::Art(art) => *art = art.moved(&f),
         }
         shape
     }
@@ -149,6 +355,7 @@ impl Shape {
             Shape::Polygon { points, .. } | Shape::Blob(points) => most(points),
             Shape::Fin { base, tips, .. } => most(base).max(most(tips)),
             Shape::Line { from, to } => from.1.max(to.1) as f64 + 1.0,
+            Shape::Art(art) => art.lowest(),
         }
     }
 
@@ -172,6 +379,7 @@ impl Shape {
             Shape::Polygon { points, .. } | Shape::Blob(points) => middle(points),
             Shape::Fin { base, .. } => middle(base),
             Shape::Line { from, .. } => (from.0 as f64 + 0.5, from.1 as f64 + 0.5),
+            Shape::Art(art) => art.stiff.unwrap_or(art.middle()),
         }
     }
 
@@ -186,6 +394,10 @@ impl Shape {
             Shape::Line { from, to } => [from, to]
                 .map(|p| (p.0 as f64 + 0.5, p.1 as f64 + 0.5))
                 .to_vec(),
+            Shape::Art(art) => {
+                let ((x, y), (w, h)) = ((art.at.0 as f64, art.at.1 as f64), art.size());
+                vec![(x, y), (x + w, y), (x, y + h), (x + w, y + h)]
+            }
         }
     }
 
@@ -196,6 +408,10 @@ impl Shape {
                 let ys = || points.iter().map(|p| p.1);
                 let top = ys().fold(f64::MAX, f64::min);
                 Hung::Along(top, ys().fold(f64::MIN, f64::max))
+            }
+            Shape::Art(art) => {
+                let top = art.at.1 as f64;
+                Hung::Along(top, top + art.size().1)
             }
             _ => {
                 let at = self.pivot();
@@ -232,6 +448,7 @@ impl Shape {
                     + travel([base[base.len() - 1], tips[tips.len() - 1]].into_iter());
                 canvas + 9 * long.min(1400) * (reach + long).min(1400)
             }
+            Shape::Art(art) => art.cost(canvas),
             _ => canvas,
         }
     }
@@ -300,6 +517,11 @@ impl Shape {
                     }
                 }
             }
+            Shape::Art(art) => art.pixels(width, height, |x, y, key| {
+                let mut spot = Spot::new([0.0, 0.0, 1.0], 0.0, 0.0, 1.0);
+                spot.bias = key as i32;
+                put(x, y, spot);
+            }),
         }
     }
 }
@@ -711,6 +933,9 @@ pub(crate) enum Paint {
     Key(char),
     /// A ramp, dark to light, by how the surface faces the light.
     Ramp(Vec<char>),
+    /// The keys of pixels drawn by hand and what each stands for; nothing for those
+    /// that are transparent.
+    Drawn(Vec<(char, Option<char>)>),
 }
 
 /// Something drawn on the surface of a part, that follows its shape. Ramps are by
@@ -758,6 +983,8 @@ pub(crate) struct Part {
     pub edge: Outline,
     /// Steps along the ramp added to the shading.
     pub tone: i32,
+    /// Its middle shade all over, but for a band on each side.
+    pub flat: bool,
     pub outline: Outline,
     /// Whether it casts a contact shadow on the parts below.
     pub shadow: bool,
@@ -796,13 +1023,28 @@ pub(crate) fn draw(
     for (i, part) in parts.iter().enumerate() {
         let cut = matches!(part.paint, Paint::Key(k) if cuts(k));
         part.shape.spots(width, height, |x, y, spot| {
+            let mut key = 0;
+            if let Paint::Drawn(keys) = &part.paint {
+                match keys.iter().position(|k| k.0 as i32 == spot.bias) {
+                    Some(i) if keys[i].1.is_some() => key = i,
+                    _ => return,
+                }
+            }
             let cell = &mut cells[(y * width + x) as usize];
             if let Some(id) = part.within {
                 if cell.is_none_or(|m| parts[m.part].id != id) {
                     return;
                 }
             }
-            *cell = (!cut).then(|| mark(part, i, &spot, toward));
+            *cell = (!cut).then(|| match part.paint {
+                Paint::Drawn(_) => Mark {
+                    part: i,
+                    ramp: 0,
+                    step: key,
+                    fine: true,
+                },
+                _ => mark(part, i, &spot, toward),
+            });
         });
     }
     let (w, h) = (width as i64, height as i64);
@@ -814,12 +1056,26 @@ pub(crate) fn draw(
             cells[(y * w + x) as usize]
         }
     };
+    // The line that a nearer part draws along its edge on part `i`.
+    let edge = |x: i64, y: i64, i: usize| {
+        SIDES
+            .iter()
+            .filter_map(|&(dx, dy)| at(x + dx, y + dy))
+            .filter(|o| o.part > i && parts[o.part].id != parts[i].id)
+            .filter(|o| !joined(&parts[o.part], &parts[i]))
+            .filter_map(|o| Some((line(&parts[o.part], parts[o.part].edge)?, o.part)))
+            .max_by_key(|&(_, part)| part)
+    };
     let mut keys = Vec::with_capacity(cells.len());
     for y in 0..h {
         for x in 0..w {
             keys.push(match at(x, y) {
                 Some(m) => match &parts[m.part].paint {
                     Paint::Key(k) => Some((*k, m.part)),
+                    Paint::Drawn(keys) => {
+                        let own = keys[m.step].1.map(|k| (k, m.part));
+                        edge(x, y, m.part).or(own)
+                    }
                     Paint::Ramp(own) => {
                         let i = m.part;
                         let ramp = if m.ramp == 0 {
@@ -843,15 +1099,8 @@ pub(crate) fn draw(
                         } else {
                             0
                         };
-                        let edge = SIDES
-                            .iter()
-                            .filter_map(|&(dx, dy)| at(x + dx, y + dy))
-                            .filter(|o| o.part > i && parts[o.part].id != parts[i].id)
-                            .filter_map(|o| {
-                                Some((o.part, line(&parts[o.part], parts[o.part].edge)?))
-                            })
-                            .max_by_key(|&(part, _)| part);
-                        Some(edge.map_or((ramp[m.step.saturating_sub(drop)], i), |(o, k)| (k, o)))
+                        let own = (ramp[m.step.saturating_sub(drop)], i);
+                        Some(edge(x, y, i).unwrap_or(own))
                     }
                 },
                 None => SIDES
@@ -869,10 +1118,16 @@ pub(crate) fn draw(
 
 const SIDES: [(i64, i64); 4] = [(0, -1), (-1, 0), (1, 0), (0, 1)];
 
+/// Whether two flat parts are one limb: nothing is drawn where they meet.
+fn joined(a: &Part, b: &Part) -> bool {
+    a.flat && b.flat && a.tone == b.tone && a.paint == b.paint
+}
+
 /// The key that outlines a part.
 fn line(part: &Part, outline: Outline) -> Option<char> {
     match (outline, &part.paint) {
-        (Outline::None, _) => None,
+        // What is drawn by hand has its own lines.
+        (Outline::None, _) | (Outline::Auto, Paint::Drawn(_)) => None,
         (Outline::Key(k), _) | (Outline::Auto, &Paint::Key(k)) => Some(k),
         (Outline::Auto, Paint::Ramp(ramp)) => Some(ramp[0]),
     }
@@ -986,7 +1241,15 @@ fn mark(part: &Part, index: usize, spot: &Spot, toward: [f64; 3]) -> Mark {
     // A face seen from the front takes the middle of the ramp; the darkest shade is
     // left for what the light does not reach, and the lightest for the highlight.
     let lit = ((facing + 0.25) * 0.72).max(0.0);
-    let step = (lit * length as f64).floor() as i32;
+    let step = match part.flat {
+        false => (lit * length as f64).floor() as i32,
+        true => {
+            let (x, y) = (toward[0], toward[1]);
+            let from = (x * x + y * y).sqrt().max(1e-9);
+            let side = (n[0] * x + n[1] * y) / from;
+            length as i32 / 2 + i32::from(side > 0.45) - i32::from(side < -0.35)
+        }
+    };
     mark.step = step.saturating_add(bias).clamp(0, length as i32 - 1) as usize;
     mark
 }

@@ -48,7 +48,7 @@ Usage:
       Turn pixel art into text: its own pixels, whatever it was enlarged by, a
       palette with ramps, and its sprites. --cell cuts a sheet, a row for each
       animation, which --rows names.
-  spritebox library [people]
+  spritebox library [people|villagers]
       Print a file that comes with spritebox, such as the bodies, clothes and
       actions that `import spritebox:people` brings.
   spritebox live <file> [--port <n>]

@@ -27,6 +27,7 @@ jobs += [("gif", "street", "town.gif", "--sprite", "town", "--scale", "3")]
 jobs += [("gif", "street", n + ".gif", "--sprite", n, "--scale", "3") for n in ("van", "cat_idle", "street_lamp", "postbox", "table_set")]
 jobs += [("gif", "home", "home.gif", "--sprite", "home", "--scale", "3")]
 jobs += [("gif", "duel", "ring.gif", "--sprite", "ring", "--scale", "3")]
+jobs += [("gif", "village", "square.gif", "--sprite", "square", "--scale", "4")]
 cast = ["pip", "lila", "astrid", "otis", "boris", "vera", "marga", "tobias", "eloy", "rosa", "kai", "ines"]
 parade = [(f"{p}.walk.{d}", p.capitalize()) for p in cast for d in ("se", "nw")]
 jobs += [("gif", "cast", n + ".gif", "--sprite", n, "--scale", "3") for n, _ in parade]
@@ -70,6 +71,7 @@ img{{image-rendering:pixelated;max-width:100%;height:auto;vertical-align:bottom}
 figcaption{{text-align:center;padding-top:.25rem}}.night{{background:#1c2350;padding:1rem;text-align:center}}
 .sheet{{overflow:auto;background:#fffaf0;padding:1rem}}.sheet img{{max-width:none}}</style>
 <h1>spritebox atelier</h1>
+<h2>Villagers on their square</h2><div class="night">{img("square.gif", "Two villagers talk, one eats and a child walks by")}</div>
 <h2>A corner of the town at night</h2><div class="night">{img("town.gif", "A cafe at night, with people passing by")}</div>
 <h2>A flat, put together from the catalogue</h2><div class="night">{img("home.gif", "A flat with its neighbours")}</div>
 <h2>Practice at the mushroom ring</h2><div class="night">{img("ring.gif", "A swordswoman strikes a large mushroom")}</div>
