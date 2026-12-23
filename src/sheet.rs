@@ -136,6 +136,10 @@ impl Document {
         for (image, ticks) in frames {
             large.push((image.scaled_with(scale, limits)?, ticks));
         }
+        // Wide and tall frames share a canvas larger than any of them.
+        let width = large.iter().map(|(i, _)| i.width()).max().unwrap_or(1);
+        let height = large.iter().map(|(i, _)| i.height()).max().unwrap_or(1);
+        limits.check_image(width, height)?;
         encode_gif(&large, looping)
     }
 }

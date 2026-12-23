@@ -279,3 +279,20 @@ fn the_example_game_builds() {
         assert!(doc.animation(animation).is_some(), "{animation}");
     }
 }
+
+#[test]
+fn a_gif_of_wide_and_tall_frames_is_within_the_limits() {
+    let text = "palette p\n  . transparent\n  a #ffffff\n\
+                sprite wide 4x1 palette=p\n  aaaa\n\
+                sprite tall 1x4 palette=p\n  a\n  a\n  a\n  a\n\
+                animation both\n  wide 6\n  tall 6\n";
+    let doc = Document::parse(text).unwrap();
+    let limits = |max_image_pixels| Limits {
+        max_image_pixels,
+        ..Limits::default()
+    };
+    // Each frame has 16 pixels at this scale, and what holds both has 64.
+    assert!(doc.gif("both", 2, &limits(64)).is_ok());
+    let error = doc.gif("both", 2, &limits(63)).unwrap_err();
+    assert_eq!(error.code, ErrorCode::LimitExceeded);
+}
