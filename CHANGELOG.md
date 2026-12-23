@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- `spritebox paint`: art painted stroke by stroke on a PNG that keeps its strokes inside, and
+  seen after every one: before and now, enlarged between rulers. Strokes made before are
+  changed in place. `spritebox mcp` gives the same to an assistant, with the picture in
+  the answer. `Painting`, `Painted`, `Mark`, `ViewOptions` and `view` in the library.
+- Brushes for it: planks, bricks, tiles, plaster, cobble, grass, folds, books, stripes and
+  ragged fringes, laid on the faces of things with depth; leaves and tufts; and lamps
+  that light all of a scene.
+- `examples/atelier/bookshop.png` and `nadia.png`, painted with it.
 - `part NAME art`: pixels drawn by hand among the parts of a figure, that move by whole
   pixels; `stiff=` keeps a head the same in every frame, and `hem=` lets a coat hang.
   `shade=flat` for the arms and legs that go with them.
