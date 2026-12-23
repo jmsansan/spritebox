@@ -6,7 +6,8 @@ use super::chain::{self, Chain};
 use super::lex::{Node, Token};
 use super::{Header, Parsed, Parser, check_name, check_sprite_name, duplicate, size};
 use crate::lint::{Detail, DrawnLayer, Kind};
-use crate::sprite::{Insets, Layer};
+use crate::sprite::{EMPTY, Insets, Layer};
+use crate::trace::Marks;
 use crate::{Error, ErrorCode, Palette, Position, Sprite};
 
 /// A sprite as written, before names and keys are resolved.
@@ -619,12 +620,12 @@ impl<'a> Parser<'a, '_> {
                         Source::Rows(rows) => {
                             let Some(palette) = palette else { continue };
                             match self.keys(rows, palette) {
-                                Some(keys) => out.push(Layer {
-                                    text: false,
-                                    name: layer_name,
-                                    keys,
-                                    palette: None,
-                                }),
+                                Some(keys) => {
+                                    let mut drawn = Layer::new(layer_name, keys);
+                                    let pos = layer.name.unwrap_or(def.name).pos;
+                                    self.mark_layer(&mut drawn, pos);
+                                    out.push(drawn);
+                                }
                                 None => ok = false,
                             }
                         }
@@ -709,8 +710,20 @@ impl<'a> Parser<'a, '_> {
             }
             sprite.slice = Some(insets);
         }
+        for layer in &mut sprite.layers {
+            self.mark_layer(layer, def.name.pos);
+        }
         built[i] = Some(sprite);
         Some(depth)
+    }
+
+    /// Marks a layer that has no marks as drawn by the line at `pos`.
+    pub(super) fn mark_layer(&mut self, layer: &mut Layer, pos: Position) {
+        if self.trail.on && layer.marks.0.is_empty() {
+            let pen = self.trail.mark(pos, 0);
+            let marks = layer.keys.iter().map(|&k| if k == EMPTY { 0 } else { pen });
+            layer.marks = Marks(marks.collect());
+        }
     }
 
     pub(super) fn sprite_palette<'p>(

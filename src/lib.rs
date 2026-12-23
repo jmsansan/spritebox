@@ -221,6 +221,7 @@ mod text;
 mod texture;
 mod themes;
 mod tiles;
+mod trace;
 mod ttf;
 mod widgets;
 
@@ -258,4 +259,5 @@ pub use surface::{
 pub use texture::{Dither, Noise, bayer};
 pub use themes::{Theme, ThemeExport};
 pub use tiles::{BLOB_MASKS, Piece, Scheme, Terrain, Tilemap, Tileset, neighbours, reduce};
+pub use trace::{Origin, Trace};
 pub use widgets::{IconSet, StateSet};

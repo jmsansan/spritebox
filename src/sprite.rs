@@ -86,6 +86,8 @@ pub(crate) struct Layer {
     /// The palette that colors this layer's keys, when it is not the sprite's: a
     /// layer made from a sprite in another palette keeps that palette.
     pub palette: Option<Palette>,
+    /// Where its pixels come from.
+    pub marks: crate::trace::Marks,
 }
 
 impl Layer {
@@ -96,6 +98,7 @@ impl Layer {
             name,
             keys,
             palette: None,
+            marks: Default::default(),
         }
     }
 }
@@ -245,14 +248,15 @@ impl Sprite {
             .iter()
             .map(|layer| {
                 let mut keys = Vec::with_capacity(width as usize * height as usize);
+                let mut marks = Vec::new();
                 for y in 0..height {
                     for x in 0..width {
-                        keys.push(match map(x, y) {
-                            Some((sx, sy)) => {
-                                layer.keys[sy as usize * self.width as usize + sx as usize]
-                            }
-                            None => EMPTY,
-                        });
+                        let from = map(x, y)
+                            .map(|(sx, sy)| sy as usize * self.width as usize + sx as usize);
+                        keys.push(from.map_or(EMPTY, |i| layer.keys[i]));
+                        if !layer.marks.0.is_empty() {
+                            marks.push(from.map_or(0, |i| layer.marks.get(i)));
+                        }
                     }
                 }
                 Layer {
@@ -260,6 +264,7 @@ impl Sprite {
                     name: layer.name.clone(),
                     keys,
                     palette: layer.palette.clone(),
+                    marks: crate::trace::Marks(marks),
                 }
             })
             .collect();

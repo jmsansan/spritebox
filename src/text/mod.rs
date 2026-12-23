@@ -81,6 +81,16 @@ pub(crate) fn parse(
     limits: &Limits,
     loader: Option<&mut Loader>,
 ) -> (Document, Vec<Error>) {
+    parse_with(text, limits, loader, false)
+}
+
+/// [`parse`], that may keep where each pixel comes from.
+pub(crate) fn parse_with(
+    text: &str,
+    limits: &Limits,
+    loader: Option<&mut Loader>,
+    trace: bool,
+) -> (Document, Vec<Error>) {
     let mut errors = Vec::new();
     if text.len() > limits.max_text_bytes {
         errors.push(Error::at(
@@ -171,6 +181,10 @@ pub(crate) fn parse(
         iso_frame: 0,
         iso_frames: 1,
         cut: Vec::new(),
+        trail: crate::trace::Trail {
+            on: trace,
+            ..Default::default()
+        },
         extra_definitions: 0,
         definitions_seen: 0,
         themes: Vec::new(),
@@ -190,6 +204,7 @@ pub(crate) fn parse(
     walk.file(&mut parser, 0);
     let mut document = parser.resolve();
     document.sources = parser.sources(&files.names);
+    document.trail = std::mem::take(&mut parser.trail);
     let mut errors = parser.errors;
     errors.sort_by_key(|e| e.position);
     for e in &mut errors {
@@ -291,6 +306,8 @@ struct Parser<'a, 'l> {
     figure_work: u64,
     /// The frame of an animated iso that is being read.
     iso_frame: usize,
+    /// Where pixels come from.
+    trail: crate::trace::Trail,
     /// How many it has.
     iso_frames: usize,
     /// Poses and their pieces that reach off the canvas; see [`Sources`].
@@ -955,6 +972,7 @@ impl<'a> Parser<'a, '_> {
             states,
             icon_sets,
             sources: Sources::default(),
+            trail: Default::default(),
         };
         self.resolve_scenes(&mut doc);
         doc

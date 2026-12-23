@@ -57,3 +57,23 @@ animation walk
 
 The full reference: `README.md`, and `docs/figures.md` for rigs and the rest. In the
 repository, `examples/atelier` has creatures, a room, tiles and an interface.
+
+## Drawing with someone watching
+
+`spritebox live FILE` opens a page that shows the art and follows the file. Run it in
+the background and give its address to the person you draw for. They click what they
+mean and write what should change; the note names the lines that drew it.
+
+1. `spritebox notes FILE --wait` prints the open notes, or waits for one:
+
+   ```text
+   #3 on town, frame town.2, pixel 240,358
+     at street.spritebox:541  put van van at=178,140,0
+     > Make it blue, and further back
+   ```
+
+   The line after `at` is what they mean, not only the pixel; each `within` is what it
+   is part of. Its number may have moved since: the text beside it tells.
+2. Change the file, and `look` at the result yourself.
+3. `spritebox notes FILE --done 3 --reply "Blue, and 8 further back"`. Answer also when
+   you did something else, and say why. Then wait again.

@@ -1,5 +1,8 @@
 //! The `spritebox` command: validate and render spritebox files.
 
+mod live;
+mod notes;
+
 use std::fmt::Write as _;
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
@@ -32,6 +35,12 @@ Usage:
   spritebox critique <file> [--strict] [--json]
       Judge what lint does not: form, contrast, one light, and motion. Notes are
       `fix` or `consider`; --strict exits 1 when there is any `fix`.
+  spritebox live <file> [--port <n>]
+      Show the file's art on a page that only this computer can open, and that
+      changes when the file does. Click the art there to leave notes on it.
+  spritebox notes <file> [--wait] [--done <n>]... [--reply <text>]
+      Print the open notes and the lines they are about; --wait waits for one.
+      --done marks notes as done, with what to answer in --reply.
   spritebox guide
       Print how to draw with spritebox, for an assistant to read first.
   spritebox sheet <file> --out <sheet.png> [--sprite <name>]... [--json]
@@ -114,6 +123,19 @@ fn main() -> ExitCode {
     if args.first().is_some_and(|a| a == "guide") {
         print!("{}", include_str!("../docs/agents.md"));
         return ExitCode::SUCCESS;
+    }
+    let own = match args.first().map(String::as_str) {
+        Some("live") => Some(live::run(&args[1..])),
+        Some("notes") => Some(notes::run(&args[1..])),
+        _ => None,
+    };
+    match own {
+        Some(Ok(code)) => return code,
+        Some(Err(message)) => {
+            eprintln!("spritebox: {message}\n\n{USAGE}");
+            return ExitCode::from(EXIT_USAGE);
+        }
+        None => {}
     }
     let options = match parse_args(&args) {
         Ok(options) => options,

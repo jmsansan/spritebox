@@ -12,6 +12,11 @@ pub(crate) struct Grid {
     pub width: u32,
     pub height: u32,
     pub keys: Vec<char>,
+    /// For each pixel, the mark of the item that drew it and the mark it had within
+    /// that item. Empty when nothing is traced.
+    pub marks: Vec<(u32, u32)>,
+    /// The mark of the item being drawn.
+    pub pen: u32,
 }
 
 impl Grid {
@@ -20,6 +25,45 @@ impl Grid {
             width,
             height,
             keys: vec![EMPTY; width as usize * height as usize],
+            marks: Vec::new(),
+            pen: 0,
+        }
+    }
+    /// Keeps where its pixels come from, when `on`.
+    pub fn traced(mut self, on: bool) -> Grid {
+        if on {
+            self.marks = vec![(0, 0); self.keys.len()];
+        }
+        self
+    }
+    /// The marks of a pixel.
+    fn marks_at(&self, x: i64, y: i64) -> (u32, u32) {
+        if x < 0 || y < 0 || x >= self.width as i64 || y >= self.height as i64 {
+            return (0, 0);
+        }
+        let i = y as usize * self.width as usize + x as usize;
+        self.marks.get(i).copied().unwrap_or((0, 0))
+    }
+    /// Changes a key, but not where its pixel comes from.
+    pub fn tint(&mut self, x: i64, y: i64, key: char) {
+        let marks = self.marks_at(x, y);
+        self.set(x, y, key);
+        self.mark(x, y, marks);
+    }
+    /// Draws a pixel of `other`.
+    pub fn copy(&mut self, x: i64, y: i64, key: char, other: &Grid, from: (i64, i64)) {
+        self.set(x, y, key);
+        let marks = other.marks_at(from.0, from.1);
+        // One drawn on a grid keeps the item it had there.
+        let outer = if marks.0 == 0 { self.pen } else { marks.0 };
+        self.mark(x, y, (outer, marks.1));
+    }
+    fn mark(&mut self, x: i64, y: i64, marks: (u32, u32)) {
+        if x >= 0 && y >= 0 && x < self.width as i64 && y < self.height as i64 {
+            let i = y as usize * self.width as usize + x as usize;
+            if let Some(m) = self.marks.get_mut(i) {
+                *m = marks;
+            }
         }
     }
     pub fn get(&self, x: i64, y: i64) -> char {
@@ -32,6 +76,7 @@ impl Grid {
     pub fn set(&mut self, x: i64, y: i64, key: char) {
         if x >= 0 && y >= 0 && x < self.width as i64 && y < self.height as i64 {
             self.keys[y as usize * self.width as usize + x as usize] = key;
+            self.mark(x, y, (self.pen, 0));
         }
     }
     /// Draws `other` with its top left corner at `(x, y)`.
@@ -40,7 +85,7 @@ impl Grid {
             for sx in 0..other.width as i64 {
                 let key = other.get(sx, sy);
                 if key != EMPTY {
-                    self.set(x + sx, y + sy, key);
+                    self.copy(x + sx, y + sy, key, other, (sx, sy));
                 }
             }
         }
@@ -50,12 +95,13 @@ impl Grid {
         let before = self.clone();
         for y in 0..self.height as i64 {
             for x in 0..self.width as i64 {
-                if before.get(x, y) == EMPTY
-                    && [(0, -1), (-1, 0), (1, 0), (0, 1)]
-                        .iter()
-                        .any(|&(dx, dy)| before.get(x + dx, y + dy) != EMPTY)
-                {
-                    self.set(x, y, key);
+                if before.get(x, y) != EMPTY {
+                    continue;
+                }
+                let sides = [(0, -1), (-1, 0), (1, 0), (0, 1)];
+                let beside = sides.iter().map(|&(dx, dy)| (x + dx, y + dy));
+                if let Some(at) = beside.into_iter().find(|p| before.get(p.0, p.1) != EMPTY) {
+                    self.copy(x, y, key, &before, at);
                 }
             }
         }

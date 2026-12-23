@@ -7,6 +7,7 @@ use super::sprite::{Body, SpriteDef};
 use super::{Header, Parsed, Parser, check_name, duplicate, size};
 use crate::figure::{self, Bend, Light, Outline, Paint, Part, Point, Shape, Skin};
 use crate::sprite::{EMPTY, Layer};
+use crate::trace::Marks;
 use crate::{ErrorCode, Palette, Sprite};
 
 pub(crate) struct FigureDef<'a> {
@@ -641,7 +642,9 @@ impl<'a> Parser<'a, '_> {
         }
         let (width, height) = (def.width as usize, def.height as usize);
         let mut top = vec![EMPTY; width * height];
+        let mut top_marks = vec![0; if self.trail.on { top.len() } else { 0 }];
         for block in def.pixels.iter().filter(|b| shown(b.name, b.hidden)) {
+            let pen = self.trail.mark(block.name.pos, 0);
             let at = gone(block.name);
             let at = (at.0 + block.at.0 as f64, at.1 + block.at.1 as f64 + down);
             let at = bend.point((at.0 + 0.5, at.1 + 0.5));
@@ -663,7 +666,11 @@ impl<'a> Parser<'a, '_> {
                         && (0..width as i64).contains(&x)
                         && (0..height as i64).contains(&y)
                     {
-                        top[y as usize * width + x as usize] = k;
+                        let i = y as usize * width + x as usize;
+                        top[i] = k;
+                        if let Some(m) = top_marks.get_mut(i) {
+                            *m = pen;
+                        }
                     }
                 }
             }
@@ -686,12 +693,23 @@ impl<'a> Parser<'a, '_> {
         let drawn = figure::draw(&parts, def.width, def.height, def.light, |k| {
             palette.color(k).is_none_or(|c| c.a == 0)
         });
-        let mut layers = vec![Layer::new(
-            Some("parts".into()),
-            drawn.into_iter().map(|k| k.unwrap_or(EMPTY)).collect(),
-        )];
+        let mut marks = Vec::new();
+        if self.trail.on {
+            let places = def.parts.iter().map(|p| p.name.pos);
+            let pens: Vec<u32> = places.map(|p| self.trail.mark(p, 0)).collect();
+            let pen = |cell: &Option<(char, usize)>| cell.map_or(0, |(_, i)| pens[parts[i].id]);
+            marks = drawn.iter().map(pen).collect();
+        }
+        let keys = drawn.into_iter().map(|k| k.map_or(EMPTY, |(k, _)| k));
+        let mut layers = vec![Layer {
+            marks: Marks(marks),
+            ..Layer::new(Some("parts".into()), keys.collect())
+        }];
         if !def.pixels.is_empty() {
-            layers.push(Layer::new(Some("pixels".into()), top));
+            layers.push(Layer {
+                marks: Marks(top_marks),
+                ..Layer::new(Some("pixels".into()), top)
+            });
         }
         let sprite = Sprite {
             name: name.text.to_owned(),

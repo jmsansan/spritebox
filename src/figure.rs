@@ -715,14 +715,14 @@ struct Mark {
 type Cell = Option<Mark>;
 
 /// Draws `parts`, the farthest first. `None` where nothing is drawn. `cuts` says
-/// whether a key is transparent.
+/// whether a key is transparent. With each key goes the part it belongs to, by place.
 pub(crate) fn draw(
     parts: &[Part],
     width: u32,
     height: u32,
     light: Light,
     cuts: impl Fn(char) -> bool,
-) -> Vec<Option<char>> {
+) -> Vec<Option<(char, usize)>> {
     let toward = light.vector();
     let mut cells: Vec<Cell> = vec![None; width as usize * height as usize];
     for (i, part) in parts.iter().enumerate() {
@@ -751,7 +751,7 @@ pub(crate) fn draw(
         for x in 0..w {
             keys.push(match at(x, y) {
                 Some(m) => match &parts[m.part].paint {
-                    Paint::Key(k) => Some(*k),
+                    Paint::Key(k) => Some((*k, m.part)),
                     Paint::Ramp(own) => {
                         let i = m.part;
                         let ramp = if m.ramp == 0 {
@@ -783,7 +783,7 @@ pub(crate) fn draw(
                                 Some((o.part, line(&parts[o.part], parts[o.part].edge)?))
                             })
                             .max_by_key(|&(part, _)| part);
-                        Some(edge.map_or(ramp[m.step.saturating_sub(drop)], |(_, k)| k))
+                        Some(edge.map_or((ramp[m.step.saturating_sub(drop)], i), |(o, k)| (k, o)))
                     }
                 },
                 None => SIDES
@@ -792,7 +792,7 @@ pub(crate) fn draw(
                     .filter_map(|m| Some((m.part, line(&parts[m.part], parts[m.part].outline)?)))
                     // The nearest part's outline wins where two meet.
                     .max_by_key(|&(i, _)| i)
-                    .map(|(_, k)| k),
+                    .map(|(i, k)| (k, i)),
             });
         }
     }

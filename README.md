@@ -398,6 +398,8 @@ spritebox look art.spritebox --sprite knight_walk --out look.png   # close, to j
 spritebox critique art.spritebox   # form, contrast, one light, motion; see docs/agents.md
 spritebox sheet art.spritebox --out knight.png    # a row per animation, Aseprite JSON
 spritebox gif art.spritebox --sprite knight_walk --scale 4 --out walk.gif
+spritebox live art.spritebox       # a page that follows the file; click the art to leave notes
+spritebox notes art.spritebox --wait   # for whoever draws: read them
 ```
 
 ### Animations
@@ -1014,6 +1016,8 @@ spritebox look <file> [--sprite <name>]... [--scale <n>] --out <file.png>
 spritebox critique <file> [--strict] [--json]
 spritebox sheet <file> [--sprite <name>]... --out <file.png>
 spritebox gif <file> --sprite <name> [--scale <n>] --out <file.gif>
+spritebox live <file> [--port <n>]
+spritebox notes <file> [--wait] [--done <n>]... [--reply <text>]
 spritebox guide
                  [--max-side <n>] [--lint] [--json] [--background <name>] [--camera <x,y>]
                  [--background-mode <mode>] [--background-scale <n>]

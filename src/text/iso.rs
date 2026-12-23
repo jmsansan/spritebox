@@ -21,6 +21,8 @@ pub(crate) struct IsoDef<'a> {
 }
 
 struct Item<'a> {
+    /// Where its name is.
+    pos: crate::Position,
     kind: ItemKind<'a>,
     at: Vec3,
     tone: i32,
@@ -460,6 +462,7 @@ impl<'a> Parser<'a, '_> {
             "`at=`, its size, its materials, `tone=`, `edge=`, `to=` or `during=`",
         )?;
         Ok(Item {
+            pos: name.pos,
             kind,
             at,
             tone,
@@ -512,7 +515,7 @@ impl<'a> Parser<'a, '_> {
         }
         let drawn = self.draw_iso(def, drawings, palette);
         match drawn {
-            Ok(grid) => Some(grid_sprite(name, grid, palette)),
+            Ok(grid) => Some(grid_sprite(name, grid, palette, &mut self.trail)),
             Err(e) => {
                 self.errors.push(e);
                 None
@@ -546,14 +549,16 @@ impl<'a> Parser<'a, '_> {
                 })
             };
         let mut scene = Scene {
-            grid: Grid::new(def.width, def.height),
+            grid: Grid::new(def.width, def.height).traced(self.trail.on),
             origin: def.origin,
             palette,
         };
         for item in &def.items {
+            scene.grid.pen = self.trail.mark(item.pos, 0);
             // Drawn apart when it has an edge, to put it over the rest.
             let behind = item.edge.map(|_| {
-                let empty = Grid::new(def.width, def.height);
+                let mut empty = Grid::new(def.width, def.height).traced(self.trail.on);
+                empty.pen = scene.grid.pen;
                 std::mem::replace(&mut scene.grid, empty)
             });
             match &item.kind {
@@ -817,10 +822,10 @@ impl<'a> Parser<'a, '_> {
         if !self.charge(name, work) {
             return None;
         }
-        let mut grid = Grid::new(w as u32, h as u32);
+        let mut grid = Grid::new(w as u32, h as u32).traced(self.trail.on);
         for (piece, x, y) in placed {
             grid.draw(piece, x - left, y - top);
         }
-        Some(grid_sprite(name, grid, palette))
+        Some(grid_sprite(name, grid, palette, &mut self.trail))
     }
 }

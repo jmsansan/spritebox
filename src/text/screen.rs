@@ -35,7 +35,7 @@ impl<'a> Parser<'a, '_> {
             return None;
         }
         *budget -= pixels;
-        let mut grid = Grid::new(width, height);
+        let mut grid = Grid::new(width, height).traced(self.trail.on);
         for y in 0..map.height() {
             for x in 0..map.width() {
                 let Some(tile) = map.tile(x, y).and_then(|i| set.tile(i)) else {
@@ -50,7 +50,7 @@ impl<'a> Parser<'a, '_> {
                 }
             }
         }
-        Some(grid_sprite(name, grid, set.palette()))
+        Some(grid_sprite(name, grid, set.palette(), &mut self.trail))
     }
 
     pub(super) fn screen(&mut self, node: &Node<'a>) -> Parsed<()> {

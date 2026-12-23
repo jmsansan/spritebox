@@ -251,6 +251,7 @@ impl<'a> Parser<'a, '_> {
                     name: None,
                     keys: pixels,
                     palette: None,
+                    marks: Default::default(),
                 }],
                 slice: None,
             },

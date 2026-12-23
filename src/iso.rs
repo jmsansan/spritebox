@@ -109,7 +109,9 @@ impl Scene<'_> {
                         if key == EMPTY {
                             continue;
                         }
-                        self.palette.shifted(key, shade.shift + tone)
+                        let key = self.palette.shifted(key, shade.shift + tone);
+                        self.grid.copy(x, y, key, t, (u as i64 % w, v as i64 % h));
+                        continue;
                     }
                 };
                 self.grid.set(x, y, key);
@@ -300,7 +302,7 @@ impl Scene<'_> {
                 let dot = DOTS[(y % 4) as usize][(x % 4) as usize];
                 let lit = (gain * (steps as f64 + 2.0) + dot * 0.6).floor() as i32;
                 let shift = lit.min(steps) - steps;
-                self.grid.set(x, y, self.palette.shifted(key, shift));
+                self.grid.tint(x, y, self.palette.shifted(key, shift));
             }
         }
     }
@@ -351,7 +353,7 @@ impl Scene<'_> {
                 let v = (y as f64 + 0.5 - c.1) / (rx / 2.0);
                 let key = self.grid.get(x, y);
                 if key != EMPTY && u * u + v * v <= 1.0 {
-                    self.grid.set(x, y, self.palette.shifted(key, steps));
+                    self.grid.tint(x, y, self.palette.shifted(key, steps));
                 }
             }
         }

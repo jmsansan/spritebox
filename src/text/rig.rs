@@ -9,6 +9,7 @@ use super::sprite::{Body, SpriteDef};
 use super::{Header, Parsed, Parser, check_name, duplicate, size};
 use crate::rig::{Grid, Stand, leaves, place};
 use crate::sprite::{EMPTY, Layer};
+use crate::trace::Trail;
 use crate::{ErrorCode, Palette, Sprite};
 
 pub(crate) struct RigDef<'a> {
@@ -76,25 +77,35 @@ pub(super) fn flatten(sprite: &Sprite, palette: &Palette, at: Token) -> Parsed<G
             ),
         ));
     }
-    let mut grid = Grid::new(sprite.width, sprite.height);
+    let traced = sprite.layers.iter().any(|l| !l.marks.0.is_empty());
+    let mut grid = Grid::new(sprite.width, sprite.height).traced(traced);
     for y in 0..sprite.height {
         for x in 0..sprite.width {
             let key = sprite
                 .key(x, y)
                 .filter(|&k| palette.color(k).is_some_and(|c| c.a > 0));
             grid.set(x as i64, y as i64, key.unwrap_or(EMPTY));
+            let layer = if traced { sprite.top_layer(x, y) } else { None };
+            if let Some(layer) = layer {
+                let i = y as usize * sprite.width as usize + x as usize;
+                grid.marks[i] = (0, sprite.layers[layer].marks.get(i));
+            }
         }
     }
     Ok(grid)
 }
 
-pub(super) fn grid_sprite(name: Token, grid: Grid, palette: &Palette) -> Sprite {
+pub(super) fn grid_sprite(name: Token, grid: Grid, palette: &Palette, trail: &mut Trail) -> Sprite {
+    let marks = trail.join(&grid.marks);
     Sprite {
         name: name.text.to_owned(),
         width: grid.width,
         height: grid.height,
         palette: palette.clone(),
-        layers: vec![Layer::new(None, grid.keys)],
+        layers: vec![Layer {
+            marks,
+            ..Layer::new(None, grid.keys)
+        }],
         slice: None,
     }
 }
@@ -458,8 +469,12 @@ impl<'a> Parser<'a, '_> {
                 }
             }
         }
+        let on = self.trail.on;
+        let pens = rig.pieces.iter().map(|p| self.trail.mark(p.name.pos, 0));
+        let pens: Vec<u32> = pens.collect();
         let drawn = |i: usize, down: f64| {
-            let mut out = Grid::new(rig.width, rig.height);
+            let mut out = Grid::new(rig.width, rig.height).traced(on);
+            out.pen = pens[i];
             let change = &pose.changes[i];
             if !change.hide {
                 let pivot = change
@@ -494,7 +509,7 @@ impl<'a> Parser<'a, '_> {
                     .push((name.text.to_owned(), piece.name.text.to_owned()));
             }
         }
-        let mut canvas = Grid::new(rig.width, rig.height);
+        let mut canvas = Grid::new(rig.width, rig.height).traced(on);
         for (i, edge) in edges.iter().enumerate() {
             let mut drawn = drawn(i, down);
             if let Some(edge) = *edge {
@@ -516,7 +531,7 @@ impl<'a> Parser<'a, '_> {
         if let Some(k) = outline {
             canvas.outline(k);
         }
-        Some(grid_sprite(name, canvas, palette))
+        Some(grid_sprite(name, canvas, palette, &mut self.trail))
     }
 }
 

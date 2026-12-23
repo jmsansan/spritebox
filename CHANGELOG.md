@@ -3,6 +3,11 @@
 ## Unreleased
 
 - `figure`: sprites from shaded parts, with one light, plus pixels placed by hand.
+- `spritebox live`: a page, for this computer only, with the art of a file as it
+  changes. A click finds the lines that drew a pixel and leaves a note on them, and
+  `spritebox notes` reads the notes, waits for them and answers them.
+- `Document::parse_traced`, `Document::trace` and `Document::definition`: where each
+  pixel comes from.
 - `tube`, `blob` and `fin` parts, with scales, bellies, stripes and spots that follow
   their shape, inner edges and light sent back from around.
 - `motion`: figures that bend, swing, drift and blink, drawn again for each frame.
