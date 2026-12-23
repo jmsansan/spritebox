@@ -121,6 +121,8 @@ pub struct Document {
     pub(crate) groups: Vec<Group>,
     /// Where the definitions are in the text, for [`Document::lint`].
     pub(crate) sources: crate::lint::Sources,
+    /// Where pixels come from, for [`Document::trace`].
+    pub(crate) trail: crate::trace::Trail,
 }
 
 impl Document {
@@ -158,6 +160,21 @@ impl Document {
         loader: &mut dyn FnMut(&str) -> Result<String>,
     ) -> Result<Self> {
         Self::finish(crate::text::parse(text, limits, Some(loader)))
+    }
+
+    /// [`Document::parse_with_loader`], keeping where each pixel comes from for
+    /// [`Document::trace`], and returning every error.
+    pub fn parse_traced(
+        text: &str,
+        limits: &Limits,
+        loader: &mut dyn FnMut(&str) -> Result<String>,
+    ) -> std::result::Result<Self, Vec<Error>> {
+        let (document, errors) = crate::text::parse_with(text, limits, Some(loader), true);
+        if errors.is_empty() {
+            Ok(document)
+        } else {
+            Err(errors)
+        }
     }
 
     fn finish((document, mut errors): (Self, Vec<Error>)) -> Result<Self> {

@@ -203,6 +203,7 @@ pub(crate) fn assemble(pieces: &[Sprite; 5], scheme: Scheme, mask: u8, name: Str
                 name: None,
                 keys,
                 palette: None,
+                marks: Default::default(),
             })
             .collect(),
         slice: None,

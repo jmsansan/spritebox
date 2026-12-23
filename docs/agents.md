@@ -1,0 +1,79 @@
+# Drawing with spritebox
+
+For an assistant that draws. The tool places pixels exactly; these steps are what
+keeps the art from looking generated.
+
+1. **Decide before drawing.** One palette for the whole game, in ramps of 3 to 5 keys,
+   dark to light. One light, from the top left. One outline: a dark key around each
+   sprite, or none. One size for each kind of thing. Write it as a comment at the top.
+2. **Pick the way to draw.**
+   - `figure`: creatures, characters, plants, props. Build them from `tube`, `blob` and
+     `fin`, the far parts first; give the main ones `edge=auto` and `rim=1`; then paint
+     patches on them with `in=`, and skins such as `scales=` and `belly=`. Finish the
+     face with `pixels`: eyes with a glint are what people look at first.
+   - `motion`: to make a figure swim, breathe, wave, blink or walk, with `feet=`.
+   - Rows of keys: icons, tiles, panels, faces, and anything under 24 pixels.
+   - `rig`: to animate a character, or to put a still one together from pieces, with a
+     single pose. Draw its pieces as rows, without an outline.
+   - `iso`: rooms, furniture and buildings, with textures drawn flat, put together
+     with `put`, and lit with `shadow` and `glow`; `night` with its lamps for the dark.
+3. **Shape first, then light, then detail.** The silhouette alone should say what it
+   is. Then two or three shades for each part, all from one side. Then the few
+   pixels that give it character: an eye, a glint, a buckle.
+4. **Look.** `spritebox look FILE --sprite NAME --out look.png`, and open the picture.
+   Is it clear at 1×? In silhouette? In greys? What looks wrong? Name it, then fix it.
+5. **Check.** `spritebox critique FILE` finds shapes without form, noise, light from
+   two sides and animations that only slide. `spritebox lint FILE` checks the finish:
+   stray pixels, uneven steps. Fix `fix`; weigh the rest. Clean output does not mean
+   good art: step 4 decides.
+6. **Animate with intent.** Anticipate, act, follow through; hold the poses that
+   matter longer. In a walk, one foot is always on the ground: give the rig `feet=`
+   and `ground=`. Watch it: `spritebox gif FILE --sprite NAME --out a.gif`, or its
+   frames side by side with `look`.
+
+Things that give generated art away: every shape a circle or a rectangle, large
+areas of one color, a highlight in the middle of everything, more colors than needed,
+symmetry everywhere, details of the same size all over, frames that slide a drawing.
+
+A rig in short:
+
+```text
+sprite arm 5x6 palette=game
+  ...rows...
+rig hero 48x48 outline=k feet=leg,far_leg ground=46
+  piece far_leg leg:shade(-1) pivot=2.5,0.5 at=26,34
+  piece leg     leg           pivot=2.5,0.5 at=22,34 edge=k
+  piece torso   torso         pivot=5.5,11  at=24,35 edge=k
+  piece arm     arm           pivot=2.5,1   at=21,26 on=torso edge=k
+  pose stand
+  pose step
+    leg turn=-30
+    far_leg turn=26
+    arm turn=20
+animation walk
+  hero.step 8
+  hero.stand 8
+```
+
+The full reference: `README.md`, and `docs/figures.md` for rigs and the rest. In the
+repository, `examples/atelier` has creatures, a room, tiles and an interface.
+
+## Drawing with someone watching
+
+`spritebox live FILE` opens a page that shows the art and follows the file. Run it in
+the background and give its address to the person you draw for. They click what they
+mean and write what should change; the note names the lines that drew it.
+
+1. `spritebox notes FILE --wait` prints the open notes, or waits for one:
+
+   ```text
+   #3 on town, frame town.2, pixel 240,358
+     at street.spritebox:541  put van van at=178,140,0
+     > Make it blue, and further back
+   ```
+
+   The line after `at` is what they mean, not only the pixel; each `within` is what it
+   is part of. Its number may have moved since: the text beside it tells.
+2. Change the file, and `look` at the result yourself.
+3. `spritebox notes FILE --done 3 --reply "Blue, and 8 further back"`. Answer also when
+   you did something else, and say why. Then wait again.

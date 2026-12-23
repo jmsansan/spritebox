@@ -1,0 +1,187 @@
+# Figures, rigs and isometric art
+
+All of these make ordinary sprites, which take modifiers, go in animations, screens
+and atlases, and are drawn with one palette. Lengths may have up to two decimals,
+except the ends of a `line`, which are whole pixels.
+Pixel `(x, y)` covers `x..x+1`, so the middle of a 32-pixel canvas is `16`.
+
+Which to use: a **figure** for creatures, characters, plants and props from about 24
+pixels up, with a **motion** to move it, and rows of keys on top for the face. Draw
+**rows of keys** for icons, tiles, letters and anything smaller. Use a **rig** to pose
+what is drawn in rows, and **iso** for rooms, furniture and buildings.
+
+## Rigs
+
+```text
+rig knight 72x56 outline=k
+  piece leg   k_thigh pivot=2.5,0.5 at=32.5,38.5 edge=k
+  piece foot  k_shin  pivot=2.5,0.5 at=32.5,43.5 on=leg
+  piece torso k_torso pivot=5.5,11  at=34.5,39   edge=k
+  pose stand
+  pose step from=stand
+    all move=0,1
+    leg turn=-30
+    foot turn=10
+  pose half from=stand to=step at=50
+
+animation walk
+  knight.stand 6
+  knight.half 6
+```
+
+- **`piece NAME SPRITE pivot=X,Y at=X,Y`**, the farthest first. `pivot` is in the
+  piece's own pixels; `at` is where the pivot rests on the canvas.
+- **`on=PIECE`**: carried by it when it moves or turns. `at` is still on the canvas.
+- **`edge=K`** draws `K` around the piece where it covers others. The rig's
+  `outline=K` goes around the whole. Draw pieces without an outline of their own.
+- **`hide=yes`**: shown only in poses that say `hide=no`.
+- **`pose NAME [from=POSE [to=POSE at=PERCENT]]`** starts from the rest, a pose, or a
+  mix of two. Its lines set `move=X,Y`, `turn=DEGREES` (clockwise),
+  `use=SPRITE [pivot=X,Y]` and `hide=yes|no` of a piece; `all move=X,Y` moves the rig.
+- A piece's `at` is its place at rest, before anything turns. A carried piece turns with
+  its carrier, and turns add up along the chain: a foot on a shin on a thigh is level
+  when its `turn=` cancels both. `on=` may
+  name a piece written further down.
+- Pieces under about 6 pixels wide break up when they turn. Draw such legs whole, one
+  sprite for each step, and swap them with `use=`.
+- Pose `P` of rig `R` is the sprite `R.P`.
+
+- **`feet=PIECE,... ground=Y`** on the rig keeps the lowest of those pieces standing on
+  row `Y` in every pose, so that feet do not float or sink. `all move=0,-8` then lifts
+  the rig off the ground, for a jump.
+
+Turned pieces are enlarged with Scale2x before they are sampled, so they keep their
+colors and their lines; quarter turns and moves are exact.
+
+## Figures
+
+```text
+figure potion 16x20 light=top-left outline=k
+  part flask  ellipse at=8,13 r=6 ramp=glass
+  part liquid rect at=0,12 size=16x8 ramp=violet in=flask
+  part arm    capsule from=9,19 to=8,24 r=2.6,2.2 ramp=steel mirror=16
+  part roof   polygon 2,20 10,5 30,5 38,20 ramp=red bevel=3
+  part strap  line from=3,4 to=9,8 key=m
+  pixels glint at=5,10
+    .w
+    w.
+```
+
+- A part has `ramp=NAME`, shaded by the light, or `key=K`, flat. A transparent key
+  cuts away what is below.
+- `tone=N` shifts its shading; `in=PART` paints only where that part shows;
+  `mirror=X` repeats it across the vertical line at `X`; `shadow=no` casts nothing on
+  the parts below; `outline=` is `auto` (the darkest shade of each part), `none` or a
+  key, for the figure or a part.
+- `light=` is `top-left`, `top`, `top-right`, `left`, `right` or `front`.
+  `outline=none` on every part leaves the figure without any outline: the figure's own
+  `outline=` is only what its parts use when they do not say.
+- `pixels` go on top of every part; their transparent keys show what is below. They get
+  no outline, and take no `in=`: draw the outline of what sticks out in their rows.
+
+### Bodies, webs and skins
+
+```text
+figure koi 76x52 palette=atelier
+  part tail   fin  14,24 15,28 tips=5,8/1,16/7,25/1,34 ramp=pearl rays=7 notch=2
+  part body   blob 69,27 54,15 28,17 13,27 29,35 58,36 ramp=pearl scales=4 rim=1 edge=auto
+  part patch  blob 20,20 34,15 28,26 ramp=red scales=4 in=body
+  part tongue tube 67,31,0.7 70,35,0.7 69,40,0.5 ramp=gold
+```
+
+- **`tube X,Y,R X,Y,R ...`**: a body along a smooth curve, with its radius at each
+  point: tails, necks, arms, tentacles, horns. Write it from left to right, so that its
+  underside is below.
+- **`blob X,Y X,Y ...`**: a smooth closed curve, puffed up: heads, bodies, leaves, hair.
+- **`fin X,Y ... tips=X,Y/X,Y/...`**: a web from its base to its tips, with `rays=N`
+  across it and `notch=N` pixels cut between them: fins, wings, crests, skirts, fir trees.
+- **`edge=auto|KEY`** draws the part's dark line over what is behind it. **`rim=1`**
+  lights its dark side again, as light sent back from around.
+- Skins follow the shape: **`scales=SIZE`**; **`belly=RAMP,FROM[,RIBS]`**, another ramp
+  below `FROM`, -1 to 1 across the part; **`stripes=RAMP,EVERY,WIDE[,LEAN]`**;
+  **`spots=RAMP,SIZE,PERCENT[,SEED]`**.
+- **`hide=yes`** on a part or a block of pixels: seen only when a motion shows it.
+
+### Motions
+
+```text
+motion koi_swim koi frames=8 ticks=6 rise=4,80,60
+  swing tail 10 40
+  move bubbles 0,-3
+  show shut 6
+```
+
+The figure is bent and drawn again for each frame, so its pixels stay clean. This makes
+the sprites `koi_swim.1` to `koi_swim.8` and a looping animation `koi_swim`.
+
+- **`rise=FAR,LENGTH,HELD`**: points go up and down as a wave `LENGTH` pixels long, by up
+  to `FAR`, more the farther they are from the column `HELD`. **`sway=`** is the same,
+  sideways, from a row. **`bob=FAR`** moves it all up and down.
+- **`swing PART DEGREES [LATER]`** turns a part each way around where it is held: the
+  thick end of a tube, the base of a fin. `LATER` is a delay, in degrees of the cycle.
+- **`swing A,B,C DEGREES`** turns several parts together around where the first is held:
+  a whole leg. **`bend B,C DEGREES [LATER]`** turns only one way, as a knee does; written
+  after the swing that carries it, it follows it.
+- **`feet=A,B`** keeps the lowest of those parts on the ground, so that the body rises and
+  falls over its steps. **`mirror=yes`** walks the other way under the same light: a
+  front and a back make four directions.
+- **`bob=FAR,TIMES`** bobs more than once in a cycle.
+- **`move PART X,Y [LATER]`** drifts a part or a block of pixels.
+- **`show PART FROM-TO`** and **`hide PART FROM-TO`**, by frame: blinks.
+
+## Isometric solids
+
+`x` runs down to the right, `y` down to the left, `z` up; `origin` is where `0,0,0`
+is drawn. One texel of a texture is about one pixel, and columns stay whole. The
+right faces are drawn a shade darker, along the palette's ramps.
+
+```text
+iso cottage 72x72 origin=36,38 outline=k
+  shadow ground at=16,16,0 r=20
+  box walls at=3,3,0 size=26x26x17 top=plaster left=wall_door right=wall_window
+  roof top at=0,0,16 size=32x32x19 ridge=x slope=shingles end=plaster
+  column chimney at=22,8,24 r=3,2.5 height=12 ramp=steel
+  ball bush at=2,30,0 r=5 ramp=leaf
+  sprite sign sign_sprite at=30,16,0
+```
+
+Written order is drawing order: the far and the low first. `box` and `roof` take
+`ramp=NAME` for all faces, or a sprite for each (`top left right`, `slope end`).
+`edge=KEY` draws a line around an item over what is behind it. `glow NAME at= r=` lights
+the ground by a shade, as `shadow` darkens it. `put NAME ISO at=X,Y,Z` places another
+iso written before, its origin there: furniture in a room.
+
+With `frames=N [ticks=N]` an iso is an animation: `NAME.*` in it is the frame of a motion,
+or of another animated iso, for each of its own, as in `put hearth fireplace.* at=0,20,0`.
+
+- **`during=A-B`** has an item there only in those frames. **`to=X,Y,Z`** takes it from
+  `at=` to there meanwhile; for a walk without sliding feet, make it as long as the steps.
+- **`slope NAME at= size=WxDxH side=left|right ramp=|slope=`** is an awning over a wall.
+- **`night NAME steps=N [lights=X,Y,Z,REACH/...]`** darkens what is written before it by
+  `N` shades, less near each light, and never lighter than by day. Keys that are in no
+  ramp keep their color: use them for lit glass.
+- A `box` that is only a band around a wall needs `top=` a transparent sprite, or its top
+  covers what is behind.
+
+`ridge=` is `x`, `y` or `point`. A `column` of `r=8,0` is a cone.
+
+```text
+isomap village tile=32x16
+  legend
+    g grass@0,10
+    H grass@0,10 cottage@0,1
+    . empty
+  map
+    gggg
+    ggHg
+```
+
+Each sprite of a cell stands with the middle of its bottom edge on the tile's near
+corner, shifted by `@DX,DY`. A building of 2×2 tiles goes on its nearest cell.
+
+## Looking, sheets and GIFs
+
+`spritebox look` draws sprites at 1× and enlarged on dark, on light, as a silhouette
+and in greys. `spritebox sheet` writes equal cells, one animation a row, with flips
+applied, and JSON in Aseprite's array format beside it. `spritebox gif` writes one
+animation; colors past 255 are an error.

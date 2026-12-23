@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased
+
+- `figure`: sprites from shaded parts, with one light, plus pixels placed by hand.
+- `spritebox live`: a page, for this computer only, with the art of a file as it
+  changes. A click finds the lines that drew a pixel and leaves a note on them, and
+  `spritebox notes` reads the notes, waits for them and answers them.
+- `Document::parse_traced`, `Document::trace` and `Document::definition`: where each
+  pixel comes from.
+- `tube`, `blob` and `fin` parts, with scales, bellies, stripes and spots that follow
+  their shape, inner edges and light sent back from around.
+- `motion`: figures that bend, swing, drift and blink, drawn again for each frame.
+- Walks: `swing` for several parts, `bend`, `feet=` and `mirror=`.
+- `night` with lights, `slope`, and `to=` and `during=` for people who come and go.
+- Animated `iso`, with `put`, `glow` and `edge=`; tilemaps in screens.
+- `max_scene_work` is 256 Mi by default.
+- `examples/atelier`: creatures, an animated room, an island and an interface.
+- `rig`: hand-drawn pieces posed around their pivots, with poses between poses.
+- `iso` and `isomap`: 2:1 isometric solids, drawn textures on their faces, and maps.
+- `shade(n)` modifier: every key moved along its ramp.
+- `spritebox look`, `sheet` (with Aseprite JSON) and `gif`; `Document::look`, `sheet`
+  and `gif`.
+- `spritebox critique` and `Document::critique`: form, contrast, light and motion.
+- `spritebox guide` prints `docs/agents.md`, how an assistant should draw.
+- `examples/quest`: a knight, monsters, an isometric village and its interface.
+
 ## 0.6.0
 
 The limits found while drawing the concept art of the first game made with

@@ -11,7 +11,7 @@ documentation = "https://docs.rs/spritebox"
 readme = "README.md"
 keywords = ["pixel-art", "sprite", "gamedev", "tilemap", "procedural"]
 categories = ["game-development", "multimedia::images", "graphics", "command-line-utilities"]
-include = ["/Cargo.toml", "/Cargo.lock", "/src/**", "/tests/**", "/examples/*.rs", "/examples/*.spritebox", "/examples/night_shift/**", "/docs/backgrounds.md", "/README.md", "/CHANGELOG.md", "/LICENSE"]
+include = ["/Cargo.toml", "/Cargo.lock", "/src/**", "/tests/**", "/examples/*.rs", "/examples/*.spritebox", "/examples/night_shift/**", "/examples/quest/**", "/examples/atelier/**", "/docs/figures.md", "/docs/agents.md", "/docs/backgrounds.md", "/README.md", "/CHANGELOG.md", "/LICENSE"]
 
 [dependencies]
 

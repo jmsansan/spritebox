@@ -1,7 +1,9 @@
 use super::chain::{self, Chain};
 use super::lex::{Node, Token};
+use super::rig::{flatten, grid_sprite};
 use super::{Header, Parsed, Parser};
-use crate::{ErrorCode, Palette, Screen, ScreenItem, Sprite};
+use crate::rig::Grid;
+use crate::{ErrorCode, Palette, Screen, ScreenItem, Sprite, Tilemap, Tileset};
 pub(super) struct ScreenDef<'a> {
     pub name: Token<'a>,
     width: u32,
@@ -13,6 +15,44 @@ pub(super) struct ScreenDef<'a> {
 }
 
 impl<'a> Parser<'a, '_> {
+    /// A tilemap drawn as one sprite, when `name` is one, within the pixels left.
+    fn map_sprite(
+        &mut self,
+        name: Token<'a>,
+        (tilesets, tilemaps): (&[Tileset], &[Tilemap]),
+        budget: &mut u64,
+    ) -> Option<Sprite> {
+        let map = tilemaps.iter().find(|m| m.name() == name.text)?;
+        let set = tilesets.iter().find(|t| t.name() == map.tileset())?;
+        let (tw, th) = (set.tile_width(), set.tile_height());
+        let (width, height) = (map.width().checked_mul(tw)?, map.height().checked_mul(th)?);
+        let pixels = width as u64 * height as u64;
+        if pixels > *budget {
+            self.errors.push(name.error(
+                ErrorCode::LimitExceeded,
+                "Screens exceed the aggregate pixel limit",
+            ));
+            return None;
+        }
+        *budget -= pixels;
+        let mut grid = Grid::new(width, height).traced(self.trail.on);
+        for y in 0..map.height() {
+            for x in 0..map.width() {
+                let Some(tile) = map.tile(x, y).and_then(|i| set.tile(i)) else {
+                    continue;
+                };
+                match flatten(tile, set.palette(), name) {
+                    Ok(tile) => grid.draw(&tile, (x * tw) as i64, (y * th) as i64),
+                    Err(e) => {
+                        self.errors.push(e);
+                        return None;
+                    }
+                }
+            }
+        }
+        Some(grid_sprite(name, grid, set.palette(), &mut self.trail))
+    }
+
     pub(super) fn screen(&mut self, node: &Node<'a>) -> Parsed<()> {
         let mut header = Header::new(node, "screen")?;
         if header.args.len() != 1 {
@@ -86,6 +126,7 @@ impl<'a> Parser<'a, '_> {
         &mut self,
         palettes: &[Palette],
         sprites: &[Sprite],
+        maps: (&[Tileset], &[Tilemap]),
         budget: &mut u64,
     ) -> Vec<Screen> {
         let defs = std::mem::take(&mut self.screens);
@@ -132,7 +173,9 @@ impl<'a> Parser<'a, '_> {
             *budget -= pixels;
             let mut items = Vec::new();
             for (chain, x, y) in &def.items {
-                let Some(base) = self.chain_base(sprites, chain.base.text).cloned() else {
+                let map = self.map_sprite(chain.base, maps, budget);
+                let base = self.chain_base(sprites, chain.base.text).cloned();
+                let Some(base) = base.or(map) else {
                     let error = if chain.base.text.contains('.') {
                         self.unknown_base(chain.base)
                     } else {

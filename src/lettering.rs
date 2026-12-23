@@ -189,6 +189,7 @@ impl Font {
                 name: Some("text".into()),
                 keys,
                 palette: None,
+                marks: Default::default(),
             }],
             slice: None,
         })

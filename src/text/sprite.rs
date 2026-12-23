@@ -6,7 +6,8 @@ use super::chain::{self, Chain};
 use super::lex::{Node, Token};
 use super::{Header, Parsed, Parser, check_name, check_sprite_name, duplicate, size};
 use crate::lint::{Detail, DrawnLayer, Kind};
-use crate::sprite::{Insets, Layer};
+use crate::sprite::{EMPTY, Insets, Layer};
+use crate::trace::Marks;
 use crate::{Error, ErrorCode, Palette, Position, Sprite};
 
 /// A sprite as written, before names and keys are resolved.
@@ -28,6 +29,15 @@ pub(crate) enum Body<'a> {
         complete: bool,
     },
     Derived(Chain<'a>),
+    /// Shaded parts; false when some line had an error, which was reported.
+    Figure(std::rc::Rc<super::figure::FigureDef<'a>>, bool),
+    /// A figure at one moment of a motion.
+    Moved(std::rc::Rc<super::figure::Motion<'a>>, u32),
+    /// A pose of a rig, by its place.
+    Pose(std::rc::Rc<super::rig::RigDef<'a>>, usize),
+    /// Isometric solids; false as for a figure.
+    Iso(super::iso::IsoDef<'a>, bool),
+    Isomap(super::iso::IsomapDef<'a>),
     /// Noise drawn with a ramp of keys.
     Texture {
         palette: Option<Token<'a>>,
@@ -69,7 +79,7 @@ impl SpriteDef<'_> {
             Body::Texture { ramp, .. } => {
                 Detail::Texture(ramp.iter().filter_map(|t| t.text.chars().next()).collect())
             }
-            Body::Derived(_) | Body::Text(_) => Detail::Other,
+            _ => Detail::Other,
         }
     }
 
@@ -77,7 +87,10 @@ impl SpriteDef<'_> {
     pub(super) fn dependencies(&self) -> Vec<Token<'_>> {
         match &self.body {
             Body::Derived(chain) => vec![chain.base],
-            Body::Texture { .. } | Body::Text(_) => Vec::new(),
+            Body::Pose(rig, i) => rig.chains(*i).iter().map(|c| c.base).collect(),
+            Body::Iso(iso, _) => iso.chains().iter().map(|c| c.base).collect(),
+            Body::Isomap(map) => map.chains().iter().map(|c| c.base).collect(),
+            Body::Texture { .. } | Body::Text(_) | Body::Figure(..) | Body::Moved(..) => Vec::new(),
             Body::Grid { layers, .. } => layers
                 .iter()
                 .filter_map(|l| match &l.source {
@@ -547,6 +560,41 @@ impl<'a> Parser<'a, '_> {
                 sprite.name = def.name.text.to_owned();
                 (sprite, depth)
             }),
+            Body::Pose(..) | Body::Iso(..) | Body::Isomap(_) => {
+                let chains = match &def.body {
+                    Body::Pose(rig, i) => rig.chains(*i),
+                    Body::Iso(iso, _) => iso.chains(),
+                    Body::Isomap(map) => map.chains(),
+                    _ => Vec::new(),
+                };
+                let (mut drawings, mut depth) = (Vec::new(), 0);
+                let count = chains.len();
+                for chain in chains {
+                    if let Some((sprite, d)) = base(self, chain) {
+                        drawings.push(sprite);
+                        depth = depth.max(d);
+                    }
+                }
+                if drawings.len() < count {
+                    return None;
+                }
+                match &def.body {
+                    Body::Pose(rig, i) => self.pose_sprite(def.name, rig, *i, &drawings, palettes),
+                    Body::Iso(iso, ok) => self
+                        .iso_sprite(def.name, iso, &drawings, palettes)
+                        .filter(|_| *ok),
+                    Body::Isomap(map) => self.isomap_sprite(def.name, map, &drawings, palettes),
+                    _ => None,
+                }
+                .map(|sprite| (sprite, depth))
+            }
+            Body::Moved(motion, i) => {
+                self.figure_sprite(def.name, &motion.figure, Some((motion, *i)), palettes)
+            }
+            Body::Figure(figure, ok) => {
+                let sprite = self.figure_sprite(def.name, figure, None, palettes);
+                sprite.filter(|_| *ok)
+            }
             Body::Texture {
                 palette,
                 noise,
@@ -572,12 +620,12 @@ impl<'a> Parser<'a, '_> {
                         Source::Rows(rows) => {
                             let Some(palette) = palette else { continue };
                             match self.keys(rows, palette) {
-                                Some(keys) => out.push(Layer {
-                                    text: false,
-                                    name: layer_name,
-                                    keys,
-                                    palette: None,
-                                }),
+                                Some(keys) => {
+                                    let mut drawn = Layer::new(layer_name, keys);
+                                    let pos = layer.name.unwrap_or(def.name).pos;
+                                    self.mark_layer(&mut drawn, pos);
+                                    out.push(drawn);
+                                }
                                 None => ok = false,
                             }
                         }
@@ -662,8 +710,20 @@ impl<'a> Parser<'a, '_> {
             }
             sprite.slice = Some(insets);
         }
+        for layer in &mut sprite.layers {
+            self.mark_layer(layer, def.name.pos);
+        }
         built[i] = Some(sprite);
         Some(depth)
+    }
+
+    /// Marks a layer that has no marks as drawn by the line at `pos`.
+    pub(super) fn mark_layer(&mut self, layer: &mut Layer, pos: Position) {
+        if self.trail.on && layer.marks.0.is_empty() {
+            let pen = self.trail.mark(pos, 0);
+            let marks = layer.keys.iter().map(|&k| if k == EMPTY { 0 } else { pen });
+            layer.marks = Marks(marks.collect());
+        }
     }
 
     pub(super) fn sprite_palette<'p>(

@@ -343,6 +343,7 @@ same chains name the frames of animations and the layers of sprites.
 | `offset(dx,dy)` | Pixels moved right and down (negative: left and up) within the same size; pixels moved out are lost |
 | `pad(n)` | `n` empty pixels added on every side |
 | `scale(n)` | Every pixel enlarged to an `n` × `n` block, `n` from 2 to 8, with no filtering; slice insets are multiplied by `n` |
+| `shade(n)` | Every key moved `n` steps along the ramp of its palette that has it, `n` from -8 (darker) to 8 |
 | `swap(PALETTE)` | The same keys colored by another palette, which must have every key the sprite uses |
 | `outline(KEY)` | A one-pixel outline of `KEY` on the transparent pixels that share an edge with visible ones, as a new bottom layer; pad first if the shape touches the edges |
 | `size(WxH[,tile])` | Resize a panel while retaining its corners and slice insets; stretch by default |
@@ -383,6 +384,23 @@ shadows do not get darker at overlapping steps. Rust has `Sprite::shadow` and
 `shadow_with`, with `Shadow::Hard` or `Shadow::Long`, and `Sprite::scale` and
 `scale_with`. Growing modifiers enforce image, sprite and layer limits before
 allocating their result.
+
+### Figures, rigs and isometric art
+
+`figure` builds a sprite from shaded shapes, `rig` poses hand-drawn pieces around
+their pivots, `iso` makes 2:1 isometric solids with textures drawn flat, and `isomap`
+lays isometric tiles out. See [docs/figures.md](docs/figures.md) and the example game
+in [examples/quest](examples/quest). `shade(n)` moves every key of a sprite `n` steps
+along its ramp.
+
+```sh
+spritebox look art.spritebox --sprite knight_walk --out look.png   # close, to judge it
+spritebox critique art.spritebox   # form, contrast, one light, motion; see docs/agents.md
+spritebox sheet art.spritebox --out knight.png    # a row per animation, Aseprite JSON
+spritebox gif art.spritebox --sprite knight_walk --scale 4 --out walk.gif
+spritebox live art.spritebox       # a page that follows the file; click the art to leave notes
+spritebox notes art.spritebox --wait   # for whoever draws: read them
+```
 
 ### Animations
 
@@ -994,6 +1012,13 @@ fn art(embedded: &std::collections::HashMap<&str, &str>) -> spritebox::Result<sp
 spritebox check <file> [--json]
 spritebox lint <file> [--strict] [--allow <code>]... [--deny <code>]... [--json]
 spritebox render <file> --out <dir> [--scale <n>] [--padding <n>] [--no-extrude]
+spritebox look <file> [--sprite <name>]... [--scale <n>] --out <file.png>
+spritebox critique <file> [--strict] [--json]
+spritebox sheet <file> [--sprite <name>]... --out <file.png>
+spritebox gif <file> --sprite <name> [--scale <n>] --out <file.gif>
+spritebox live <file> [--port <n>]
+spritebox notes <file> [--wait] [--done <n>]... [--reply <text>]
+spritebox guide
                  [--max-side <n>] [--lint] [--json] [--background <name>] [--camera <x,y>]
                  [--background-mode <mode>] [--background-scale <n>]
 spritebox font <file> --out <font.ttf> [--font <name>] [--family <name>] [--json]
@@ -1172,7 +1197,7 @@ hand-written files and untrusted input; raise them for trusted input.
 | `max_screen_items` | 1024 placements in a screen |
 | `max_scene_commands` | 4096 scene operations and list records |
 | `max_scene_pixels` | 16 Mi retained scene cells and operation images |
-| `max_scene_work` | 64 Mi scene work units per parse/render/export |
+| `max_scene_work` | 256 Mi scene work units per parse/render/export |
 | `max_scatter_attempts` | 1,000,000 candidate attempts per document generation |
 | `max_export_files` | 8192 files, including theme variants |
 | `max_nesting` | 32 levels of palettes copied `from=` others, or of sprites derived from sprites |

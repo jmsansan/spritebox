@@ -7,7 +7,7 @@ use crate::{Error, ErrorCode, Fill, Limits, Palette, Shadow, Sprite};
 
 /// The modifiers, for error messages.
 pub(crate) const MODIFIERS: &str = "`flip_x`, `flip_y`, `rot90`, `rot180`, `rot270`, \
-    `offset(dx,dy)`, `pad(n)`, `scale(n)`, `swap(palette)`, `outline(key)`, `size(WxH)` or \
+    `offset(dx,dy)`, `pad(n)`, `scale(n)`, `shade(n)`, `swap(palette)`, `outline(key)`, `size(WxH)` or \
     `shadow(key,dx,dy)`";
 
 #[derive(Clone, Debug)]
@@ -20,6 +20,8 @@ pub(crate) enum Op<'a> {
     Pad(u32),
     /// Each pixel enlarged to an n × n block, 2 to 8.
     Scale(u32),
+    /// Each key moved along its ramp: darker below 0, lighter above.
+    Shade(i32),
     Swap(Token<'a>),
     Outline(char),
     Size(u32, u32, Fill),
@@ -135,6 +137,7 @@ impl<'a> Chain<'a> {
                 Op::Offset(dx, dy) => name.push_str(&format!("offset({dx},{dy})")),
                 Op::Pad(n) => name.push_str(&format!("pad({n})")),
                 Op::Scale(n) => name.push_str(&format!("scale({n})")),
+                Op::Shade(n) => name.push_str(&format!("shade({n})")),
                 Op::Swap(p) => name.push_str(&format!("swap({})", p.text)),
                 Op::Outline(k) => name.push_str(&format!("outline({k})")),
                 Op::Size(w, h, fill) => name.push_str(&format!(
@@ -237,6 +240,7 @@ impl<'a> Chain<'a> {
                 Op::Scale(n) => sprite
                     .scale_with(*n, limits)
                     .map_err(|e| token.error(e.code, e.message))?,
+                Op::Shade(n) => sprite.shade(*n),
                 Op::Swap(name) => {
                     let palette =
                         palettes
@@ -272,6 +276,15 @@ pub(crate) type PaletteUses = std::collections::BTreeSet<(String, char)>;
 
 /// Parses a chain from one word.
 pub(crate) fn parse<'a>(token: Token<'a>, limits: &Limits) -> Parsed<Chain<'a>> {
+    parse_frames(token, limits, |t| check_sprite_name(t).map(|()| t))
+}
+
+/// As [`parse`], with the sprite's name made from what is written by `name`.
+pub(crate) fn parse_frames<'a>(
+    token: Token<'a>,
+    limits: &Limits,
+    name: impl Fn(Token<'a>) -> Parsed<Token<'a>>,
+) -> Parsed<Chain<'a>> {
     let mut parts = Vec::new();
     let mut depth = 0usize;
     let mut start = 0;
@@ -299,7 +312,7 @@ pub(crate) fn parse<'a>(token: Token<'a>, limits: &Limits) -> Parsed<Chain<'a>> 
     if base.text.is_empty() {
         return Err(base.error(ErrorCode::Syntax, "Expected a sprite's name"));
     }
-    check_sprite_name(base)?;
+    let base = name(base)?;
     let mut ops = Vec::new();
     for &part in &parts[1..] {
         ops.push((part, modifier(part, limits)?));
@@ -366,6 +379,10 @@ fn modifier<'a>(part: Token<'a>, limits: &Limits) -> Parsed<Op<'a>> {
         "scale" => {
             let a = expect(1, "scale(n)")?;
             Ok(Op::Scale(integer(a[0], 2, 8)? as u32))
+        }
+        "shade" => {
+            let a = expect(1, "shade(n)")?;
+            Ok(Op::Shade(integer(a[0], -8, 8)? as i32))
         }
         "swap" => {
             let a = expect(1, "swap(palette)")?;

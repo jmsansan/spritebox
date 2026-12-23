@@ -1,0 +1,54 @@
+; One palette for the whole game: hero, monsters, buildings and interface.
+palette quest
+  .  transparent
+  k  #1b1433
+  w  #f6f2e4
+  a  #2a2f4a
+  b  #4a5675
+  c  #7688a3
+  d  #aebfcb
+  e  #eef4ee
+  ramp steel abcde
+  f  #3d1438
+  g  #741d44
+  h  #b13e53
+  i  #e0674f
+  j  #f9a66c
+  ramp red fghij
+  l  #3b2133
+  m  #6b3d3b
+  n  #a0643f
+  o  #d29a5a
+  ramp wood lmno
+  p  #6b3a2e
+  q  #b8702f
+  r  #f0b541
+  s  #fff0a0
+  ramp gold pqrs
+  t  #7a3b45
+  u  #b8644f
+  v  #e39a6b
+  x  #f8cf9a
+  ramp skin tuvx
+  A  #15303a
+  B  #1f5248
+  C  #35824a
+  D  #7cb34a
+  E  #d0dc6a
+  ramp leaf ABCDE
+  F  #4a3f55
+  G  #8a7c86
+  H  #cfc3ac
+  I  #fbf6e2
+  ramp bone FGHI
+  J  #221a44
+  K  #46307a
+  L  #7a4bb0
+  M  #b57bdc
+  N  #efc0f0
+  ramp violet JKLMN
+  O  #173a66
+  P  #2c6fa8
+  Q  #55b5d4
+  R  #c4f2ee
+  ramp glass OPQR

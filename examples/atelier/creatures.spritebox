@@ -1,0 +1,282 @@
+; Creatures from shapes that follow the body: curves, webs, scales and patches.
+import palette.spritebox
+
+figure koi 76x52 palette=atelier
+  part tail_far fin 15,25 14,28 tips=3,36/2,44/8,46 ramp=pearl rays=4 notch=2 tone=-1
+  part tail fin 14,24 15,28 tips=5,8/1,16/7,25/1,34 ramp=pearl rays=7 notch=2
+  part pelvic_far fin 34,35 28,33 tips=30,43/23,40 ramp=pearl rays=3 tone=-1
+  part dorsal fin 27,18 36,14 48,14 tips=15,11/24,4/36,3/45,8 ramp=pearl rays=8 notch=1.5
+  part body blob 69,27 64,20 54,15 42,13 28,17 15,24 13,27 17,30 29,35 44,38 58,36 66,32 ramp=pearl scales=4 rim=1 edge=auto
+  part patch_a blob 20,20 28,15 34,15 33,22 28,26 22,25 ramp=red scales=4 in=body
+  part patch_b blob 41,10 52,12 55,17 51,23 45,21 41,25 37,20 ramp=red scales=4 in=body
+  part patch_c blob 60,16 68,20 66,24 60,22 ramp=red in=body
+  part patch_d blob 24,31 31,29 33,33 28,37 ramp=red scales=4 in=body
+  part cheek blob 70,27 65,19 57,17 54,24 55,32 60,37 67,33 ramp=pearl in=body edge=m
+  part cheek_red blob 58,14 66,18 65,22 59,21 ramp=red in=cheek
+  part pectoral fin 52,32 48,35 tips=49,46/41,47/36,41 ramp=pearl rays=5 notch=1.5 edge=m
+  part whisker tube 67,31,0.7 70,35,0.7 69,40,0.5 ramp=gold outline=none
+  part whisker_b tube 64,33,0.7 65,38,0.7 62,42,0.5 ramp=gold outline=none
+  part eye ellipse at=62.5,25 r=3 key=0
+  pixels glint at=61,23
+    11
+    1.
+  pixels mouth at=67,30
+    ih.
+
+figure serpent 106x80 palette=atelier
+  part tail_fin fin 8,24 7,27 tips=17,14/22,20/16,27 ramp=aqua rays=4 notch=2
+  part crest_c fin 15,57 24,55 32,48 tips=10,50/20,45/27,40 ramp=aqua rays=6 notch=3
+  part crest_b fin 31,48 40,42 50,43 57,49 tips=27,40/38,32/53,33/63,41 ramp=aqua rays=9 notch=3
+  part crest_a fin 71,52 70,40 71,28 78,20 tips=62,50/60,38/62,24/70,12 ramp=aqua rays=10 notch=3
+  part body tube 8,25,0.8 4,36,2 6,51,3.4 17,62,5 30,59,6 40,50,6.5 50,50,7 60,61,7.4 72,63,7.4 78,51,7 75,37,6 79,25,5.4 87,22,5 ramp=blue scales=7 belly=aqua,0.4,3 rim=1
+  part horn_far tube 82,17,1.8 77,12,1.4 76,6,0.5 ramp=gold tone=-1
+  part ear fin 80,20 79,25 tips=70,16/68,23/72,28 ramp=aqua rays=4 notch=2 edge=auto
+  part jaw blob 84,25 92,26 98,26 97,29 90,31 83,29 ramp=blue tone=-1
+  part head blob 79,22 82,16 88,15 93,19 100,21 101,24 97,26 88,27 81,27 ramp=blue rim=1 edge=auto
+  part brow blob 84,17 88,15 93,18 90,19 85,19 ramp=blue tone=1
+  part horn tube 85,16,2 82,11,1.6 84,6,0.5 ramp=gold edge=auto
+  part whisker tube 98,26,0.7 101,31,0.7 98,36,0.5 ramp=gold outline=none
+  part beard fin 86,30 91,31 tips=82,38/87,37 ramp=aqua rays=3 notch=2 edge=auto
+  pixels eye at=87,19
+    .000.
+    0wx10
+    .0w0.
+  pixels nostril at=98,22
+    a
+  pixels lip at=90,25
+    aaaaaaaaaa
+
+figure octopus 96x76 palette=atelier
+  part arm_f1 tube 17,28,1 13,24,1.6 8,30,2.4 14,40,3.6 26,46,5 40,44,6 ramp=violet tone=-1 belly=aqua,0.45,2
+  part arm_f2 tube 56,44,6 70,46,5 82,40,3.6 88,30,2.4 83,23,1.6 79,27,1 ramp=violet tone=-1 belly=aqua,0.45,2
+  part arm_1 tube 11,67,1 6,68,1.6 5,60,2.4 14,55,3.6 26,56,5 40,48,6.5 ramp=violet belly=aqua,0.35,2 edge=auto
+  part arm_2 tube 57,48,6.5 70,55,5 82,53,3.6 91,58,2.4 90,66,1.6 85,65,1 ramp=violet belly=aqua,0.35,2 edge=auto
+  part arm_3 tube 20,73,2 25,68,3.6 36,62,5 44,50,7 ramp=violet belly=aqua,0.4,2 edge=auto
+  part arm_4 tube 54,50,7 62,62,5 72,67,3.6 78,72,2 ramp=violet belly=aqua,0.4,2 edge=auto
+  part arm_5 tube 48,50,7 49,62,4.8 44,70,3 50,73,1.6 ramp=violet edge=auto
+  part mantle blob 34,42 28,30 27,17 35,6 48,2 61,6 69,17 68,30 62,42 57,49 48,51 39,49 ramp=violet rim=1 edge=auto
+  part spot_a ellipse at=38,12 r=3.4,2.4 key=E in=mantle outline=none
+  part spot_b ellipse at=46,8 r=1.8,1.2 key=E in=mantle outline=none
+  part spot_c ellipse at=60,18 r=2.6,3.2 key=B in=mantle outline=none
+  part spot_d ellipse at=64,26 r=1.4,1.8 key=B in=mantle outline=none
+  part spot_e ellipse at=56,11 r=1.6,1.4 key=C in=mantle outline=none
+  part cheek_l ellipse at=33.5,41.5 r=2.6,1.6 key=k in=mantle outline=none
+  part cheek_r ellipse at=62.5,41.5 r=2.6,1.6 key=k in=mantle outline=none
+  part eye_l ellipse at=38.5,34 r=5,5.6 key=0 edge=B
+  part eye_r ellipse at=57.5,34 r=5,5.6 key=0 edge=B
+  part iris_l ellipse at=38.5,36.6 r=3.4,2.6 key=v in=eye_l outline=none
+  part iris_r ellipse at=57.5,36.6 r=3.4,2.6 key=v in=eye_r outline=none
+  pixels shine_l at=35,30
+    .11.
+    111.
+    11..
+    ....
+    ....
+    ....1
+  pixels shine_r at=54,30
+    .11.
+    111.
+    11..
+    ....
+    ....
+    ....1
+  pixels shut_l at=34,34 hide=yes
+    0.......0
+    .0.....0.
+    ..00000..
+  pixels shut_r at=53,34 hide=yes
+    0.......0
+    .0.....0.
+    ..00000..
+  pixels mouth at=45,42
+    A....A
+    .AjjA.
+    ..AA..
+
+figure turtle 84x60 palette=atelier
+  part flipper_far tube 52,38,5 60,46,4.4 66,54,3 ramp=green tone=-1 scales=5
+  part back_far tube 24,40,4.4 24,48,4 22,54,3.4 ramp=green tone=-1 scales=5
+  part tail tube 14,38,2.5 5,42,0.6 ramp=green
+  part neck tube 54,36,7 66,29,6 ramp=green scales=5 belly=wood,0.4,3
+  part head blob 60,24 64,16 72,14 79,18 82,25 78,31 68,33 61,31 ramp=green rim=1 scales=5 edge=auto
+  part snout blob 70,24 82,22 82,28 77,31 69,31 ramp=wood tone=1 in=head
+  part belly blob 14,36 34,39 58,36 60,41 48,47 28,47 15,42 ramp=wood edge=auto rim=1
+  part shell blob 10,37 14,24 24,13 36,9 48,13 58,24 62,36 48,40 24,41 ramp=wood tone=-1 edge=auto
+  part plate_1 polygon 29,9 41,9 46,20 36,25 26,20 ramp=red in=shell tone=1 bevel=4
+  part plate_2 polygon 43,10 57,19 57,27 48,27 45,21 ramp=red in=shell bevel=4
+  part plate_3 polygon 27,10 25,21 20,28 11,29 14,18 ramp=red in=shell tone=1 bevel=4
+  part plate_4 polygon 26,22 35,26 35,37 23,38 21,30 ramp=red in=shell bevel=4
+  part plate_5 polygon 37,26 46,22 51,29 49,37 37,37 ramp=red in=shell bevel=4
+  part plate_6 polygon 19,30 21,38 9,38 11,31 ramp=red in=shell bevel=4
+  part plate_7 polygon 49,28 57,29 61,37 51,37 ramp=red in=shell bevel=4
+  part lip tube 8,38,1.8 24,41,2.2 48,40,2.2 63,36,1.8 ramp=gold stripes=wood,6,1 edge=auto
+  part flipper tube 44,42,5.6 43,49,5 48,55,4.4 53,56,3 ramp=green scales=5 edge=auto
+  part back_fin tube 18,42,4.6 15,49,4.4 14,55,4 ramp=green scales=5 edge=auto
+  part moss blob 26,10 34,6 42,8 45,13 41,12 39,17 35,13 31,16 29,12 ramp=green edge=auto
+  part bloom ellipse at=37,6 r=3,2.6 ramp=red tone=2 edge=auto
+  part eye ellipse at=71.5,22.5 r=2.8,3.4 key=0
+  pixels glint at=70,20
+    11
+    1.
+  pixels shut at=69,22 hide=yes
+    KKKKK
+    GGGGG
+    KKKKK
+  pixels claws at=11,57
+    x.x.x
+  pixels claws_b at=50,58
+    x.x.x
+  pixels mouth at=74,27
+    .....G
+    GGGGG.
+
+figure angler 92x68 palette=atelier
+  part tail fin 18,30 18,38 tips=4,18/8,34/3,50 ramp=red rays=6 notch=3
+  part fin_low fin 34,54 48,57 tips=26,66/40,66 ramp=red rays=4 notch=2
+  part back fin 28,20 38,14 50,11 tips=18,10/28,2/44,2 ramp=red rays=7 notch=4
+  part body blob 15,34 24,22 38,13 54,10 70,14 79,22 80,30 76,44 68,55 52,60 36,56 24,46 ramp=aqua tone=-1 rim=1 edge=auto spots=blue,3,45,4
+  part gullet blob 54,36 70,29 82,28 80,42 70,51 56,48 ramp=red tone=-2 in=body
+  part jaw tube 48,46,3 56,54,4.6 68,56,5 79,48,4.4 86,37,3 ramp=aqua tone=-1 edge=auto spots=blue,2,35,2 rim=1
+  part lip tube 50,35,2 62,30,2.6 74,27,2.8 82,26,2 ramp=aqua edge=auto
+  part stalk tube 60,12,2 62,4,1.4 74,2,1 84,7,0.8 ramp=aqua edge=auto
+  part glow ellipse at=85,13 r=6 key=N outline=none
+  part lure ellipse at=85,13 r=4 ramp=gold tone=2 outline=v
+  part side_fin fin 34,34 34,43 tips=20,34/18,44/25,50 ramp=red rays=5 notch=2 edge=auto
+  part eye ellipse at=62,22 r=5.4,5.2 ramp=gold tone=2 edge=M
+  part pupil ellipse at=63.5,22.5 r=2.4,3.2 key=0 in=eye
+  pixels glint at=61,20
+    11
+    1.
+  pixels teeth_up at=55,36
+    ....................rr
+    ..............rr....rq
+    .......rr.....rq....q.
+    .rr....rq.....q.......
+    .rq....q..............
+    .q....................
+  pixels teeth_low at=58,43
+    ................r...
+    ...........r....rq..
+    .....r.....rq...rqq.
+    r....rq....rq.......
+    rq...rq.............
+    rq..................
+
+figure jelly 60x80 palette=atelier
+  part arm_a tube 18,34,1.4 14,46,1.2 19,58,1 13,72,0.6 ramp=red tone=1 outline=none
+  part arm_b tube 42,34,1.4 47,46,1.2 41,58,1 48,72,0.6 ramp=red tone=1 outline=none
+  part arm_c tube 24,34,1.4 27,48,1.2 22,62,1 26,77,0.6 ramp=red tone=1 outline=none
+  part arm_d tube 36,34,1.4 32,48,1.2 38,62,1 34,77,0.6 ramp=red tone=1 outline=none
+  part frill_a fin 22,32 29,32 tips=18,48/24,58/28,50 ramp=pearl rays=3 notch=4 edge=auto
+  part frill_b fin 31,32 38,32 tips=32,50/36,60/42,48 ramp=pearl rays=3 notch=4 edge=auto
+  part skirt fin 7,27 30,33 53,27 tips=5,33/18,40/30,41/42,40/55,33 ramp=red rays=11 notch=3 tone=1
+  part bell blob 5,28 8,14 18,5 30,2 42,5 52,14 55,28 44,32 30,34 16,32 ramp=pearl rim=1 edge=h
+  part vein_a tube 18,8,1 12,18,1.4 11,29,1 ramp=red tone=1 in=bell
+  part vein_b tube 26,5,1 23,18,1.4 23,31,1 ramp=red tone=1 in=bell
+  part vein_c tube 35,5,1 38,18,1.4 38,31,1 ramp=red tone=1 in=bell
+  part vein_d tube 43,8,1 49,18,1.4 50,29,1 ramp=red tone=1 in=bell
+  part shine blob 14,14 19,8 25,7 20,12 17,18 key=1 in=bell outline=none
+  pixels eyes at=22,22
+    00...........00
+    01...........01
+    00...........00
+  pixels smile at=27,25
+    h...h
+    .hhh.
+
+figure crab 92x60 palette=atelier
+  part leg_f1 tube 26,38,2.6 14,36,2.2 7,46,1.4 6,52,0.6 ramp=red tone=-1 edge=auto
+  part leg_f2 tube 66,38,2.6 78,36,2.2 85,46,1.4 86,52,0.6 ramp=red tone=-1 edge=auto
+  part leg_1 tube 28,42,2.8 17,43,2.4 13,51,1.6 14,57,0.6 ramp=red edge=auto
+  part leg_2 tube 64,42,2.8 75,43,2.4 79,51,1.6 78,57,0.6 ramp=red edge=auto
+  part leg_3 tube 32,45,2.8 25,49,2.4 23,54,1.6 25,58,0.6 ramp=red edge=auto
+  part leg_4 tube 60,45,2.8 67,49,2.4 69,54,1.6 67,58,0.6 ramp=red edge=auto
+  part arm_l tube 28,34,3 18,32,3.4 14,24,3 ramp=red edge=auto
+  part arm_r tube 64,34,3 74,32,3.4 78,24,3 ramp=red edge=auto
+  part claw_l blob 16,27 8,24 4,14 8,4 14,2 12,9 14,14 20,10 21,4 25,12 23,22 ramp=red rim=1 edge=auto
+  part claw_r blob 76,27 84,24 88,14 84,4 78,2 80,9 78,14 72,10 71,4 67,12 69,22 ramp=red rim=1 edge=auto
+  part stem_l tube 39,26,1.8 37,16,1.6 ramp=red edge=auto
+  part stem_r tube 53,26,1.8 55,16,1.6 ramp=red edge=auto
+  part shell blob 22,36 26,27 36,22 46,21 56,22 66,27 70,36 62,45 46,49 30,45 ramp=red rim=1 edge=auto spots=gold,2,16,9
+  part belly blob 30,42 46,40 62,42 56,47 46,49 36,47 ramp=gold tone=1 in=shell
+  part eye_l ellipse at=36.5,14 r=3.6,4 key=0 edge=g
+  part eye_r ellipse at=55.5,14 r=3.6,4 key=0 edge=g
+  pixels shine_l at=35,11
+    11
+    11
+    ...
+    ...1
+  pixels shine_r at=54,11
+    11
+    11
+    ...
+    ...1
+  pixels smile at=41,34
+    g........g
+    .gg....gg.
+    ...gggg...
+
+figure fox 88x68 palette=atelier
+  part tail tube 28,42,3 18,40,6 9,30,8 8,18,6.6 14,8,3 17,4,0.6 ramp=red tone=1 rim=1
+  part tail_tip tube 7,20,8 9,14,6.6 14,8,3.4 17,3,0.8 ramp=pearl tone=1 in=tail
+  part leg_far_b tube 34,46,4.4 31,54,2.8 34,60,2.2 34,64,2.2 ramp=red tone=-1
+  part leg_far_f tube 58,44,3.8 60,54,2.6 60,64,2.2 ramp=red tone=-1
+  part body blob 24,40 28,32 40,30 54,29 62,30 66,38 62,47 50,49 38,48 28,49 ramp=red tone=1 rim=1 edge=auto
+  part underside blob 34,45 48,44 60,40 66,42 60,49 44,51 ramp=pearl in=body
+  part leg_b tube 30,43,6.4 27,51,3.4 31,57,2.4 30,64,2.4 ramp=red tone=1 edge=auto
+  part leg_f tube 55,43,4.4 55,54,2.8 54,64,2.4 ramp=red tone=1 edge=auto
+  part sock_b tube 30,59,2.6 30,65,2.6 ramp=red tone=-2 in=leg_b
+  part sock_f tube 55,56,3 54,65,2.8 ramp=red tone=-2 in=leg_f
+  part ruff blob 54,28 62,26 70,32 68,40 64,46 60,41 56,42 55,35 ramp=pearl tone=1 edge=h
+  part ear_far polygon 69,14 73,2 77,14 ramp=red tone=-1 bevel=2
+  part head blob 54,20 58,12 66,10 74,12 79,18 86,23 86,26 78,29 68,32 58,29 ramp=red tone=1 rim=1 edge=auto
+  part cheek blob 56,26 66,24 74,24 86,25 80,30 68,33 58,31 ramp=pearl tone=1 in=head
+  part ear polygon 57,15 60,1 68,11 ramp=red tone=1 bevel=2 edge=auto
+  part ear_in polygon 60,13 61,6 65,11 key=h in=ear
+  part nose ellipse at=85.5,23.5 r=2,1.6 key=0
+  part eye ellipse at=71.5,20 r=2.2,2.8 key=0
+  pixels glint at=70,18
+    11
+    1.
+  pixels shut at=69,19 hide=yes
+    jjjjjj
+    0...0j
+    j000jj
+
+motion koi_swim koi frames=8 ticks=6 rise=4,80,60
+  swing pectoral 14
+  swing tail 10 40
+  swing tail_far 10 60
+motion serpent_swim serpent frames=10 ticks=6 rise=5,90,92
+  swing whisker 14
+  swing ear 8 90
+motion octopus_drift octopus frames=10 ticks=7 bob=1.5 rise=5,120,48
+  swing arm_1 6 40
+  swing arm_2 -6 40
+  swing arm_3 6 90
+  swing arm_4 -6 90
+  show shut_l 9
+  show shut_r 9
+motion turtle_walk turtle frames=8 ticks=8 bob=0.6
+  swing flipper 16
+  swing flipper_far -16
+  swing back_fin -14
+  swing back_far 14
+  hide claws 1-8
+  hide claws_b 1-8
+  show shut 6
+motion angler_lurk angler frames=8 ticks=8 bob=1 rise=2,90,70
+  swing stalk 5
+  swing side_fin 16
+  swing jaw 3 60
+motion jelly_float jelly frames=8 ticks=8 bob=2 sway=5,60,10
+motion crab_wave crab frames=8 ticks=6
+  swing claw_l 12
+  swing claw_r -12
+  swing arm_l 4
+  swing arm_r -4
+motion fox_idle fox frames=8 ticks=9
+  swing tail 6
+  swing tail_tip 6
+  swing ear 5 60
+  show shut 6

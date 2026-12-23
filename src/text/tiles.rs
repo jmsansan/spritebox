@@ -839,6 +839,7 @@ impl<'a> Parser<'a, '_> {
                         name: None,
                         keys,
                         palette: None,
+                        marks: Default::default(),
                     }],
                     slice: None,
                 })

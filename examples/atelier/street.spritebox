@@ -1,0 +1,544 @@
+; A corner of the town at night: a cafe under the room, its neighbours, and people
+; passing by. Everything outside is drawn as by day, and `night` leaves it in the dark
+; but for the lamps and what shines through the glass.
+import palette.spritebox
+import room.spritebox
+import people.spritebox
+
+; --- Ground ------------------------------------------------------------------------
+sprite cobble 16x16 palette=atelier
+  ooonoooonnooooon
+  oponnpoonopoonpo
+  ooonooonnooooono
+  nnnnnnnnnnnnnnnn
+  onoooonooonoooon
+  onopoonpoonoppoo
+  onoooonooonooooo
+  nnnnnnnnnnnnnnnn
+  oooonoooonoooono
+  poooonopoonopoon
+  oooonnoooonooonn
+  nnnnnnnnnnnnnnnn
+  onooonooooonoooo
+  onpoonoopoonpooo
+  onooonooooonoooo
+  nnnnnnnnnnnnnnnn
+sprite paving 24x24 palette=atelier
+  pppppppppppopppppppppppo
+  pqqppppppppopqqppppppppo
+  pqpppppppppopqpppppppppo
+  pppppppppppopppppppppppo
+  ppppppppoppopppppppppppo
+  pppppppppppoppppoppppppo
+  pppppppppppopppppppppppo
+  pppoppppppppppppppppoppo
+  pppppppppppopppppppppppo
+  pppppppppppopppppppppppo
+  pppppppppppopppppppppppo
+  oooooooooooooooooooooooo
+  pppppoppppppppppppoppppp
+  qqpppopppppppppqqpoppppp
+  pppppoppppppppppppoppppp
+  pppppopppppoppppppoppppp
+  pppppoppppppppppppoppopp
+  ppoppoppppppppppppoppppp
+  pppppoppppppppppppoppppp
+  pppppoppppppppoppppppppp
+  pppppoppppppppppppoppppp
+  pppppoppppppppppppoppppp
+  pppppoppppppppppppoppppp
+  oooooooooooooooooooooooo
+sprite blank 1x1 palette=atelier
+  .
+
+; --- Walls -------------------------------------------------------------------------
+sprite plaster 32x24 palette=atelier
+  55555555555555555555555555555555
+  55555555555555555555555555555555
+  55555455555555555555555555555555
+  55555555555555555555565555555555
+  55555555555555555555555555555555
+  55555555556555555555555555555555
+  55555555555555555555555555554555
+  55555555555555555554455555555555
+  55555555555555555555555555555555
+  55565555555555555555555555555555
+  55555555555555555555555555555555
+  55555555555554555555555555565555
+  55555555555555555555555555555555
+  55555555555555555555555555555555
+  55555555555555555555555555555555
+  54455555555555555556555555555555
+  55555555555555555555555555555555
+  55555555556555555555555555555555
+  55555555555555555555555554455555
+  55555555555555555555555555555555
+  55555555555555555555555555555555
+  55555455555555555555555555555555
+  55555555555555555565555555555555
+  55555555555555555555555555555555
+sprite stone 16x12 palette=atelier
+  oooooooonooooooo
+  oppoooooopppoooo
+  oooooooonooooooo
+  oooooooonooooooo
+  oooooooonooooooo
+  nnnnnnnnnnnnnnnn
+  ooonooooooooooon
+  opppooopppoooooo
+  ooonooooooooooon
+  ooonooooooooooon
+  ooonooooooooooon
+  nnnnnnnnnnnnnnnn
+sprite slates 12x10 palette=atelier
+  cccccaccccca
+  cdcccacdccca
+  cccccaccccca
+  cccbcacccbca
+  aaaaaaaaaaaa
+  ccaccccccacc
+  ccacdcccacdc
+  ccaccccccacc
+  bcacccbcaccc
+  aaaaaaaaaaaa
+sprite tiles_red 12x10 palette=atelier
+  jjjjjhjjjjjh
+  jkjjjhjkjjjh
+  jjjjjhjjjjjh
+  jjjijhjjjijh
+  hhhhhhhhhhhh
+  jjhjjjjjhjjj
+  jjhjkjjjhjkj
+  jjhjjjjjhjjj
+  ijhjjjijhjjj
+  hhhhhhhhhhhh
+
+; --- Windows and doors ---------------------------------------------------------------
+sprite win 30x28 palette=atelier
+  .......rrrrrrrrrrrrrrrr.......
+  .......pppppppppppppppp.......
+  MMMMMM.rr000000000000rr.MMMMMM
+  MOOOOM.r09999980999998r.MOOOOM
+  MNNNNM.r09999980999998r.MNNNNM
+  MOOOOM.r09999980999988r.MOOOOM
+  MNNNNM.r09999880999988r.MNNNNM
+  MOOOOM.r09999880999888r.MOOOOM
+  MNNNNM.r09998880998888r.MNNNNM
+  MOOOOM.r09998880988888r.MOOOOM
+  MNNNNM.r0rrrrrrrrrrrrrr.MNNNNM
+  MMMMMM.r09988880888888r.MMMMMM
+  MOOOOM.r09888880888888r.MOOOOM
+  MNNNNM.r09888880888888r.MNNNNM
+  MOOOOM.r08888880888888r.MOOOOM
+  MNNNNM.r0888888088888Yr.MNNNNM
+  MOOOOM.r088888808888YYr.MOOOOM
+  MNNNNM.r08888880888YYYr.MNNNNM
+  MOOOOM.r0888888088YYYYr.MOOOOM
+  MNNNNM.r088888Y08YYYYYr.MNNNNM
+  MMMMMM.r000000000000000.MMMMMM
+  ......rrrrrrrrrrrrrrrrrr......
+  .....i.pjppkpppippjpppkp.i....
+  ....iLjIiLkIJjLIiKkLIjJLIji...
+  ....IJKIJIKJILJIKIJLIKJIJKI...
+  ....UVVVVVVVVVVVVVVVVVVVVVU...
+  ....UUUUUUUUUUUUUUUUUUUUUUU...
+  .....TTTTTTTTTTTTTTTTTTTTT....
+sprite win_off 30x28 palette=atelier
+  layer base = win
+  layer glass
+    ..............................
+    ..............................
+    ..............................
+    .........ZZZZZc.ZZZZZc........
+    .........ZZZZcZ.ZZZZcZ........
+    .........ZZZcZZ.ZZZcZZ........
+    .........ZZcZZZ.ZZcZZZ........
+    .........ZZZZZZ.ZZZZZZ........
+    .........ZZZZZZ.ZZZZZZ........
+    .........ZZZZZZ.ZZZZZZ........
+    ..............................
+    .........ZZZZZZ.ZZZZZZ........
+    .........ZZZZZZ.ZZZZZZ........
+    .........ZZZZZZ.ZZZZZZ........
+    .........ZZZZZZ.ZZZZZZ........
+    .........ZZZZZZ.ZZZZZZ........
+    .........ZZZZZZ.ZZZZZZ........
+    .........ZZZZZZ.ZZZZZZ........
+    .........ZZZZZZ.ZZZZZZ........
+    .........ZZZZZZ.ZZZZZZ........
+    ..............................
+    ..............................
+    ..............................
+    ..............................
+    ..............................
+    ..............................
+    ..............................
+    ..............................
+figure shop 42x34 palette=atelier light=front outline=none
+  part frame rect at=0,0 size=42x34 key=M shadow=no
+  part frame_b rect at=1,1 size=40x32 key=O shadow=no
+  part frame_c rect at=1,1 size=40x1 key=P shadow=no
+  part sill rect at=0,26 size=42x8 key=N shadow=no
+  part panel_a rect at=3,28 size=16x4 key=O shadow=no
+  part panel_b rect at=23,28 size=16x4 key=O shadow=no
+  part glass rect at=3,3 size=36x23 key=8 shadow=no
+  part shine polygon 3,3 20,3 9,26 3,26 key=9 shadow=no
+  part shelf rect at=3,14 size=36x1 key=3 shadow=no
+  part low rect at=3,23 size=36x3 key=Y shadow=no
+  part bar rect at=20,3 size=2x23 key=O shadow=no
+  pixels cakes at=5,8
+    ...j.........................j...
+    ..rrr....hh.....33....vv....rrr..
+    .rrrrr..hhhh...3333..vwwv..jjjjj.
+    .jjjjj..rrrr...rrrr..vwwv..rrrrr.
+    .rrrrr...qq.....33...uvvu..jjjjj.
+    .22222..2222...2222..2222..22222.
+  pixels loaves at=5,18
+    ..444....444......444....444....
+    .45554..45554....45554..45554...
+    4565654.4565654.4565654.4565654.
+    4555554.4555554.4555554.4555554.
+    .22222...22222...22222...22222..
+figure door 22x52 palette=atelier light=front outline=none
+  part frame rect at=0,0 size=22x52 key=r shadow=no
+  part transom rect at=3,3 size=16x7 key=8 shadow=no
+  part frame_b rect at=2,12 size=18x40 key=g shadow=no
+  part leaf rect at=3,13 size=16x39 key=i shadow=no
+  part glass rect at=5,15 size=12x18 key=8 shadow=no
+  part shine polygon 5,15 12,15 5,28 key=9 shadow=no
+  part bar rect at=10,15 size=2x18 key=i shadow=no
+  part bar_b rect at=5,23 size=12x1 key=i shadow=no
+  part low rect at=5,36 size=12x12 key=h shadow=no
+  part low_b rect at=6,37 size=10x10 key=i shadow=no
+  part kick rect at=3,49 size=16x3 key=v shadow=no
+  pixels knob at=16,34
+    x
+    v
+  pixels open at=7,24
+    .......
+    rrrrrrr
+    r0r0r0r
+    rrrrrrr
+figure arch 30x36 palette=atelier light=front outline=none
+  part frame blob 0,38 0,12 6,2 15,0 24,2 30,12 30,38 key=r shadow=no
+  part inner blob 3,40 3,13 8,5 15,3 22,5 27,13 27,40 key=2 shadow=no
+  part glass blob 5,40 5,14 9,7 15,5 21,7 25,14 25,40 key=8 shadow=no
+  part shine polygon 5,8 16,4 5,26 key=9 in=glass shadow=no
+  part bar rect at=14,4 size=2x30 key=2 shadow=no
+  part bar_b rect at=4,14 size=22x2 key=2 shadow=no
+  part low rect at=0,31 size=30x5 key=r shadow=no
+  part low_b rect at=0,34 size=30x2 key=o shadow=no
+  pixels books at=6,24
+    .ii.cc...KK.vv...
+    .iiOcc.D.KKhvvc..
+    iiiOccCDcKKhvvcij
+    iiiOccCDcKKhvvcij
+    iiiOccCDcKKhvvcij
+    22222222222222222
+figure small_win 18x24 palette=atelier light=front outline=none
+  part frame rect at=0,0 size=18x24 key=r shadow=no
+  part low rect at=0,21 size=18x3 key=p shadow=no
+  part dark rect at=2,2 size=14x19 key=0 shadow=no
+  part glass rect at=3,3 size=12x17 key=8 shadow=no
+  part shine polygon 3,3 12,3 3,14 key=9 shadow=no
+  part bar rect at=8,3 size=2x17 key=r shadow=no
+  part bar_b rect at=3,10 size=12x2 key=r shadow=no
+sprite small_off 18x24 palette=atelier
+  layer base = small_win
+  layer pane = pane:pad(2)
+figure pane_a 14x20 palette=atelier light=front outline=none
+  part glass rect at=1,1 size=12x17 key=Z
+  part shine line from=2,8 to=8,2 key=c
+  part shine_b line from=2,11 to=10,3 key=c
+  part bar rect at=6,1 size=2x17 key=r
+  part bar_b rect at=1,8 size=12x2 key=r
+sprite pane = pane_a
+sprite awning 12x18 palette=atelier
+  RRRRRRNNNNNN
+  RRRRRRNNNNNN
+  RRRRRRNNNNNN
+  qqqqqqNNNNNN
+  qqqqqqNNNNNN
+  qqqqqqNNNNNN
+  qqqqqqNNNNNN
+  qqqqqqNNNNNN
+  qqqqqqNNNNNN
+  qqqqqqNNNNNN
+  qqqqqqNNNNNN
+  qqqqqqNNNNNN
+  qqqqqqNNNNNN
+  qqqqqqNNNNNN
+  QQQQQQPPPPPP
+  ooooooMMMMMM
+  rrrrrrNNNNNN
+  rrrrrrNNNNNN
+sprite valance 12x5 palette=atelier
+  qqqqqqNNNNNN
+  qqqqqqNNNNNN
+  qqqqqqNNNNNN
+  ppppppMMMMMM
+  ooooooLLLLLL
+figure sign 46x11 palette=atelier light=front outline=none
+  part board rect at=0,0 size=46x11 key=S shadow=no
+  part board_b rect at=1,1 size=44x9 key=T shadow=no
+  part line rect at=2,2 size=42x7 key=S shadow=no
+  pixels cafe at=12,3
+    9999..999..99999.99999
+    9.....9.9..9.....9....
+    9....99999.9999..9999.
+    9....9...9.9.....9....
+    9999.9...9.9.....99999
+
+; --- On the pavement -------------------------------------------------------------------
+figure street_lamp 24x84 palette=atelier outline=0
+  part foot blob 7,83 8,76 16,76 17,83 ramp=green tone=-1
+  part ring rect at=8,72 size=8x4 ramp=green bevel=1
+  part pole capsule from=12,26 to=12,74 r=1.5 ramp=green
+  part ring_b rect at=9,44 size=6x3 ramp=green tone=1 bevel=1
+  part arm fin 12,25 12,29 tips=5,22/5,24 ramp=green
+  part arm_b fin 12,25 12,29 tips=19,22/19,24 ramp=green
+  part glass polygon 6,9 18,9 16,23 8,23 key=8
+  part shine polygon 8,10 13,10 12,21 9,21 key=9
+  part flame ellipse at=12,17 r=1.8,3.4 key=1
+  part post_a line from=6,9 to=8,22 key=H
+  part post_b line from=17,9 to=15,22 key=H
+  part base rect at=7,22 size=10x3 ramp=green bevel=1
+  part lid polygon 4,9 9,3 15,3 20,9 ramp=green tone=1 bevel=2
+  part knob ellipse at=12,2.5 r=1.6 ramp=gold
+figure topiary 26x46 palette=atelier outline=0
+  part stem capsule from=13,24 to=13,36 r=1.4 ramp=wood
+  part ball blob 2,14 5,5 13,1 21,5 24,14 21,23 13,27 5,23 ramp=green rim=1 spots=green,2,45,7
+  part leaf ellipse at=9,9 r=3.4,2.4 ramp=green tone=1 in=ball
+  part leaf_b ellipse at=16,14 r=3,2.2 ramp=green tone=1 in=ball
+  part pot polygon 6,34 20,34 18,45 8,45 ramp=red bevel=3
+  part rim rect at=5,33 size=16x3 ramp=red tone=1 bevel=1 edge=auto
+figure table_set 46x34 palette=atelier outline=0
+  part leg capsule from=23,18 to=23,31 r=1.2 ramp=green tone=-1
+  part foot ellipse at=23,31 r=5,1.8 ramp=green tone=-1
+  part seat_l ellipse at=7,22 r=5,2.4 ramp=wood
+  part back_l capsule from=4,11 to=4,21 r=1.2 ramp=wood
+  part back_l2 capsule from=4,11 to=9,9 r=1.4 ramp=wood
+  part leg_l capsule from=5,24 to=4,32 r=0.9 ramp=wood tone=-1
+  part leg_l2 capsule from=10,24 to=11,32 r=0.9 ramp=wood tone=-1
+  part seat_r ellipse at=39,22 r=5,2.4 ramp=wood
+  part back_r capsule from=42,11 to=42,21 r=1.2 ramp=wood
+  part back_r2 capsule from=42,11 to=37,9 r=1.4 ramp=wood
+  part leg_r capsule from=41,24 to=42,32 r=0.9 ramp=wood tone=-1
+  part leg_r2 capsule from=36,24 to=35,32 r=0.9 ramp=wood tone=-1
+  part cloth blob 12,16 17,12 29,12 34,16 33,22 28,20 23,23 18,20 13,22 ramp=pearl
+  part top ellipse at=23,15 r=11,4 ramp=pearl tone=1 edge=o
+  pixels cups at=16,9
+    ....8......i..
+    ....9.....iJi.
+    .rr.8......I..
+    rrrro.....ccc.
+    .rro....rr.cc.
+    .......rrrro..
+    ........rro...
+figure crate_fruit 26x20 palette=atelier outline=0
+  part back rect at=2,6 size=22x12 ramp=wood tone=-1
+  part f1 ellipse at=6,7 r=3 ramp=red tone=1
+  part f2 ellipse at=12,6 r=3 ramp=red tone=1 edge=auto
+  part f3 ellipse at=18,7 r=3 ramp=gold edge=auto
+  part f4 ellipse at=9,9 r=3 ramp=gold edge=auto
+  part f5 ellipse at=15,9 r=3 ramp=green tone=1 edge=auto
+  part f6 ellipse at=20,10 r=3 ramp=red tone=1 edge=auto
+  part slat_a rect at=1,10 size=24x4 ramp=wood tone=1 bevel=1
+  part slat_b rect at=1,15 size=24x4 ramp=wood bevel=1
+
+figure sky 480x420 palette=atelier light=front outline=none
+  part all rect at=0,0 size=480x420 key=b
+  part high blob -40,-40 520,-40 520,90 400,120 240,96 90,124 -40,96 key=a
+  part moon ellipse at=70,44 r=15 key=9
+  part bite ellipse at=77,39 r=13 key=a in=moon
+  part far blob -20,460 -20,210 20,196 60,206 100,190 150,204 330,200 380,186 430,200 500,190 500,460 key=G
+  pixels stars at=20,14
+    1...............................................................r........................1.....................................
+    ....................r..........................................................................................................
+    ..........................................................1....................................................p...............
+    ........p......................................................................................................................
+    .......................................r..........................................1............................................
+  pixels stars_b at=310,20
+    ......1...................................p............................1.....................
+    ..............................................................................................
+    ..........................r..................................................................r
+    ...p..................................................1.......................................
+    ............................................................................p.................
+    ...................1..........................................................................
+  pixels stars_c at=150,60
+    r.........................1....................
+    ...............................................
+    ..........p....................................
+  pixels stars_d at=390,76
+    ...1............................r..............................1.......
+    .......................................................................
+    ....................p..................................................
+  pixels stars_e at=16,110
+    ....r.....................1....................p.......
+    .......................................................
+    ...............r.......................................
+
+; A delivery van, by its side and its front.
+figure van_side 60x36 palette=atelier light=front outline=none
+  part body rect at=0,16 size=60x14 key=j shadow=no
+  part top rect at=0,0 size=60x16 key=r shadow=no
+  part line rect at=0,16 size=60x1 key=x shadow=no
+  part low rect at=0,28 size=60x2 key=h shadow=no
+  part glass_a rect at=4,4 size=14x9 key=Z shadow=no
+  part glass_b rect at=22,4 size=14x9 key=8 shadow=no
+  part glass_c rect at=42,4 size=14x9 key=8 shadow=no
+  part shine_a polygon 4,4 11,4 4,11 key=c shadow=no
+  part shine_b polygon 22,4 29,4 22,11 key=9 shadow=no
+  part shine_c polygon 42,4 49,4 42,11 key=9 shadow=no
+  part seam rect at=39,2 size=1x26 key=o shadow=no
+  part arch_a ellipse at=14,30 r=8 key=g in=body shadow=no
+  part arch_b ellipse at=46,30 r=8 key=g in=body shadow=no
+  part tyre_a ellipse at=14,30 r=6 key=0 shadow=no
+  part tyre_b ellipse at=46,30 r=6 key=0 shadow=no
+  part hub_a ellipse at=14,30 r=3 key=q shadow=no
+  part hub_b ellipse at=46,30 r=3 key=q shadow=no
+  pixels word at=23,18
+    rrrr...rr...r...r
+    r..r..r..r..rr..r
+    r..r..r..r..r.r.r
+    rrrr..rrrr..r..rr
+    r.....r..r..r...r
+    r.....r..r..r...r
+figure van_front 28x36 palette=atelier light=front outline=none
+  part top rect at=0,0 size=28x16 key=r shadow=no
+  part body polygon 0,14 28,14 28,30 0,30 key=j shadow=no
+  part vee polygon 4,14 24,14 14,20 key=q shadow=no
+  part glass_a rect at=3,4 size=10x9 key=8 shadow=no
+  part glass_b rect at=15,4 size=10x9 key=8 shadow=no
+  part shine_a polygon 3,4 9,4 3,11 key=9 shadow=no
+  part shine_b polygon 15,4 21,4 15,11 key=9 shadow=no
+  part light_a ellipse at=5,22 r=2.6 key=9 shadow=no
+  part light_b ellipse at=23,22 r=2.6 key=9 shadow=no
+  part badge ellipse at=14,23 r=2 key=x shadow=no
+  part bumper rect at=0,27 size=28x3 key=q shadow=no
+  part tyre_a rect at=2,30 size=5x6 key=0 shadow=no
+  part tyre_b rect at=21,30 size=5x6 key=0 shadow=no
+iso van 100x90 origin=64,40 palette=atelier outline=0
+  box body at=0,0,0 size=28x60x36 ramp=pearl left=van_front right=van_side
+  box rack at=5,8,36 size=18x40x3 ramp=wood edge=0
+  box load at=7,12,39 size=14x14x8 ramp=honey edge=0
+  box load_b at=7,30,39 size=13x12x6 ramp=wood edge=0
+figure postbox 16x32 palette=atelier outline=0
+  part post rect at=6,20 size=4x11 ramp=blue bevel=1
+  part foot rect at=4,29 size=8x3 ramp=blue bevel=1
+  part body rect at=1,5 size=14x17 ramp=gold bevel=2
+  part lid blob 1,7 3,2 8,1 13,2 15,7 ramp=gold tone=1 edge=auto
+  part slot rect at=4,9 size=8x2 key=0
+  part card rect at=4,13 size=8x5 key=1
+figure cat 22x22 palette=atelier outline=0
+  part tail tube 4,19,1.4 1.8,15,1.4 3.5,10,1.2 ramp=honey tone=-1
+  part body blob 5,20 6,13 11,10 15,13 16,20 11,21 ramp=honey stripes=wood,4,1 rim=1
+  part head ellipse at=14,8 r=5,4.4 ramp=honey tone=1 edge=auto
+  part ear_a polygon 10,5 10,1 13,4 ramp=honey
+  part ear_b polygon 15,4 18,1 18,6 ramp=honey tone=-1
+  pixels face at=12,7
+    0..0
+    .kk.
+motion cat_idle cat frames=8 ticks=9
+  swing tail 14
+
+; --- The street ---------------------------------------------------------------------------
+iso house_right 130x190 origin=62,134 palette=atelier outline=0
+  box walls at=0,0,0 size=50x54x90 ramp=pearl left=stone right=stone
+  box belt at=-1,-1,52 size=52x56x2 ramp=pearl tone=1 top=blank
+  box w1 at=4,54,60 size=18x1x24 top=blank left=small_win right=blank
+  box w2 at=28,54,60 size=18x1x24 top=blank left=small_off right=blank
+  box w3 at=4,54,18 size=18x1x24 top=blank left=small_off right=blank
+  box w4 at=28,54,18 size=18x1x24 top=blank left=small_win right=blank
+  box w5 at=50,4,60 size=1x18x24 top=blank left=blank right=small_off
+  box w6 at=50,31,60 size=1x18x24 top=blank left=blank right=small_win
+  box door at=50,28,0 size=1x22x52 top=blank left=blank right=door
+  box w7 at=50,4,18 size=1x18x24 top=blank left=blank right=small_win
+  box eave at=-3,-3,90 size=56x60x3 ramp=pearl tone=1
+  roof roof at=-3,-3,93 size=56x60x30 ridge=y slope=slates end=stone
+  box chimney at=10,12,110 size=9x9x22 top=brick left=brick right=brick
+  box chimney_top at=9,11,132 size=11x11x3 ramp=pearl
+iso house_left 130x190 origin=66,134 palette=atelier outline=0
+  box walls at=0,0,0 size=54x50x90 ramp=red left=brick right=brick
+  box belt at=-1,-1,52 size=56x52x2 ramp=pearl tone=1 top=blank
+  box w1 at=5,50,60 size=18x1x24 top=blank left=small_win right=blank
+  box w2 at=31,50,60 size=18x1x24 top=blank left=small_win right=blank
+  box door at=5,50,0 size=22x1x52 top=blank left=door right=blank
+  box w4 at=31,50,18 size=18x1x24 top=blank left=small_off right=blank
+  box w5 at=54,5,60 size=1x18x24 top=blank left=blank right=small_win
+  box w6 at=54,28,60 size=1x18x24 top=blank left=blank right=small_off
+  box w7 at=54,5,18 size=1x18x24 top=blank left=blank right=small_win
+  box w8 at=54,28,18 size=1x18x24 top=blank left=blank right=small_win
+  box eave at=-3,-3,90 size=60x56x3 ramp=pearl tone=1
+  roof roof at=-3,-3,93 size=60x56x30 ridge=x slope=slates end=brick
+  box chimney at=34,8,112 size=9x9x20 top=brick left=brick right=brick
+  box chimney_top at=33,7,132 size=11x11x3 ramp=pearl
+
+iso cafe 290x264 origin=140,112 palette=atelier outline=0
+  box walls at=0,0,0 size=128x128x102 ramp=honey left=plaster right=plaster
+  box plinth at=-1,-1,0 size=130x130x4 ramp=pearl tone=-1 top=blank
+  box corner at=124,124,4 size=5x5x96 ramp=pearl
+  box corner_l at=-1,124,4 size=5x5x96 ramp=pearl
+  box corner_r at=124,-1,4 size=5x5x96 ramp=pearl
+  box shop_a at=6,128,6 size=42x1x34 top=blank left=shop right=blank
+  box door_a at=53,128,0 size=22x1x52 top=blank left=door right=blank
+  box shop_b at=80,128,6 size=42x1x34 top=blank left=shop right=blank
+  box arch_a at=128,90,6 size=1x30x36 top=blank left=blank right=arch
+  box arch_b at=128,52,6 size=1x30x36 top=blank left=blank right=arch
+  box door_b at=128,25,0 size=1x22x52 top=blank left=blank right=door
+  box belt at=-1,-1,61 size=131x131x3 ramp=pearl top=blank
+  box win_a at=6,128,68 size=30x1x28 top=blank left=win right=blank
+  box win_b at=50,128,68 size=30x1x28 top=blank left=win_off right=blank
+  box win_c at=92,128,68 size=30x1x28 top=blank left=win right=blank
+  box win_d at=128,92,68 size=1x30x28 top=blank left=blank right=win
+  box win_e at=128,49,68 size=1x30x28 top=blank left=blank right=win
+  box win_f at=128,6,68 size=1x30x28 top=blank left=blank right=win_off
+  slope awn at=2,128,51 size=124x16x10 side=left slope=awning
+  box val at=2,144,46 size=124x1x5 top=blank left=valance right=blank
+  slope awn_r at=128,48,51 size=14x76x10 side=right slope=awning
+  box val_r at=142,48,46 size=1x76x5 top=blank left=blank right=valance
+  box sign at=41,146,53 size=46x1x11 ramp=wood left=sign edge=0
+  box cornice at=-3,-3,99 size=135x135x4 ramp=pearl tone=1
+
+iso ground 480x420 origin=240,196 palette=atelier
+  sprite sky sky at=224,224,0
+  box road at=-34,-34,-8 size=240x240x8 top=cobble left=brick right=brick
+  box walk_r at=140,-34,0 size=66x72x3 ramp=pearl top=paving
+  box walk_l at=-34,140,0 size=72x66x3 ramp=pearl top=paving
+  box walk at=-4,-4,0 size=162x162x3 ramp=pearl top=paving
+  box cross_a at=162,70,0 size=40x6x1 ramp=pearl tone=1
+  box cross_b at=162,81,0 size=40x6x1 ramp=pearl tone=1
+  box cross_c at=162,92,0 size=40x6x1 ramp=pearl tone=1
+  box cross_d at=162,103,0 size=40x6x1 ramp=pearl tone=1
+  box cross_e at=162,114,0 size=40x6x1 ramp=pearl tone=1
+  shadow s1 at=170,24,3 r=24
+  shadow s2 at=24,170,3 r=24
+  put right house_right at=148,-36,3
+  put left house_left at=-36,146,3
+  put cafe cafe at=0,0,3
+  shadow s3 at=100,146,3 r=9
+  shadow s4 at=22,148,3 r=9
+  sprite pot_a topiary at=128,136,3
+  sprite fruit crate_fruit at=139,82,3
+  sprite fruit_b crate_fruit at=139,57,3
+  sprite set_a table_set at=20,150,3
+  sprite set_b table_set at=92,150,3
+  sprite post postbox at=152,122,3
+  sprite pot_c topiary at=44,196,3
+  sprite pot_d topiary at=198,46,3
+
+iso town 480x420 origin=240,196 palette=atelier frames=32 ticks=5
+  put ground ground at=0,0,0
+  sprite mara mara_idle.* at=156,30,3
+  sprite lamp_a street_lamp at=154,154,3
+  sprite lamp_b street_lamp at=152,4,3
+  sprite lamp_c street_lamp at=4,152,3
+  sprite tom_out tomas_sw.* at=178,70,0 to=178,108,0 during=1-16
+  sprite tom_back tomas_ne.* at=178,108,0 to=178,70,0 during=17-32
+  sprite leo_out leo_se.* at=70,180,0 to=108,180,0 during=1-16
+  sprite leo_back leo_nw.* at=108,180,0 to=70,180,0 during=17-32
+  shadow s_van at=192,170,0 r=34
+  put van van at=178,140,0
+  sprite cat cat_idle.* at=132,176,0
+  night night steps=2 lights=154,154,60,64/152,4,60,50/4,152,60,50/60,144,20,58/142,70,20,54/206,8,24,30/8,206,24,30/190,214,10,20/150,34,40,44
+  put room room.* at=0,0,113

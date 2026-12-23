@@ -202,6 +202,7 @@ impl Sprite {
                 name: Some("shadow".into()),
                 keys,
                 palette: None,
+                marks: Default::default(),
             },
         );
         Ok(sprite)

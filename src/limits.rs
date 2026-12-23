@@ -78,7 +78,7 @@ impl Default for Limits {
             max_screen_items: 1024,
             max_scene_commands: 4096,
             max_scene_pixels: 16 * 1024 * 1024,
-            max_scene_work: 64 * 1024 * 1024,
+            max_scene_work: 256 * 1024 * 1024,
             max_scatter_attempts: 1_000_000,
             max_nesting: 32,
             max_image_side: 8192,

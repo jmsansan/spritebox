@@ -193,28 +193,35 @@ mod atlas;
 mod background;
 mod background_builder;
 mod background_export;
+mod critique;
 mod document;
 mod effects;
 mod error;
 mod export;
+mod figure;
 mod font;
 mod image;
+mod iso;
 mod json;
 mod label;
 mod lettering;
 mod limits;
 mod lint;
+mod look;
 mod oklab;
 pub mod png;
 mod preview;
+mod rig;
 mod scene;
 mod screen;
+mod sheet;
 mod sprite;
 mod surface;
 mod text;
 mod texture;
 mod themes;
 mod tiles;
+mod trace;
 mod ttf;
 mod widgets;
 
@@ -229,6 +236,7 @@ pub use background_export::{
     BackgroundExport, BackgroundExportOptions, BackgroundFlatExport, BackgroundLayerExport,
     BackgroundMode,
 };
+pub use critique::{Critique, Measures, Note, NoteCode, Weight};
 pub use document::{Animation, Document, Frame, Group, check, check_with_loader};
 pub use effects::{Fill, Shadow};
 pub use error::{Error, ErrorCode, Position, Result};
@@ -238,9 +246,11 @@ pub use image::{Color, Image};
 pub use lettering::{Align, TextOptions};
 pub use limits::Limits;
 pub use lint::{Lint, LintCode, LintOptions, Warning};
+pub use look::LookOptions;
 pub use preview::PreviewOptions;
 pub use scene::scene_seed;
 pub use screen::{Screen, ScreenItem};
+pub use sheet::Sheet;
 pub use sprite::{Insets, Palette, Ramp, Sprite};
 pub use surface::{
     Axis, Gradient, GradientMode, GradientStop, Primitive, Profile, ProfileOptions, Surface,
@@ -249,4 +259,5 @@ pub use surface::{
 pub use texture::{Dither, Noise, bayer};
 pub use themes::{Theme, ThemeExport};
 pub use tiles::{BLOB_MASKS, Piece, Scheme, Terrain, Tilemap, Tileset, neighbours, reduce};
+pub use trace::{Origin, Trace};
 pub use widgets::{IconSet, StateSet};

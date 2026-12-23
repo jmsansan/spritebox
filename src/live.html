@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>spritebox live</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark;--bg:#17171c;--panel:#1f1f26;--raise:#2b2b34;--line:#383843;--text:#ecebf0;--soft:#a5a3b2;--mark:#ffd166;--bad:#ff8f85;--good:#8fd694}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:grid;grid-template:auto 1fr/230px minmax(0,1fr) 340px;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,sans-serif}
+header{grid-column:1/-1;display:flex;gap:16px;align-items:center;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+header strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#status{color:var(--soft)}#status.bad{color:var(--bad)}
+button,input,textarea{font:inherit;color:inherit}
+button{background:var(--raise);border:1px solid var(--line);border-radius:5px;padding:4px 10px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--soft)}
+button:disabled{opacity:.45;cursor:default}
+button[aria-pressed=true]{border-color:var(--mark)}
+:focus-visible{outline:2px solid var(--mark);outline-offset:1px}
+nav,aside{background:var(--panel);overflow:auto;min-height:0}
+nav{border-right:1px solid var(--line);padding:10px}
+nav input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:5px 8px;margin-bottom:8px}
+nav h2{font-size:12px;font-weight:600;color:var(--soft);margin:14px 6px 4px;overflow-wrap:anywhere}
+nav button{display:flex;gap:9px;align-items:center;width:100%;border-color:transparent;background:none;text-align:left;padding:3px 6px}
+nav button[aria-current=true]{background:var(--raise);border-color:var(--line)}
+nav img{width:28px;height:28px;object-fit:contain;image-rendering:pixelated;flex:none}
+nav span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main{display:flex;flex-direction:column;min-height:0;min-width:0}
+#errors{background:#3a2023;color:#ffd9d5;padding:8px 14px;max-height:9em;overflow:auto;margin:0;list-style:none}
+#stage{flex:1;overflow:auto;display:grid;place-items:center;padding:20px;min-height:0}
+#stage.light{background:#e9e6df}
+#stage.checks{background:repeating-conic-gradient(#33333c 0 25%,#292931 0 50%) 0 0/24px 24px}
+#art{position:relative;cursor:crosshair;flex:none}
+#art canvas{display:block;image-rendering:pixelated}
+#over{position:absolute;inset:0;pointer-events:none}
+#tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:9px 14px;background:var(--panel);border-top:1px solid var(--line)}
+#tools input{flex:1;min-width:80px;accent-color:var(--mark)}
+#tools output{color:var(--soft);font-variant-numeric:tabular-nums;min-width:4.5em}
+#tools #zoom{min-width:2.5em;text-align:center}
+aside{border-left:1px solid var(--line);padding:14px}
+aside h2{font-size:14px;margin:0 0 8px}
+aside h2:not(:first-child){margin-top:26px}
+.soft{color:var(--soft)}p{margin:0 0 10px}
+#path{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+#path button{text-align:left;padding:6px 9px;overflow-wrap:anywhere}
+code{font:12px/1.4 ui-monospace,Menlo,monospace}
+#path small,.note small{display:block;color:var(--soft);overflow-wrap:anywhere}
+textarea{width:100%;min-height:84px;resize:vertical;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:8px;margin-bottom:8px}
+::placeholder{color:var(--soft);opacity:1}
+#send{background:var(--mark);border-color:var(--mark);color:#241c05;font-weight:600}
+.row{display:flex;gap:8px;align-items:center}
+.note{border-top:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere}
+.note p{white-space:pre-wrap;margin:2px 0 6px}
+.note .reply{border-left:2px solid var(--good);padding-left:9px}
+.note button{padding:1px 8px;font-size:12px}
+[hidden]{display:none!important}
+@media(max-width:900px){body{grid-template:auto minmax(320px,60vh) auto auto/1fr;height:auto}nav{order:3;max-height:260px;border:0}aside{border:0}}
+</style>
+<header><strong id="file"></strong><span id="status" role="status">Connecting</span></header>
+<nav aria-label="Drawings"><input id="find" type="search" placeholder="Find a drawing" aria-label="Find a drawing"><div id="list"></div></nav>
+<main>
+  <ul id="errors" hidden></ul>
+  <div id="stage"><div id="art"><canvas id="pic"></canvas><canvas id="over"></canvas></div></div>
+  <div id="tools">
+    <button id="play">Pause</button>
+    <input id="seek" type="range" min="0" value="0" aria-label="Frame"><output id="frame"></output>
+    <button id="out" aria-label="Zoom out">−</button><output id="zoom"></output><button id="in" aria-label="Zoom in">+</button><button id="fit">Fit</button>
+    <button id="back">Background</button>
+    <button id="before" disabled title="Hold to see it as it was before the last change">Hold for before</button>
+  </div>
+</main>
+<aside>
+  <h2>Point at something</h2>
+  <p class="soft" id="hint">Click the art to choose what a note is about, or write one about the whole drawing.</p>
+  <div id="path"></div>
+  <form id="form">
+    <textarea id="text" maxlength="4000" aria-label="What to change" placeholder="What should change?"></textarea>
+    <div class="row"><button id="send">Leave note</button><button type="button" id="clear" hidden>Whole drawing</button><span id="sent" class="soft" role="status"></span></div>
+  </form>
+  <h2>Notes</h2><div id="notes"></div>
+</aside>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const make = (tag, text, cls) => {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+};
+const url = (path, name, version) => `${path}?name=${encodeURIComponent(name)}&v=${version}`;
+const base = path => path.split("/").pop();
+let state = null, view = null, pics = [], old = null, frame = 0, playing = true, showOld = false;
+let zoom = 1, fitted = true, chosen = null, hover = null, noteText = "", busy = false, spent = 0, last = 0;
+const traces = new Map();
+
+async function load(name) {
+  const image = new Image();
+  image.src = url("/image", name, state.version);
+  await image.decode();
+  return image;
+}
+
+function trace(name) {
+  const key = state.version + "/" + name;
+  if (!traces.has(key)) {
+    if (traces.size > 80) traces.clear();
+    traces.set(key, fetch(url("/trace", name, state.version)).then(async r => {
+      if (!r.ok) return null;
+      const t = await r.json(), ids = new Uint32Array(t.width * t.height);
+      for (let i = 0, at = 0; i < t.runs.length; i += 2) { ids.fill(t.runs[i], at, at + t.runs[i + 1]); at += t.runs[i + 1]; }
+      return {width: t.width, height: t.height, ids, paths: t.paths};
+    }).catch(() => null));
+  }
+  return traces.get(key);
+}
+
+let opening = 0;
+async function open(name, keep) {
+  const next = state.views.find(v => v.name === name) || first();
+  const turn = ++opening;
+  if (!next) { view = null; pics = []; draw(); return; }
+  const names = [...new Set(next.frames.map(f => f.name))];
+  const got = new Map();
+  try { await Promise.all(names.map(async n => got.set(n, await load(n)))); } catch { return; }
+  if (turn !== opening) return;
+  const same = keep && view && view.name === next.name;
+  old = same ? {view, pics} : null;
+  view = next;
+  pics = next.frames.map(f => got.get(f.name));
+  if (!same) { frame = 0; spent = 0; playing = true; chosen = null; fitted = true; }
+  frame = Math.min(frame, pics.length - 1);
+  if (location.hash !== "#" + encodeURIComponent(view.name)) history.replaceState(null, "", "#" + encodeURIComponent(view.name));
+  $("before").disabled = !old;
+  if (fitted) fit(); else size();
+  hover = null;
+  if (chosen) await choose(chosen.x, chosen.y, chosen.level);
+  list(); tools(); path(); draw();
+  if (!same) $("list").querySelector("[aria-current=true]")?.scrollIntoView({block: "nearest"});
+}
+// What the file is for: the last thing it animates, or its last screen or sprite.
+const first = () => {
+  const own = state.views.filter(v => !v.file), from = own.length ? own : state.views;
+  return ["animation", "screen", "map", "sprite"].map(k => from.filter(v => v.kind === k).pop()).find(Boolean);
+};
+
+// The least that the zoom changes by: whole pixels of the screen, however sharp.
+const sharp = () => Math.max(1, Math.ceil(window.devicePixelRatio || 1));
+function fit() {
+  if (!view) return;
+  const s = $("stage");
+  zoom = Math.max(1, Math.min(16, Math.floor(Math.min((s.clientWidth - 40) / view.width, (s.clientHeight - 40) / view.height) * sharp()) / sharp()));
+  fitted = true; size();
+}
+function size() {
+  if (!view) return;
+  const pic = $("pic"), over = $("over");
+  pic.width = view.width; pic.height = view.height;
+  over.width = view.width * zoom * sharp(); over.height = view.height * zoom * sharp();
+  for (const c of [pic, over, $("art")]) { c.style.width = view.width * zoom + "px"; c.style.height = view.height * zoom + "px"; }
+  $("zoom").textContent = zoom + "×";
+  draw();
+}
+function draw() {
+  const pic = $("pic"), over = $("over"), g = pic.getContext("2d"), o = over.getContext("2d");
+  g.clearRect(0, 0, pic.width, pic.height); o.clearRect(0, 0, over.width, over.height);
+  if (!view) return;
+  const from = showOld && old ? old : {view, pics};
+  const i = Math.min(frame, from.pics.length - 1), f = from.view.frames[i];
+  g.imageSmoothingEnabled = false;
+  g.save();
+  g.translate(f.flip[0] < 0 ? view.width : 0, f.flip[1] < 0 ? view.height : 0);
+  g.scale(f.flip[0], f.flip[1]);
+  g.drawImage(from.pics[i], 0, 0);
+  g.restore();
+  $("frame").textContent = pics.length > 1 ? `${frame + 1} of ${pics.length}` : "Still";
+  $("seek").value = frame;
+  if (showOld || playing && pics.length > 1) return;
+  if (hover && hover.frame === frame) outline(o, hover, "#ffffff", 0.75);
+  if (chosen && chosen.frame === frame) outline(o, chosen, "#ffd166", 1);
+}
+const stepKey = s => s.file + ":" + s.line;
+function outline(o, pick, color, alpha) {
+  const t = pick.trace, k = $("over").width / view.width, want = pick.path.slice(0, pick.level + 1).map(stepKey);
+  const hit = [false, ...t.paths.map(p => want.every((w, i) => p[i] && stepKey(p[i]) === w))];
+  const f = view.frames[frame], w = t.width, h = t.height;
+  const on = (x, y) => {
+    if (x < 0 || y < 0 || x >= w || y >= h) return false;
+    return hit[t.ids[(f.flip[1] < 0 ? h - 1 - y : y) * w + (f.flip[0] < 0 ? w - 1 - x : x)]];
+  };
+  const lines = new Path2D();
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (!on(x, y)) continue;
+    if (!on(x - 1, y)) { lines.moveTo(x * k, y * k); lines.lineTo(x * k, y * k + k); }
+    if (!on(x + 1, y)) { lines.moveTo(x * k + k, y * k); lines.lineTo(x * k + k, y * k + k); }
+    if (!on(x, y - 1)) { lines.moveTo(x * k, y * k); lines.lineTo(x * k + k, y * k); }
+    if (!on(x, y + 1)) { lines.moveTo(x * k, y * k + k); lines.lineTo(x * k + k, y * k + k); }
+  }
+  o.globalAlpha = alpha; o.lineCap = "square";
+  o.strokeStyle = "#000"; o.lineWidth = Math.max(3, k * 0.6); o.stroke(lines);
+  o.strokeStyle = color; o.lineWidth = Math.max(1.5, k * 0.3); o.stroke(lines);
+  o.globalAlpha = 1;
+}
+
+// x and y are pixels of the sprite as it is written, before it is flipped.
+async function pick(x, y) {
+  const at = frame, name = view.frames[at].name, t = await trace(name);
+  if (!t || !view || view.frames[at]?.name !== name) return null;
+  const id = t.ids[y * t.width + x];
+  return id ? {x, y, frame: at, name, trace: t, path: t.paths[id - 1], level: 0} : null;
+}
+async function choose(x, y, level) {
+  const got = await pick(x, y);
+  if (got) got.level = Math.min(level ?? 0, got.path.length - 1);
+  chosen = got; path(); draw();
+}
+function spot(e) {
+  const r = $("art").getBoundingClientRect(), f = view.frames[frame];
+  let x = Math.floor((e.clientX - r.left) / zoom), y = Math.floor((e.clientY - r.top) / zoom);
+  if (x < 0 || y < 0 || x >= view.width || y >= view.height) return null;
+  if (f.flip[0] < 0) x = view.width - 1 - x;
+  if (f.flip[1] < 0) y = view.height - 1 - y;
+  return [x, y];
+}
+$("art").addEventListener("click", async e => {
+  const at = view && spot(e);
+  if (!at) return;
+  playing = false; tools();
+  // A second click on the same thing goes one step in.
+  const before = chosen, got = await pick(...at);
+  if (got && before && before.frame === got.frame) {
+    const same = before.path.slice(0, before.level + 1).every((s, i) => got.path[i] && stepKey(s) === stepKey(got.path[i]));
+    if (same) got.level = Math.min(before.level + 1, got.path.length - 1);
+  }
+  chosen = got; path(); draw();
+  if (!got) $("hint").textContent = "Nothing is drawn there, or it cannot be traced. Write about the whole drawing instead.";
+});
+let moving = 0;
+$("art").addEventListener("pointermove", async e => {
+  if (!view || playing && pics.length > 1) return;
+  const at = spot(e), turn = ++moving;
+  const got = at && await pick(...at);
+  if (turn !== moving) return;
+  if (got && chosen) got.level = Math.min(chosen.level, got.path.length - 1);
+  hover = got; draw();
+});
+$("art").addEventListener("pointerleave", () => { moving++; hover = null; draw(); });
+
+function path() {
+  const box = $("path"); box.replaceChildren();
+  $("clear").hidden = !chosen;
+  $("hint").textContent = chosen ? "Which one do you mean? Each is part of the one above it." : "Click the art to choose what a note is about, or write one about the whole drawing.";
+  if (!chosen) return;
+  chosen.path.forEach((s, i) => {
+    const b = make("button"); b.type = "button"; b.setAttribute("aria-pressed", i === chosen.level);
+    b.append(make("code", s.text), make("small", `${base(s.file)}, line ${s.line}`));
+    b.onclick = () => { chosen.level = i; path(); draw(); };
+    box.append(b);
+  });
+}
+function list() {
+  const box = $("list"), want = $("find").value.trim().toLowerCase(); box.replaceChildren();
+  let file = null;
+  for (const v of state.views) {
+    if (want && !v.name.toLowerCase().includes(want)) continue;
+    if (v.file !== file) { file = v.file; box.append(make("h2", base(file || state.file))); }
+    const b = make("button"), i = make("img"); i.loading = "lazy"; i.alt = ""; i.src = url("/image", v.frames[0].name, state.version);
+    b.append(i, make("span", v.name)); b.title = `${v.name}, ${v.width} by ${v.height}`;
+    b.setAttribute("aria-current", !!view && v.name === view.name);
+    b.onclick = () => open(v.name);
+    box.append(b);
+  }
+  if (!box.children.length) box.append(make("p", want ? "No drawing has that name." : "The file has no drawings yet.", "soft"));
+}
+function tools() {
+  const many = pics.length > 1;
+  $("play").disabled = $("seek").disabled = !many;
+  $("play").textContent = playing && many ? "Pause" : "Play";
+  $("seek").max = Math.max(0, pics.length - 1);
+}
+function step(n) { if (pics.length > 1) { playing = false; frame = (frame + n + pics.length) % pics.length; hover = null; tools(); draw(); } }
+$("play").onclick = () => { playing = !playing; hover = null; tools(); draw(); };
+$("seek").oninput = e => { playing = false; frame = +e.target.value; hover = null; tools(); draw(); };
+const grow = n => { zoom = Math.max(1, Math.min(32, zoom + (zoom < 4 ? n / sharp() : n))); fitted = false; size(); };
+$("in").onclick = () => grow(1);
+$("out").onclick = () => grow(-1);
+$("fit").onclick = fit;
+$("stage").addEventListener("wheel", e => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); grow(e.deltaY < 0 ? 1 : -1); } }, {passive: false});
+$("back").onclick = () => { const c = $("stage").classList, next = c.contains("light") ? "checks" : c.contains("checks") ? "" : "light"; c.remove("light", "checks"); if (next) c.add(next); };
+const past = on => { showOld = on; draw(); };
+$("before").onpointerdown = () => past(true);
+$("before").onkeydown = e => { if (e.key === " " || e.key === "Enter") past(true); };
+for (const e of ["pointerup", "pointerleave", "pointercancel", "keyup", "blur"]) $("before").addEventListener(e, () => past(false));
+$("find").oninput = list;
+$("clear").onclick = () => { chosen = null; path(); draw(); };
+addEventListener("resize", () => fitted && fit());
+addEventListener("hashchange", () => { const n = decodeURIComponent(location.hash.slice(1)); if (state && n && (!view || n !== view.name)) open(n); });
+addEventListener("keydown", e => {
+  if (e.target.closest("input,textarea,button") && e.key !== "Escape") return;
+  if (e.key === " ") { e.preventDefault(); $("play").click(); }
+  else if (e.key === "ArrowLeft") step(-1);
+  else if (e.key === "ArrowRight") step(1);
+  else if (e.key === "Escape") $("clear").click();
+});
+
+const send = (path, body) => fetch(path, {method: "POST", body: new URLSearchParams(body)});
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  const text = $("text").value.trim();
+  if (!text || !view) { $("text").focus(); return; }
+  const body = {view: view.name, text};
+  if (chosen) Object.assign(body, {frame: chosen.name, x: chosen.x, y: chosen.y, level: chosen.level});
+  $("send").disabled = true;
+  let ok = false;
+  try { ok = (await send("/note", body)).ok; } catch {}
+  $("send").disabled = false;
+  $("sent").textContent = ok ? "Saved" : "The note was not saved. Is spritebox live still running?";
+  if (ok) { $("text").value = ""; setTimeout(() => $("sent").textContent = "", 2500); poll(); }
+};
+$("text").onkeydown = e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) $("form").requestSubmit(); };
+function notes(all) {
+  const box = $("notes"); box.replaceChildren();
+  if (!all.length) box.append(make("p", "None yet.", "soft"));
+  const order = [...all].sort((a, b) => a.done - b.done || b.id - a.id);
+  for (const n of order) {
+    const d = make("div", undefined, "note"), line = n.line.split("  ");
+    d.append(make("small", `${n.done ? "Done" : "Open"}: ${n.view}${n.line ? ", " + base(line[0]).replace(":", " line ") : ""}`), make("p", n.text));
+    if (n.reply) d.append(make("p", n.reply, "reply"));
+    const row = make("div", undefined, "row"), show = make("button", "Show"), del = make("button", "Remove");
+    show.onclick = () => open(n.view);
+    del.onclick = async () => { del.disabled = true; try { await send("/remove", {id: n.id}); } catch {} poll(); };
+    row.append(show, del); d.append(row); box.append(d);
+  }
+}
+async function poll() {
+  if (busy) return;
+  busy = true;
+  try {
+    const p = await (await fetch("/poll")).json(), text = JSON.stringify(p.notes);
+    if (text !== noteText || !state) { noteText = text; notes(p.notes); }
+    if (!state || p.version !== state.version) {
+      state = await (await fetch("/state")).json();
+      traces.clear();
+      $("file").textContent = base(state.file); document.title = base(state.file) + " live";
+      const box = $("errors"); box.hidden = !state.errors.length;
+      box.replaceChildren(...state.errors.map(e => make("li", `${base(e.file)}${e.line ? ", line " + e.line : ""}: ${e.message}`)));
+      if (!(state.errors.length && view)) await open(view ? view.name : decodeURIComponent(location.hash.slice(1)), true);
+    }
+    const bad = state.errors.length > 0;
+    $("status").className = bad ? "bad" : "";
+    $("status").textContent = bad ? "The file has errors. This is the last version that worked." : "Up to date";
+  } catch {
+    $("status").className = "bad"; $("status").textContent = "Not connected. Run spritebox live again.";
+  }
+  busy = false;
+}
+function tick(now) {
+  const gone = Math.min(250, now - last); last = now;
+  if (view && playing && pics.length > 1 && !showOld) {
+    spent += gone;
+    let moved = false;
+    for (let long; spent >= (long = view.frames[frame].ticks * 1000 / 60);) { spent -= long; frame = (frame + 1) % pics.length; moved = true; }
+    if (moved) draw();
+  }
+  requestAnimationFrame(tick);
+}
+poll(); setInterval(poll, 500); requestAnimationFrame(tick);
+</script>
+</html>

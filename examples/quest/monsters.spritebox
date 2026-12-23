@@ -1,0 +1,124 @@
+; Monsters and pickups. The slime is a figure: its body is one shape that squashes.
+import palette.spritebox
+
+figure slime_rest 32x28 outline=k
+  part body ellipse at=16,25 r=11,12 ramp=leaf tone=1
+  part ground rect at=0,26 size=32x4 key=.
+  pixels eyes at=12,18
+    kw...kw
+    kk...kk
+    kk...kk
+    .......
+    ..kkk..
+  pixels shine at=10,16
+    .ww
+    w..
+figure slime_low 32x28 outline=k
+  part body ellipse at=16,26 r=13,8 ramp=leaf tone=1
+  part ground rect at=0,26 size=32x4 key=.
+  pixels eyes at=12,20
+    kw...kw
+    kk...kk
+    kk...kk
+    .......
+    ..kkk..
+  pixels shine at=9,20
+    .ww
+    w..
+figure slime_up 32x28 outline=k
+  part body ellipse at=16,15 r=8.5,11.5 ramp=leaf tone=1
+  part ground rect at=0,25 size=32x5 key=.
+  pixels eyes at=12,11
+    kw...kw
+    kk...kk
+    kk...kk
+    .......
+    ..kkk..
+  pixels shine at=11,7
+    .ww
+    w..
+figure slime_top 32x28 outline=k
+  part body ellipse at=16,11 r=10,9 ramp=leaf tone=1
+  part ground rect at=0,18 size=32x12 key=.
+  pixels eyes at=12,8
+    kw...kw
+    kk...kk
+    kk...kk
+    .......
+    ..kkk..
+  pixels shine at=10,5
+    .ww
+    w..
+
+animation slime_hop loop
+  slime_rest 12
+  slime_low 8
+  slime_up 5
+  slime_top 9
+  slime_up:offset(0,2) 5
+  slime_low 7
+  slime_rest 8
+
+figure coin_1 16x16 outline=k
+  part edge ellipse at=8,8 r=6 ramp=gold
+  part groove ellipse at=8,8 r=4.7 key=q shadow=no
+  part face ellipse at=8,8 r=4 ramp=gold tone=1 shadow=no
+  part mark rect at=7,5 size=2x6 key=q shadow=no
+figure coin_2 16x16 outline=k
+  part edge ellipse at=8,8 r=4.5,6 ramp=gold
+  part groove ellipse at=8,8 r=3.2,4.7 key=q shadow=no
+  part face ellipse at=8,8 r=2.6,4 ramp=gold tone=1 shadow=no
+  part mark rect at=7,5 size=2x6 key=q shadow=no
+figure coin_3 16x16 outline=k
+  part edge ellipse at=8,8 r=2,6 ramp=gold tone=1
+animation coin_spin loop
+  coin_1 8
+  coin_2 6
+  coin_3 6
+  coin_2:flip_x 6
+
+; A bat drawn as two pieces: the body, and a wing used twice.
+sprite b_body 12x13
+  .k........k.
+  .Lk......kK.
+  .LLk....kKK.
+  .MLLkkkkLKK.
+  .MMLLLLLLKK.
+  .MssLLLssKK.
+  .MksLLLksKK.
+  .LLLLLLLKKK.
+  .LLwkkkwKKJ.
+  ..LLLLKKKJ..
+  ..LLLKKKJJ..
+  ...LLKKJJ...
+  .....KJ.....
+sprite b_wing 15x11
+  ........KKKKK..
+  .....KKKLLLLLK.
+  ...KKLLLJLLLLLK
+  .KKLLLLJLLLJLLK
+  KLLLLLLJLLLJLLK
+  .LLLLLJLLLLJLLK
+  .LLLLLJLLLLJLL.
+  .LJJLLJLLLLJL..
+  .J..JLLJJLLJL..
+  .....JL..JJ.L..
+  ......J.....J..
+rig bat 48x36 outline=k
+  piece wing_l b_wing:flip_x pivot=14,5 at=19,17
+  piece wing_r b_wing:shade(-1) pivot=1,5 at=29,17
+  piece body b_body pivot=6,6 at=24,17 edge=k
+  pose glide
+  pose up
+    body move=0,2
+    wing_l turn=38 move=0,1
+    wing_r turn=-38 move=0,1
+  pose down
+    body move=0,-2
+    wing_l turn=-42 move=0,-1
+    wing_r turn=42 move=0,-1
+animation bat_fly loop
+  bat.up 5
+  bat.glide 4
+  bat.down 6
+  bat.glide 4
