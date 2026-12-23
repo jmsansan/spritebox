@@ -71,3 +71,15 @@ palette atelier
   Y  #f2994a
   Z  #35508c
   ramp honey 234567
+  !  #8a4a44
+  $  #c47a5e
+  %  #eba983
+  &  #fccfa8
+  *  #ffe8cc
+  ramp skin !$%&*
+  +  #3b1d2a
+  -  #6a3834
+  /  #96553f
+  <  #bd7a52
+  >  #dba072
+  ramp umber +-/<>

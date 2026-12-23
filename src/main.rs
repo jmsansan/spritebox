@@ -56,7 +56,8 @@ Usage:
 Options:
   --json        Print diagnostics as JSON on standard output.
   --out <dir>   Directory for output files; created if missing.
-  --scale <n>   Pixels per sprite pixel in the preview, 1..=64 (default 4; 8 for look).
+  --scale <n>   Pixels per sprite pixel in the preview, 1..=64 (default 4, or
+                less when the sheet would be too large; 8 for look).
   --sprite <n>  A sprite or animation for look, sheet or gif; may be repeated.
   --padding <n> Pixels around each sprite and tile in textures, 0..=64 (default 1).
   --no-extrude  Leave the padding transparent instead of copying edge pixels.
@@ -90,6 +91,8 @@ struct Options {
     backgrounds: spritebox::BackgroundExportOptions,
     /// Also write each background PNG enlarged this many times.
     background_scale: Option<u32>,
+    /// The preview is written at the scale asked for, or it is an error.
+    exact_preview: bool,
     screen: Option<String>,
     theme: Option<String>,
     command: String,
@@ -334,6 +337,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     Ok(Options {
         backgrounds,
         background_scale,
+        exact_preview: scale_given || lint || preview,
         screen,
         theme,
         command,
@@ -591,19 +595,43 @@ fn render(
                 )
             })?;
     }
-    let preview = document.preview_with(
-        &PreviewOptions {
-            backgrounds: options.backgrounds.clone(),
-            scale: options.scale,
-            lint: options.lint,
-            ..PreviewOptions::default()
-        },
-        &preview_limits,
-    )?;
+    let sheet = |scale: u32, max_width: u32| {
+        document.preview_with(
+            &PreviewOptions {
+                backgrounds: options.backgrounds.clone(),
+                scale,
+                lint: options.lint,
+                max_width,
+                ..PreviewOptions::default()
+            },
+            &preview_limits,
+        )
+    };
+    let width = PreviewOptions::default().max_width;
+    let mut preview = sheet(options.scale, width);
+    // A file with much art is drawn smaller, and exported even when no sheet holds it,
+    // unless the sheet was asked for.
+    if !options.exact_preview {
+        for (scale, width) in [(2, width * 2), (1, width * 4)] {
+            match &preview {
+                Err(e) if e.code == ErrorCode::LimitExceeded => preview = sheet(scale, width),
+                _ => break,
+            }
+        }
+    }
+    let preview = match preview {
+        Err(e) if e.code == ErrorCode::LimitExceeded && !options.exact_preview => {
+            eprintln!("spritebox: no preview.png, there is too much art for one sheet");
+            None
+        }
+        other => Some(other?),
+    };
     let enlarged = enlarged_backgrounds(&export, options.background_scale, limits)?;
     let mut planned = export.file_names();
     planned.extend(enlarged.iter().map(|(name, _)| name.clone()));
-    planned.push("preview.png".into());
+    if preview.is_some() {
+        planned.push("preview.png".into());
+    }
     let mut names = std::collections::HashSet::new();
     if planned.len() > limits.max_export_files {
         return Err(Error::new(
@@ -621,7 +649,9 @@ fn render(
     }
     let mut files = export.files();
     files.extend(enlarged);
-    files.push(("preview.png".into(), png::encode(&preview)));
+    if let Some(preview) = preview {
+        files.push(("preview.png".into(), png::encode(&preview)));
+    }
     let io = |path: &Path, e: std::io::Error| {
         Error::new(
             ErrorCode::Io,

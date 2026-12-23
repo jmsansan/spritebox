@@ -17,6 +17,10 @@ keeps the art from looking generated.
      single pose. Draw its pieces as rows, without an outline.
    - `iso`: rooms, furniture and buildings, with textures drawn flat, put together
      with `put`, and lit with `shadow` and `glow`; `night` with its lamps for the dark.
+     Give furniture `footprint=` and `turns=`, and look at its four sides; give rooms
+     `order=depth`, and put things on tiles.
+   For a person: three heads tall, narrow shoulders, the face turned a little to one side,
+   and one thing nobody else wears. `examples/atelier/folk.spritebox` has four.
 3. **Shape first, then light, then detail.** The silhouette alone should say what it
    is. Then two or three shades for each part, all from one side. Then the few
    pixels that give it character: an eye, a glint, a buckle.
@@ -56,7 +60,8 @@ animation walk
 ```
 
 The full reference: `README.md`, and `docs/figures.md` for rigs and the rest. In the
-repository, `examples/atelier` has creatures, a room, tiles and an interface.
+repository, `examples/atelier` has creatures, people, furniture, a
+room, a street, tiles and an interface.
 
 ## Drawing with someone watching
 

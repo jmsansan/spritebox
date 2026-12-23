@@ -730,3 +730,27 @@ fn background_scale_writes_enlarged_copies_and_keeps_native_files() {
     );
     assert!(!huge_out.exists());
 }
+
+#[test]
+fn a_file_with_much_art_is_exported_with_a_smaller_preview() {
+    let dir = temp_dir("much-art");
+    let sprites: String = (0..24)
+        .map(|i| {
+            format!("figure f{i} 500x500 palette=p outline=none\n  part a rect at=0,0 size={}x500 key=k shadow=no\n", 400 + i)
+        })
+        .collect();
+    let text = format!("palette p\n  k #000000\n{sprites}");
+    let input = write(&dir, "much.spritebox", &text);
+    let out = dir.join("out");
+    let out = out.to_str().unwrap();
+    let args = ["render", &input, "--out", out, "--max-side", "4096"];
+    let rendered = spritebox(&args);
+    assert!(rendered.status.success(), "{}", stderr(&rendered));
+    assert!(dir.join("out/atlas.png").exists());
+    // Asked for at a scale that no sheet holds, it is still an error.
+    let mut args = args.to_vec();
+    args.extend(["--scale", "8"]);
+    let rendered = spritebox(&args);
+    assert!(!rendered.status.success());
+    assert!(stderr(&rendered).contains("limit_exceeded"));
+}

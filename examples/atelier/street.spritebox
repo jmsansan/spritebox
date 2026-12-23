@@ -3,7 +3,7 @@
 ; but for the lamps and what shines through the glass.
 import palette.spritebox
 import room.spritebox
-import people.spritebox
+import folk.spritebox
 
 ; --- Ground ------------------------------------------------------------------------
 sprite cobble 16x16 palette=atelier
@@ -529,14 +529,14 @@ iso ground 480x420 origin=240,196 palette=atelier
 
 iso town 480x420 origin=240,196 palette=atelier frames=32 ticks=5
   put ground ground at=0,0,0
-  sprite mara mara_idle.* at=156,30,3
+  sprite iris iris_idle.* at=156,30,3
   sprite lamp_a street_lamp at=154,154,3
   sprite lamp_b street_lamp at=152,4,3
   sprite lamp_c street_lamp at=4,152,3
-  sprite tom_out tomas_sw.* at=178,70,0 to=178,108,0 during=1-16
-  sprite tom_back tomas_ne.* at=178,108,0 to=178,70,0 during=17-32
-  sprite leo_out leo_se.* at=70,180,0 to=108,180,0 during=1-16
-  sprite leo_back leo_nw.* at=108,180,0 to=70,180,0 during=17-32
+  sprite nilo_out nilo_sw.* at=178,70,0 to=178,108,0 during=1-16
+  sprite nilo_back nilo_ne.* at=178,108,0 to=178,70,0 during=17-32
+  sprite zoe_out zoe_se.* at=70,180,0 to=108,180,0 during=1-16
+  sprite zoe_back zoe_nw.* at=108,180,0 to=70,180,0 during=17-32
   shadow s_van at=192,170,0 r=34
   put van van at=178,140,0
   sprite cat cat_idle.* at=132,176,0

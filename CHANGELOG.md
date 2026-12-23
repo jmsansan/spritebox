@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- `iso` for games: `footprint=` and `tile=`, a canvas made to measure with `height=`, and
+  `turns=`, which draws a thing from its four sides, with `left_back=`, `right_back=` and
+  `only=`. `order=depth` sorts a scene by pixel, in whatever order it is written.
+- `Document::placements`, `Placement` and `Facing`, and `atlas.iso` in the metadata: where
+  each thing stands on the tiles, and which is behind which.
+- `shadow` and `glow` over a rectangle, with `size=`.
+- `render` draws a smaller preview when the sheet would pass the limits, instead of
+  failing the export, unless `--scale`, `--lint` or `--preview` ask for it.
+- `examples/atelier`: a catalogue of furniture, a flat made from it, four new characters
+  and ten creatures. The characters replace those of the street.
 - `figure`: sprites from shaded parts, with one light, plus pixels placed by hand.
 - `spritebox live`: a page, for this computer only, with the art of a file as it
   changes. A click finds the lines that drew a pixel and leaves a note on them, and
