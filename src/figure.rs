@@ -543,8 +543,10 @@ fn web(
         (x * x + y * y).sqrt()
     };
     let size = |line: &[Point]| line.windows(2).map(|p| far(p[0], p[1])).sum::<f64>();
+    // Measured once: there may be millions of samples.
+    let (inner, outer) = (size(&base), size(&tips));
     let (long, reach) = (
-        size(&base).max(size(&tips)),
+        inner.max(outer),
         (0..=16)
             .map(|i| far(on(&base, i as f64 / 16.0), on(&tips, i as f64 / 16.0)))
             .fold(0.0, f64::max),
@@ -577,8 +579,7 @@ fn web(
             let cell = &mut nearest[y as usize * width as usize + x as usize];
             if cell.is_none_or(|(least, _)| d < least) {
                 // How far the ray is from here, in pixels.
-                let gap =
-                    off.abs() / rays.max(1) as f64 * (size(&base) * (1.0 - v) + size(&tips) * v);
+                let gap = off.abs() / rays.max(1) as f64 * (inner * (1.0 - v) + outer * v);
                 let mut spot =
                     Spot::new([0.0, 0.0, 1.0], t * long, (v - 0.5) * length, length / 2.0);
                 spot.bias = i32::from(v > 0.72) - i32::from(v < 0.25);
