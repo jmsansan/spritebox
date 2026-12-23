@@ -7,7 +7,7 @@ use crate::{Error, ErrorCode, Fill, Limits, Palette, Shadow, Sprite};
 
 /// The modifiers, for error messages.
 pub(crate) const MODIFIERS: &str = "`flip_x`, `flip_y`, `rot90`, `rot180`, `rot270`, \
-    `offset(dx,dy)`, `pad(n)`, `scale(n)`, `shade(n)`, `swap(palette)`, `outline(key)`, `size(WxH)` or \
+    `offset(dx,dy)`, `pad(n)`, `scale(n)`, `shade(n)`, `fill(key)`, `fade(n)`, `swap(palette)`, `outline(key)`, `size(WxH)` or \
     `shadow(key,dx,dy)`";
 
 #[derive(Clone, Debug)]
@@ -22,6 +22,10 @@ pub(crate) enum Op<'a> {
     Scale(u32),
     /// Each key moved along its ramp: darker below 0, lighter above.
     Shade(i32),
+    /// Every pixel in one key.
+    Fill(char),
+    /// So many pixels of a hundred taken away, in a pattern.
+    Fade(u32),
     Swap(Token<'a>),
     Outline(char),
     Size(u32, u32, Fill),
@@ -138,6 +142,8 @@ impl<'a> Chain<'a> {
                 Op::Pad(n) => name.push_str(&format!("pad({n})")),
                 Op::Scale(n) => name.push_str(&format!("scale({n})")),
                 Op::Shade(n) => name.push_str(&format!("shade({n})")),
+                Op::Fill(k) => name.push_str(&format!("fill({k})")),
+                Op::Fade(n) => name.push_str(&format!("fade({n})")),
                 Op::Swap(p) => name.push_str(&format!("swap({})", p.text)),
                 Op::Outline(k) => name.push_str(&format!("outline({k})")),
                 Op::Size(w, h, fill) => name.push_str(&format!(
@@ -241,6 +247,10 @@ impl<'a> Chain<'a> {
                     .scale_with(*n, limits)
                     .map_err(|e| token.error(e.code, e.message))?,
                 Op::Shade(n) => sprite.shade(*n),
+                Op::Fill(key) => sprite
+                    .fill(*key)
+                    .map_err(|e| token.error(e.code, e.message))?,
+                Op::Fade(n) => sprite.fade(*n),
                 Op::Swap(name) => {
                     let palette =
                         palettes
@@ -389,8 +399,12 @@ fn modifier<'a>(part: Token<'a>, limits: &Limits) -> Parsed<Op<'a>> {
             check_name(a[0])?;
             Ok(Op::Swap(a[0]))
         }
-        "outline" => {
-            let a = expect(1, "outline(key)")?;
+        "fade" => {
+            let a = expect(1, "fade(n)")?;
+            Ok(Op::Fade(integer(a[0], 0, 100)? as u32))
+        }
+        "outline" | "fill" => {
+            let a = expect(1, &format!("{name}(key)"))?;
             let mut chars = a[0].text.chars();
             let key = chars.next().unwrap_or(' ');
             if chars.next().is_some() || RESERVED_KEYS.contains(&key) {
@@ -399,7 +413,10 @@ fn modifier<'a>(part: Token<'a>, limits: &Limits) -> Parsed<Op<'a>> {
                     format!("Expected one palette key, not `{}`", a[0].text),
                 ));
             }
-            Ok(Op::Outline(key))
+            Ok(match name {
+                "fill" => Op::Fill(key),
+                _ => Op::Outline(key),
+            })
         }
         "size" => {
             let a = args

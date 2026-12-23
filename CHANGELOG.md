@@ -2,9 +2,18 @@
 
 ## Unreleased
 
+- Motions from key to key: `turn`, `move` and `stretch` with `FRAME:VALUE[:WAY]`, `once`,
+  `hold` for the time of a frame, and `use` for another sprite in some of them.
+- `drag=` on a part: hair, capes and ribbons that come late and settle.
+- `trail`: what a blade leaves in the air. `effect`: slashes, stabs, bursts, rings, dust,
+  sparks and blasts, as animations.
+- `fill(KEY)` and `fade(PERCENT)` modifiers, `Sprite::fill` and `Sprite::fade`.
+- Characters that fight: weapons, ten actions, `sides=`, `trail=` and `spin`.
+- An `iso` has up to 128 frames, and what happens `once` in it starts with its `during=`.
+- `examples/atelier/duel.spritebox`, a practice fight.
 - `character`: people from templates, in four directions, with their walk. `import
-  spritebox:people` brings 6 bodies, 51 clothes, hats, hair styles and things to carry, and
-  7 actions; `body`, `item` and `action` write others. `spritebox library` prints them.
+  spritebox:people` brings 6 bodies, 58 clothes, hats, hair styles, weapons and things to carry, and
+  17 actions; `body`, `item` and `action` write others. `spritebox library` prints them.
 - `spritebox import` and `import_image`: pixel art from a PNG as text, at its own size, with
   a palette in ramps, its sprites apart, or a sheet cut into animations.
 - `spritebox compare`, `Reference` and `Document::compare`: how near art is to the look of a

@@ -64,6 +64,13 @@ and which way it faces. See [home.spritebox](examples/atelier/home.spritebox).
 walk and breathe in four directions. See [cast.spritebox](examples/atelier/cast.spritebox)
 and [how to write one](docs/figures.md#characters).
 
+![Practice in a stone ring: a swordswoman cuts, spins and leaps at a large blue mushroom, with trails, sparks and dust](https://raw.githubusercontent.com/jmsansan/spritebox/main/docs/duel.gif)
+
+**Practice at the mushroom ring**: poses from key to key, hair and scarves that come late,
+blades that leave a trail and an effect for each blow. See
+[duel.spritebox](examples/atelier/duel.spritebox),
+[motions](docs/figures.md#poses-from-key-to-key) and [effects](docs/figures.md#effects).
+
 ![Night Shift: an original rainy city with an animated elevated train, neon signs and a ramen stall](docs/night-shift.gif)
 
 **Night Shift** — an original 480 × 300 pixel-art scene, presented at 3× with
@@ -374,6 +381,8 @@ same chains name the frames of animations and the layers of sprites.
 | `pad(n)` | `n` empty pixels added on every side |
 | `scale(n)` | Every pixel enlarged to an `n` × `n` block, `n` from 2 to 8, with no filtering; slice insets are multiplied by `n` |
 | `shade(n)` | Every key moved `n` steps along the ramp of its palette that has it, `n` from -8 (darker) to 8 |
+| `fill(KEY)` | Every visible pixel in one key: the flash of a blow |
+| `fade(PERCENT)` | That part of the pixels taken away in an ordered pattern, 0 to 100 |
 | `swap(PALETTE)` | The same keys colored by another palette, which must have every key the sprite uses |
 | `outline(KEY)` | A one-pixel outline of `KEY` on the transparent pixels that share an edge with visible ones, as a new bottom layer; pad first if the shape touches the edges |
 | `size(WxH[,tile])` | Resize a panel while retaining its corners and slice insets; stretch by default |
@@ -418,7 +427,8 @@ allocating their result.
 ### Figures, rigs and isometric art
 
 `figure` builds a sprite from shaded shapes, `rig` poses hand-drawn pieces around
-their pivots, `iso` makes 2:1 isometric solids with textures drawn flat, and `isomap`
+their pivots, `motion` moves a figure in waves or from pose to pose, `effect` draws
+slashes, bursts, dust and sparks, `iso` makes 2:1 isometric solids with textures drawn flat, and `isomap`
 lays isometric tiles out. `character` dresses a body from a template, and it walks in four
 directions. An `iso` with `footprint=2x1 turns=sw` is drawn from its four
 sides, `NAME.se` to `NAME.ne`, and says in the metadata where it stands on the tiles.

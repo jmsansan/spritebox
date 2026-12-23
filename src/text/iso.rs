@@ -63,13 +63,16 @@ pub(super) fn front(node: &Node) -> Option<Facing> {
     Some(Facing::named(turns).unwrap_or(Facing::SouthEast))
 }
 
+/// The most frames of an animated iso: a scene is longer than a motion.
+const MOST_FRAMES: usize = 128;
+
 /// The names that an iso makes from its own: what follows it, and the column where each
 /// is kept. One for each side, followed by those of its frames.
 pub(super) fn made_names(node: &Node) -> Vec<(usize, String)> {
     let moving = node.line.tokens.iter();
     let moving = moving.clone().any(|t| t.text.starts_with("frames="));
     let count = if moving {
-        super::figure::frames(node)
+        super::figure::frames_up_to(node, MOST_FRAMES)
     } else {
         0
     };
@@ -277,7 +280,10 @@ impl<'a> Parser<'a, '_> {
             }
         };
         let outline = header.option("outline");
-        let moving = header.option("frames").is_some();
+        let moving = match header.option("frames") {
+            None => false,
+            Some(t) => whole_number(t, 2, MOST_FRAMES as i64).map(|_| true)?,
+        };
         let ticks = header.option("ticks");
         let ticks = ticks.map_or(Ok(6), |t| whole_number(t, 1, 3600))? as u32;
         header.finish(
@@ -289,11 +295,12 @@ impl<'a> Parser<'a, '_> {
             return Err(name.end_error("An iso needs solids or sprites under it".into()));
         }
         let count = if moving {
-            super::figure::frames(node)
+            super::figure::frames_up_to(node, MOST_FRAMES)
         } else {
             1
         };
         self.iso_frames = count;
+        self.iso_ticks = ticks;
         let step = if moving { count + 1 } else { 1 };
         for turn in 0..if front.is_some() { 4 } else { 1 } {
             let ground = ground.map(|g| Ground { turns: turn, ..g });
@@ -359,7 +366,7 @@ impl<'a> Parser<'a, '_> {
                 }
             }
             if moving {
-                self.generated_animation(side, &names, ticks);
+                self.generated_animation(side, &names, &vec![ticks; names.len()], true);
             }
         }
         Ok(())
@@ -414,6 +421,12 @@ impl<'a> Parser<'a, '_> {
                     format!("No motion or animated iso `{name}` is written before this"),
                 )
             })?;
+            // What ends is seen from the first frame of its line on, for as long as it
+            // lasts, and then as it ended.
+            let since = (self.iso_frame + 1).saturating_sub(self.iso_since) as u32;
+            if let Some(text) = self.once_sprite(name, since.saturating_mul(self.iso_ticks)) {
+                return Ok(Token { text, pos: t.pos });
+            }
             let frame = self.iso_frame % count.max(1) + 1;
             let found = self.sprites.iter().find(|s| of(s) == Some(frame));
             Ok(Token {
@@ -432,6 +445,17 @@ impl<'a> Parser<'a, '_> {
         let mut header = Header::new(node, keyword.text)?;
         let name = header.name;
         let is_sprite = matches!(keyword.text, "sprite" | "put");
+        // From one frame to another, all along when it does not say.
+        let last = self.iso_frames as i64;
+        let (first, until) = match header.option("during") {
+            None => (1, last),
+            Some(t) => {
+                let (a, b) = t.text.split_once('-').unwrap_or((t.text, t.text));
+                let a = whole_number(Token { text: a, ..t }, 1, last)?;
+                (a, whole_number(Token { text: b, ..t }, a, last)?)
+            }
+        };
+        self.iso_since = first as usize;
         if header.args.len() != usize::from(is_sprite) {
             return Err(name.end_error(if is_sprite {
                 "Expected `sprite NAME CHAIN at=X,Y,Z`".into()
@@ -690,16 +714,6 @@ impl<'a> Parser<'a, '_> {
             }
         };
         let edge = header.option("edge");
-        // From one frame to another, all along when it does not say.
-        let last = self.iso_frames as i64;
-        let (first, until) = match header.option("during") {
-            None => (1, last),
-            Some(t) => {
-                let (a, b) = t.text.split_once('-').unwrap_or((t.text, t.text));
-                let a = whole_number(Token { text: a, ..t }, 1, last)?;
-                (a, whole_number(Token { text: b, ..t }, a, last)?)
-            }
-        };
         let now = self.iso_frame as i64 + 1;
         let at = match header.option("to") {
             None => at,

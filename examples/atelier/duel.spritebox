@@ -1,0 +1,218 @@
+; Practice at the mushroom ring: poses from key to key, loose hair and scarves that come
+; late, blades that leave a trail, and effects for each blow. Frames are 3 ticks long.
+import palette.spritebox
+import spritebox:people
+
+character ondina adult palette=atelier outline=0 skin=umber hair=pearl line=0 glint=1 iris=I legs=blue shoes=wood cloth=violet trim=green metal=pearl leather=gold tie=gold trail=green sides=se actions=ready,slash,backslash,whirl,slam
+  wear trousers
+  wear boots
+  wear shirt main=pearl
+  wear vest main=violet
+  wear long_scarf
+  wear face
+  wear hair_tail
+  wear sword
+
+character bruma tall palette=atelier outline=0 skin=skin hair=aqua line=0 glint=1 iris=c legs=pearl shoes=blue cloth=red trim=gold metal=pearl leather=wood tie=red trail=gold sides=se actions=ready,thrust,hurt
+  wear trousers
+  wear boots
+  wear coat
+  wear sash
+  wear face_stern
+  wear hair_braids
+  wear spear
+
+character tarek strong palette=atelier outline=0 skin=umber hair=wood line=0 glint=1 iris=t legs=wood shoes=umber cloth=green trim=red metal=pearl leather=wood trail=red sides=sw actions=ready,slam,fall
+  wear trousers
+  wear boots
+  wear tee
+  wear breastplate main=red
+  wear shield
+  wear face_stern
+  wear beard
+  wear hair_crest
+  wear axe
+
+character nim child palette=atelier outline=0 skin=skin hair=violet line=0 glint=1 iris=D legs=blue shoes=gold cloth=blue trim=gold leather=wood sides=sw actions=cast,jump
+  wear boots
+  wear robe
+  wear face
+  wear hair_puffs tie=gold
+  wear staff gem=aqua
+
+; ---- What they practice on ----
+
+figure cap 88x56 palette=atelier outline=0
+  part foot_a ellipse at=38,50 r=4.4,2.8 ramp=honey edge=auto
+  part foot_b ellipse at=50,50 r=4.4,2.8 ramp=honey edge=auto
+  part stem blob 36,26 52,26 54,40 52,49 44,51 36,49 34,40 ramp=honey tone=1 rim=1 edge=auto
+  part gills blob 24,27 44,22 64,27 58,32 44,34 30,32 ramp=wood tone=1 edge=auto
+  part cap blob 20,26 23,15 33,7 45,4 57,8 65,16 68,26 57,29.6 44,31 31,29.6 ramp=blue rim=1 spots=pearl,5,34,3 edge=auto
+  part leaf tube 45,5,1.4 49,1.6,1 54,2.4,0.4 ramp=green drag=2.5,0.2 edge=auto
+  pixels eyes at=37,36
+    00.....00
+    10.....10
+    00.....00
+  pixels shut hide=yes at=36,36
+    0..0...0..0
+    .00.....00.
+    0..0...0..0
+  pixels mouth at=43,41
+    000
+    .0.
+  pixels blush at=34,40
+    kk.........kk
+motion cap_wait cap frames=8 ticks=7
+  stretch all 1:1,1 5:1.03,0.96 8:1,1
+  hide eyes 6
+  show shut 6
+; The blow bends it back, and it swings to rest.
+motion cap_bonk cap once frames=10 ticks=3
+  turn stem,gills,cap,leaf,eyes,shut,mouth,blush 1:14 2:22:settle 4:-9 6:6 8:-2 10:0 at=44,50
+  turn cap,gills,leaf 1:10 2:16:settle 4:-12 6:8 8:-3 10:0 at=44,30
+  move all 1:2,0 2:5,0:settle 6:0,0
+  hide eyes 1-8
+  show shut 1-8
+  hold 1 4
+; Flat, and up again.
+motion cap_squash cap once frames=12 ticks=3
+  stretch all 1:1.28,0.5 3:1.34,0.44:settle 5:0.82,1.24 7:1.12,0.88 9:0.96,1.05 12:1,1
+  hide eyes 1-11
+  show shut 1-11
+  hold 1-2 5
+
+; ---- What is left in the air ----
+
+effect hit 72x60 palette=atelier frames=8
+  burst star at=36,28 r=15 rays=6 turn=-38 long=33 ramp=green
+  sparks bits at=36,28 r=30 count=9 size=5 fall=12 ramp=gold outline=none
+effect hit_up 72x60 palette=atelier frames=8
+  burst star at=36,28 r=15 rays=6 turn=40 long=33 ramp=green seed=4
+  sparks bits at=36,28 r=30 count=9 size=5 fall=12 ramp=gold outline=none seed=5
+effect gale 128x64 palette=atelier frames=10
+  slash wide at=64,32 r=60,25 from=150 to=640 wide=17 ramp=green rim=x
+  slash thin at=64,34 r=44,17 from=200 to=560 wide=5 ramp=aqua during=2-9
+effect thud 120x72 palette=atelier frames=12
+  ring wave at=60,50 r=56,20 wide=10 ramp=green outline=none during=1-9
+  dust roll at=60,52 r=46,15 count=11 size=6 rise=7 ramp=pearl
+  burst star at=60,38 r=22 rays=9 turn=-90 ramp=gold during=1-7
+  sparks chips at=60,46 r=40 count=12 size=4 turn=-90 spread=150 fall=34 ramp=wood
+effect step 40x20 palette=atelier frames=6
+  dust puff at=20,13 r=14,4 count=5 size=3.4 rise=4 ramp=pearl
+
+; ---- Where ----
+
+sprite flags 32x32 palette=atelier
+  IIInnnnnnnnnnnnnnnnIIIIIInnnnnnn
+  nJpppppppppppppppppnJqJqJqqqqqqq
+  npooooooooooooooooonqppppppppppp
+  npooooooooooooooooonqppppppppppp
+  npooooooooooooooooonqppppppppppp
+  npooooooooooooooooonqppppppppppp
+  npooooooooooooooooonqppppppppppp
+  npooooooooooooooooonqppppppppppp
+  npoonnooooooooooooonqppppppppppp
+  npooooooooooooooooonqppppppppppp
+  npooooooooonnoooooonqppppnnppppp
+  npooooooooonnoooooonqppppppppppp
+  npooooooooooooooooonqppppppppppp
+  nnnnnnnnnnnnnnnnnnnnqppppppppppp
+  nppppppppppnqqqqqqqnqppppppppppp
+  npooooooooonqppppppnqppppppppppp
+  npooooooooonqppppppnqppppppppppp
+  npooooooooonqppppppnqppppppppppp
+  npooooonnoonqnnppppnqnnpnnpppppp
+  nponnoooooonqppppppnqppppppppppp
+  npooooooooonqppppppnnnnnnnnnnnnn
+  npooooooooonqppppppnqqqqqqqqqqqq
+  npooooooooonqppppppnqppppppppppp
+  npooooooooonqppppppnqppppppppppp
+  npooooooooonqppppppnqppppppppppp
+  npooooooooonqppppppnqppppppppppp
+  npooooooooonqnnppppnqppppppppppp
+  npooooooooonqpnnpppnqnnppppppppp
+  npooooooooonqppppppnqppppppppppp
+  npooooonnoonqppppppnqpppppppnnpp
+  npooooooooonqppppppnqppppppppppp
+  npooooooooonqppppppnqppppppppppp
+sprite flags_b 32x32 palette=atelier
+  IIIInnnnnnnnnnnnnnnIIIInnnnnnnnn
+  nJpJpppppppppppppppnJqJqqqqqqqqq
+  npooooooooooooooooonqppppppppppp
+  npooooooooooonnoooonqppppppppppp
+  npooooooooooooooooonqppppppppppp
+  npooooooooooooooooonqppppppppppp
+  npoonnooooooooooooonqppppppppppp
+  npooooooooooooooooonqppppppppppp
+  npooooooooooooooooonqppppppppppp
+  npooooonnoooooooooonqppppppppppp
+  npooooooooooooooooonqppppppppppp
+  npooooooooooooooooonqppppppppppp
+  npooooooooooooooooonqppppppppppp
+  IIIIIInnnnnnnnnnnnnnqppppppppppp
+  nJpJpJpppppnpppppppnqppppppppppp
+  npooooooooonpoooooonqpppnnpppppp
+  npooooooooonpoooooonqppppppppppp
+  npooooooooonponnooonqnnpppppnnpp
+  npooooooooonpoooooonqppppppppppp
+  npooooooooonpoooooonqppppppppppp
+  npooooooooonpooooooIIIIIInnnnnnn
+  npooooooooonpoooooonJpJpJppppppp
+  npooooooooonpoooooonpooooooooooo
+  npnnooooooonpoooooonponnoooooooo
+  npooooooooonpoooooonpooooooooooo
+  npooooooooonpoooooonpooooooooooo
+  npooooooooonpnnoooonpooooonnoooo
+  npnnooooooonponnooonpooooooooooo
+  nponnoooooonpoooooonpooooooooooo
+  npooooooooonpoooooonpoooooonnooo
+  npooooooooonpoooooonpooooooooooo
+  npooooooooonpoooooonpooooooooooo
+texture turf 32x32 palette=atelier seed=5
+  noise cell=8 octaves=3 roughness=60
+  ramp I J J J K
+  dither bayer2
+texture earth 32x16 palette=atelier seed=9
+  noise cell=4 octaves=2
+  ramp T U U V
+  dither bayer2
+
+; Drawn once, and put in every frame.
+iso ground 336x236 origin=168,62 order=depth palette=atelier outline=0
+  box turf at=0,0,-12 size=160x160x12 top=turf left=earth right=earth
+  box flags at=16,16,0 size=128x128x2 top=flags ramp=pearl
+  shadow under_ondina at=82,106,2 r=9
+  shadow under_cap at=106,82,2 r=13
+  shadow under_bruma at=54,130,2 r=8
+  shadow under_tarek at=88,42,2 r=10
+  shadow under_nim at=146,86,2 r=7
+
+iso ring 336x236 origin=168,62 order=depth palette=atelier frames=96 ticks=3
+  put ground ground at=0,0,0
+  sprite tarek tarek.ready.sw.* at=88,42,2
+  sprite bruma bruma.ready.se.* at=54,130,2
+  sprite cap cap_wait.* at=106,82,2 during=1-18
+  sprite cap_f1 cap_bonk.1:fill(1) at=106,82,2 during=19
+  sprite cap_1 cap_bonk.* at=106,82,2 during=20-32
+  sprite cap_f2 cap_bonk.1:fill(1) at=106,82,2 during=33
+  sprite cap_2 cap_bonk.* at=106,82,2 during=34-46
+  sprite cap_f3 cap_bonk.1:fill(1) at=106,82,2 during=47
+  sprite cap_3 cap_bonk.* at=106,82,2 during=48-61
+  sprite cap_f4 cap_squash.1:fill(1) at=106,82,2 during=62
+  sprite cap_4 cap_squash.* at=106,82,2 during=63-78
+  sprite cap_b cap_wait.* at=106,82,2 during=79-96
+  sprite ready ondina.ready.se.* at=82,106,2 during=1-12
+  sprite slash ondina.slash.se.* at=82,106,2 during=13-26
+  sprite back ondina.backslash.se.* at=82,106,2 during=27-40
+  sprite gale gale.* at=83,107,2 during=44-54
+  sprite whirl ondina.whirl.se.* at=82,106,2 during=41-52
+  sprite slam ondina.slam.se.* at=82,106,2 during=53-70
+  sprite rest ondina.ready.se.* at=82,106,2 during=71-96
+  sprite step_a step.* at=78,112,2 during=18-24
+  sprite step_b step.* at=78,112,2 during=54-60
+  sprite hit_a hit.* at=107,83,4 during=19-27
+  sprite hit_b hit_up.* at=107,83,4 during=33-41
+  sprite hit_c hit.* at=107,83,4 during=47-55
+  sprite thud thud.* at=132,108,11 during=62-74
+  sprite nim nim.jump.sw.* at=146,86,2 during=1-64
+  sprite cheer nim.jump.sw.* at=146,86,2 during=65-96

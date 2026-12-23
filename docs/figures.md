@@ -136,6 +136,72 @@ the sprites `koi_swim.1` to `koi_swim.8` and a looping animation `koi_swim`.
 - **`move PART X,Y [LATER]`** drifts a part or a block of pixels.
 - **`show PART FROM-TO`** and **`hide PART FROM-TO`**, by frame: blinks.
 
+### Poses from key to key
+
+Waves are for swimming and breathing. A blow, a jump or a fall goes from pose to pose, each
+at its frame:
+
+```text
+figure guard 72x60 palette=atelier
+  part cape blob 25,30 31,30 28,50 15,52 ramp=red drag=4
+  part body capsule from=30,34 to=30,50 r=5,6 ramp=blue
+  part head ellipse at=30,26 r=6 ramp=skin
+  part arm capsule from=31,36 to=38,40 r=2.4,2 ramp=blue
+  part blade polygon 37,41 39,38 56,26 57,29 ramp=pearl
+
+motion guard_cut guard once frames=10 ticks=2
+  turn body,head,arm,blade,cape 1:0 4:-10 6:14:hit 10:0 at=30,52
+  turn arm,blade 1:0 4:-80 6:60:hit 10:0 at=31,36
+  stretch all 1:1,1 4:0.95,1.06 6:1.08,0.92:hit 10:1,1
+  hold 4 5
+  hold 6 6
+  trail blade 5-7 ramp=pearl at=31,36
+```
+
+- **`turn PARTS FRAME:DEGREES[:WAY] ...`**, **`move PARTS FRAME:X,Y[:WAY] ...`** and
+  **`stretch all FRAME:WIDE,TALL[:WAY] ...`**. Before the first key and after the last, the
+  value stays. `all` is the whole figure; `stretch`, 0.1 to 8 times, keeps it on the ground.
+- **The way** says how a value gets to that key: `ease`, slow at both ends, when it does not
+  say; `hit`, late and all at once: a blow; `settle`, at once and then slower: what comes
+  after; `over`, past it and back; `even`, at one speed; `hold`, still until then.
+- **`once`** after the figure's name: the animation ends. Without it, end each line where it
+  began, or the loop jumps.
+- **`hold FROM-TO TICKS`** gives those frames their own time. Hold the pose before a blow,
+  and the blow itself.
+- **`use FROM-TO SPRITE`** shows another sprite in those frames.
+- **`drag=LAG[,FALL]`** on a part of the figure: its loose end comes up to `LAG` frames late,
+  16 at most, swings past and settles: capes, hair, ribbons, tails. `FALL`, 0 to 1, is how
+  much it hangs as it was drawn, whatever carries it. A tube or a fin is held where it
+  begins, a blob at its top. What is `in=` it goes with it.
+- **`trail PARTS FROM-TO ramp=NAME [rim=KEY] [outline=KEY] [fade=3] [at=X,Y]`**: what the far
+  end of the parts leaves in the air, below the figure, and frays for `fade` frames more.
+  `at=` is the point it turns around, when it is not where the part is held.
+
+## Effects
+
+```text
+effect blow 72x60 palette=atelier frames=8 ticks=2
+  slash arc at=36,34 r=30,18 from=160 to=380 wide=10 ramp=pearl during=1-6
+  burst star at=48,30 r=14 rays=6 long=26 turn=-35 ramp=gold
+  sparks bits at=48,30 r=28 count=9 fall=12 ramp=gold outline=none seed=3
+```
+
+This makes the sprites `blow.1` to `blow.8` and an animation that ends, unless the header
+says `loop` after the size. Each line is born, grows and frays in its frames, `during=A-B`,
+or in all of them.
+
+- **`slash`** `r=RX,RY from= to= wide= rim=KEY`: a crescent, from one angle to the other:
+  0 is right and 90 down; past 360 goes on round. **`stab`** `long= wide= turn=`: a thrust.
+- **`burst`** `r= rays= turn= long=`: a star where a blow lands; `long=` stretches a pair of
+  its rays along `turn=`. **`ring`** `r=RX,RY wide=`: a wave that opens; half as tall as wide,
+  it lies on isometric ground.
+- **`dust`** `r=RX,RY count= size= rise=`, **`sparks`** `r= count= size= turn= spread= fall=`
+  and **`blast`** `r= count=`: puffs along the ground, bits that fly and fall, and a ball of
+  fire that turns to smoke.
+- Every line takes `ramp=`, and `at=` (the middle), `outline=` and `seed=`.
+- What is hit flashes with `:fill(KEY)`; what goes away does with `:fade(PERCENT)`.
+- An effect has no form to judge: `critique` leaves it out.
+
 ## Characters
 
 A person from a template: a body, what it wears, and what it does. The bodies, clothes
@@ -166,7 +232,14 @@ whichever way it faces, and the animations `pip.walk.se` to `pip.idle.ne`.
   are keys, for the face. An item may take its own: `wear beanie main=red`. An error says
   which one is missing.
 - **`actions=walk,wave`** chooses among `walk`, `idle`, `run`, `sit`, `wave`, `carry` and
-  `work`; without it, `walk` and `idle`; `actions=none` draws it still.
+  `work`; without it, `walk` and `idle`; `actions=none` draws it still. To fight, `ready` is
+  the guard, and `slash`, `backslash`, `thrust`, `slam`, `whirl`, `cast`, `hurt`, `fall` and
+  `jump` happen once.
+- **`sides=se,nw`** draws the actions from those sides only. A fight has many frames: ask for
+  the sides that are seen.
+- **Weapons** are worn: `sword`, `dagger`, `axe`, `spear` and `shield`. **`trail=RAMP`** is
+  the color that blows leave in the air; without it they leave nothing.
+- Long hair, capes, scarves, sashes and skirts come late, by themselves.
 - The canvas grows to hold hats and wide gestures. `palette=`, `outline=`, `light=` and
   `lint=` are those of a figure.
 - `critique` notes `alike` when two characters have nearly the same silhouette: change the
@@ -209,9 +282,12 @@ action nod frames=8 ticks=6
   `part` and `pixels` as in a figure. A character may have layers of its own.
 - **`item NAME [COLOR=DEFAULT]`**: the default is another of the item's colors, one of the
   character's, or a shade of it, `skin@1`.
-- **`action NAME frames= ticks= [feet=near_shin,far_shin] [room=SIDE,TOP]`**: `swing`,
-  `bend` and `turn` a joint, `move`, `show` and `hide`, as in a motion. `room=` widens the
-  canvas for what reaches out.
+- **`action NAME [once] frames= ticks= [feet=near_shin,far_shin] [room=SIDE,TOP]`**: `swing`,
+  `bend` and `turn` a joint, `move`, `show` and `hide`, as in a motion, and its keys,
+  `stretch`, `hold` and `trail`. The joint `all` turns the whole body around its feet. `room=`
+  widens the canvas for what reaches out.
+- **`spin FROM-TO [TURNS]`** in an action goes round in those frames: they are seen from the
+  other sides.
 
 ## Isometric solids
 
@@ -278,9 +354,14 @@ when `a` ends where `b` starts, or before, along columns or rows, and `b` does n
 
 ### Animated scenes
 
-With `frames=N [ticks=N]` an iso is an animation: `NAME.*` in it is the frame of a motion,
+With `frames=N [ticks=N]`, up to 128, an iso is an animation: `NAME.*` in it is the frame of a motion,
 or of another animated iso, for each of its own, as in `put hearth fireplace.* at=0,20,0`.
 
+- What happens `once`, a blow or an effect, begins at the first frame of its `during=`, goes at
+  its own speed, holds included, and stays on its last frame.
+- A large floor that does not move is drawn once if it is an iso of its own, `put` in the
+  scene. With `order=depth`, bring an effect on the ground in front of what it covers by
+  adding the same to its `x` and `y` in `at=`, and that same number to `z`.
 - **`during=A-B`** has an item there only in those frames. **`to=X,Y,Z`** takes it from
   `at=` to there meanwhile; for a walk without sliding feet, make it as long as the steps.
 - **`slope NAME at= size=WxDxH side=left|right|left_back|right_back ramp=|slope=`** is an awning over a wall.

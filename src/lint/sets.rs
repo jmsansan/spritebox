@@ -60,7 +60,15 @@ pub(super) fn check(document: &Document, index: &Index, sink: &mut Sink) {
                 *measured
                     .entry((tileset, s.name.as_str()))
                     .or_insert_with(|| {
-                        let canvas = Canvas::new(s);
+                        // What a blade leaves in the air is no part of the outline.
+                        let has = |n: &str| s.layers.iter().any(|l| l.name.as_deref() == Some(n));
+                        let canvas = if has("parts") && has("trail") {
+                            let mut s = (*s).clone();
+                            s.layers.retain(|l| l.name.as_deref() != Some("trail"));
+                            Canvas::new(&s)
+                        } else {
+                            Canvas::new(s)
+                        };
                         Measure {
                             silhouette: canvas.has_silhouette(),
                             outline: canvas.outline_color(),

@@ -2,10 +2,13 @@
 
 use std::rc::Rc;
 
+use super::effect;
 use super::lex::{Node, Token};
 use super::sprite::{Body, SpriteDef};
+use super::track::{self, Track};
 use super::{Header, Parsed, Parser, check_name, duplicate, size};
-use crate::figure::{self, Bend, Light, Outline, Paint, Part, Point, Shape, Skin};
+use crate::figure::{self, Bend, Hung, Light, Outline, Paint, Part, Point, Shape, Skin};
+use crate::fx::{Air, Look, Strip};
 use crate::sprite::{EMPTY, Layer};
 use crate::trace::Marks;
 use crate::{ErrorCode, Palette, Sprite};
@@ -33,10 +36,52 @@ pub(crate) struct Motion<'a> {
     feet: Vec<usize>,
     /// Seen the other way round, but lit from the same side.
     mirror: bool,
-    /// Parts and blocks of pixels, how far they go each way, and how much later.
-    moves: Vec<(Token<'a>, Point, f64)>,
+    /// Parts and blocks of pixels, or all of it, and how they go.
+    moves: Vec<(Token<'a>, Going)>,
+    /// How wide and tall it all is, from the ground up.
+    stretch: Option<Track>,
+    /// Where the figure stands: what it is stretched from.
+    ground: f64,
+    /// Whether it ends, instead of beginning again.
+    once: bool,
+    trails: Vec<Trail<'a>>,
     /// Parts and blocks of pixels, and the frames, from 1, that they are shown in.
     shows: Vec<(Token<'a>, bool, u32, u32)>,
+}
+
+enum Going {
+    /// Each way, over and over, and how much later than the rest.
+    Drift(Point, f64),
+    Keyed(Track),
+}
+
+/// What a blade leaves behind in the air.
+struct Trail<'a> {
+    /// The part whose far end draws it.
+    part: usize,
+    /// Its inner end and its tip, at rest.
+    blade: (Point, Point),
+    from: u32,
+    to: u32,
+    /// Frames that it takes to wear off.
+    fade: u32,
+    ramp: Token<'a>,
+    rim: Option<Token<'a>>,
+    outline: Option<Token<'a>>,
+}
+
+/// A figure in the middle of a motion.
+struct Moment {
+    /// How much of the cycle has gone, in degrees.
+    phase: f64,
+    /// The frame, counted from 1, and what is between.
+    frame: f64,
+    turns: Vec<(Point, f64)>,
+    /// What keeps the lowest foot on the ground.
+    down: f64,
+    /// How far all of it has gone, and how wide and tall it is.
+    all: Point,
+    stretch: Option<Point>,
 }
 
 struct Swing {
@@ -52,7 +97,6 @@ struct Swing {
     at: Option<Point>,
 }
 
-#[derive(Clone, Copy, Eq, PartialEq)]
 enum Turning {
     /// Both ways, over and over.
     Swing,
@@ -60,23 +104,169 @@ enum Turning {
     Bend,
     /// Held there: a pose.
     Still,
+    /// From key to key.
+    Keyed(Track),
 }
 
 impl Motion<'_> {
+    /// What it is like at a frame, counted from 0, or between two.
+    fn moment(&self, frame: f64) -> Moment {
+        let count = self.frames as f64;
+        let frame = if self.once {
+            frame.clamp(0.0, count - 1.0)
+        } else {
+            frame
+        };
+        let phase = 360.0 * frame / count;
+        // A cycle that is drawn late goes on from its end.
+        let frame = 1.0 + frame - count * (frame / count).floor();
+        let turns = self.turns(phase, frame);
+        let lowest = |f: &dyn Fn(usize) -> f64| {
+            let feet = self.feet.iter();
+            feet.map(|&i| f(i)).fold(f64::MIN, f64::max)
+        };
+        let shape = |i: usize| &self.figure.parts[i].shape;
+        let down = if self.feet.is_empty() {
+            0.0
+        } else {
+            let now = |i: usize| shape(i).map(|q| self.carried(i, &turns, q)).lowest();
+            lowest(&|i| shape(i).lowest()) - lowest(&now)
+        };
+        Moment {
+            down,
+            all: self.gone("all", phase, frame),
+            stretch: self.stretch.as_ref().map(|s| s.at(frame)),
+            phase,
+            frame,
+            turns,
+        }
+    }
+
+    /// How far a part or a block has gone from its place.
+    fn gone(&self, name: &str, phase: f64, frame: f64) -> Point {
+        let moves = self.moves.iter().filter(|m| m.0.text == name);
+        moves.fold((0.0, 0.0), |sum, (_, going)| match going {
+            Going::Drift(far, later) => {
+                let part = crate::rig::sin_cos(phase - later).0;
+                (sum.0 + far.0 * part, sum.1 + far.1 * part)
+            }
+            Going::Keyed(track) => {
+                let far = track.at(frame);
+                (sum.0 + far.0, sum.1 + far.1)
+            }
+        })
+    }
+
+    /// Where a point of a part is at a moment.
+    fn place(&self, part: usize, by: Point, p: Point, now: &Moment) -> Point {
+        let p = self.carried(part, &now.turns, p);
+        let bend = Bend {
+            phase: now.phase,
+            ..self.bend
+        };
+        self.whole(bend.point((p.0 + by.0, p.1 + by.1 + now.down)), now)
+    }
+
+    /// Moved and stretched with all the rest.
+    fn whole(&self, p: Point, now: &Moment) -> Point {
+        let p = match now.stretch {
+            Some((wide, tall)) => {
+                let middle = self.figure.width as f64 / 2.0;
+                (
+                    middle + (p.0 - middle) * wide,
+                    self.ground + (p.1 - self.ground) * tall,
+                )
+            }
+            None => p,
+        };
+        (p.0 + now.all.0, p.1 + now.all.1)
+    }
+
+    /// The shape of a part in a frame, bent, and trailing when it is loose.
+    fn shaped(&self, id: usize, now: &Moment) -> Shape {
+        let part = &self.figure.parts[id];
+        let by = |m: &Moment| self.gone(part.name.text, m.phase, m.frame);
+        let gone = by(now);
+        let still = |p: Point| self.place(id, gone, p, now);
+        // What is painted on a loose part goes with it.
+        let host = part.within.and_then(|t| {
+            let parts = self.figure.parts[..id].iter();
+            parts.rev().find(|q| q.name.text == t.text)
+        });
+        let (loose, hung) = match (part.drag, host) {
+            (None, Some(host)) => (host.drag, host.shape.hung()),
+            (own, _) => (own, part.shape.hung()),
+        };
+        let mut shape = match loose {
+            None => part.shape.map(still),
+            Some((lag, fall)) => {
+                let frame = now.frame - 1.0;
+                let late: Vec<(Moment, Point)> = (0..=2 * STEPS)
+                    .map(|i| self.moment(frame - lag * i as f64 / STEPS as f64))
+                    .map(|m| {
+                        let gone = by(&m);
+                        (m, gone)
+                    })
+                    .collect();
+                part.shape.map(|p| self.trailing(id, p, &hung, &late, fall))
+            }
+        };
+        if let (Shape::Ellipse { r, .. }, Some((wide, tall))) = (&mut shape, now.stretch) {
+            *r = (r.0 * wide, r.1 * tall);
+        }
+        shape
+    }
+
+    /// Where a point of a loose part is: it goes where it would have been before, more
+    /// so the farther from what holds it, a little past it, and as far from it as ever.
+    fn trailing(
+        &self,
+        id: usize,
+        p: Point,
+        hung: &Hung,
+        late: &[(Moment, Point)],
+        fall: f64,
+    ) -> Point {
+        let (held, loose) = hung.point(p);
+        let i = (loose * STEPS as f64 + 0.5).floor() as usize;
+        let at = |i: usize, p: Point| self.place(id, late[i].1, p, &late[i].0);
+        let top = at(0, held);
+        let (was, before) = (at(i, p), at(2 * i, p));
+        let past = |a: f64, b: f64| a + 0.35 * (a - b);
+        let v = (past(was.0, before.0) - top.0, past(was.1, before.1) - top.1);
+        // Left alone, it hangs as it was drawn.
+        let fall = fall * loose;
+        let v = (
+            v.0 + (p.0 - held.0 - v.0) * fall,
+            v.1 + (p.1 - held.1 - v.1) * fall,
+        );
+        let (long, now) = (figure::away(p, held), figure::away(v, (0.0, 0.0)));
+        if now < 0.01 {
+            return top;
+        }
+        // It lies on the ground instead of going through it.
+        let floor = (self.ground - 1.5).max(top.1);
+        (
+            top.0 + v.0 / now * long,
+            (top.1 + v.1 / now * long).min(floor),
+        )
+    }
+
     /// The turns of each swing at a moment: around where, and how far.
-    fn turns(&self, phase: f64) -> Vec<(Point, f64)> {
+    fn turns(&self, phase: f64, frame: f64) -> Vec<(Point, f64)> {
         let mut turns: Vec<(Point, f64)> = Vec::new();
         for swing in &self.swings {
             let first = swing.parts[0];
             let pivot = || self.figure.parts[first].shape.pivot();
             let held = self.carried(first, &turns, swing.at.unwrap_or_else(pivot));
             let wave = crate::rig::sin_cos(phase - swing.later).0;
-            let part = match swing.kind {
-                Turning::Swing => wave,
-                Turning::Bend => wave.max(0.0),
-                Turning::Still => 1.0,
+            let angle = match &swing.kind {
+                Turning::Swing => swing.degrees * wave,
+                Turning::Bend => swing.degrees * wave.max(0.0),
+                Turning::Still => swing.degrees,
+                Turning::Keyed(track) => track.at(frame).0,
             };
-            turns.push((held, swing.degrees * part));
+            turns.push((held, angle));
         }
         turns
     }
@@ -98,14 +288,25 @@ impl Motion<'_> {
     }
 }
 
+/// How finely the delay of a loose part is told apart along it.
+const STEPS: usize = 8;
+
 /// How many frames a motion has; 8 when it does not say, or not well.
 pub(super) fn frames(node: &Node) -> usize {
+    frames_up_to(node, MOST_FRAMES)
+}
+
+/// The most frames of a motion or an effect.
+pub(super) const MOST_FRAMES: usize = 32;
+
+/// As [`frames`], for what may have more.
+pub(super) fn frames_up_to(node: &Node, most: usize) -> usize {
     node.line
         .tokens
         .iter()
         .find_map(|t| t.text.strip_prefix("frames="))
         .and_then(|n| n.parse().ok())
-        .filter(|n| (2..=32).contains(n))
+        .filter(|n| (2..=most).contains(n))
         .unwrap_or(8)
 }
 
@@ -125,6 +326,8 @@ pub(super) struct PartDef<'a> {
     within: Option<Token<'a>>,
     /// Seen only in the frames of a motion that show it.
     hidden: bool,
+    /// How many frames late its far end is, and how much it hangs, 0 to 1.
+    drag: Option<(f64, f64)>,
 }
 
 enum PaintDef<'a> {
@@ -332,8 +535,12 @@ impl<'a> Parser<'a, '_> {
             .args
             .first()
             .ok_or_else(|| name.end_error("Expected the figure that moves".to_owned()))?;
-        if let Some(extra) = header.args.get(1) {
-            return Err(extra.error(ErrorCode::Syntax, format!("Unexpected `{}`", extra.text)));
+        let once = header.args.get(1).is_some_and(|t| t.text == "once");
+        if let Some(extra) = header.args.get(1 + usize::from(once)) {
+            return Err(extra.error(
+                ErrorCode::Syntax,
+                format!("Unexpected `{}`; expected `once` or options", extra.text),
+            ));
         }
         let figure = self
             .sprites
@@ -351,7 +558,7 @@ impl<'a> Parser<'a, '_> {
             })?;
         let count = match header.option("frames") {
             None => 8,
-            Some(t) => whole_number(t, 2, 32)? as u32,
+            Some(t) => whole_number(t, 2, MOST_FRAMES as i64)? as u32,
         };
         let ticks = match header.option("ticks") {
             None => 6,
@@ -414,14 +621,24 @@ impl<'a> Parser<'a, '_> {
         };
         let feet = feet.map_or(Ok(Vec::new()), group)?;
         let (mut swings, mut moves, mut shows) = (Vec::new(), Vec::new(), Vec::new());
+        let (mut stretch, mut trails) = (None, Vec::new());
+        // The ticks of each frame, and the sprites shown instead of some.
+        let mut times = vec![ticks; count as usize];
+        let mut others: Vec<Option<Token<'a>>> = vec![None; count as usize];
         for child in &node.children {
             let tokens = &child.line.tokens;
             let first = tokens[0];
             let (Some(&part), Some(&value)) = (tokens.get(1), tokens.get(2)) else {
                 return Err(first.error(
                     ErrorCode::Syntax,
-                    "Expected `swing PART DEGREES [LATER]`, `move PART X,Y [LATER]`, `hide PART FROM-TO` or `show PART FROM-TO`",
+                    "Expected `swing PART DEGREES [LATER]`, `turn PART FRAME:DEGREES ...`, `move PART X,Y [LATER]`, `hide PART FROM-TO`, `show PART FROM-TO`, `hold FRAMES TICKS`, `stretch all FRAME:WIDE,TALL ...` or `trail PART FROM-TO ramp=NAME`",
                 ));
+            };
+            let span = |t: Token<'a>| -> Parsed<(u32, u32)> {
+                let (from, to) = t.text.split_once('-').unwrap_or((t.text, t.text));
+                let from = whole_number(Token { text: from, ..t }, 1, count as i64)?;
+                let to = whole_number(Token { text: to, ..t }, from, count as i64)?;
+                Ok((from as u32, to as u32))
             };
             let known = figure.parts.iter().any(|p| p.name.text == part.text)
                 || figure.pixels.iter().any(|p| p.name.text == part.text);
@@ -442,12 +659,18 @@ impl<'a> Parser<'a, '_> {
                             pos: t.at(3),
                         })
                     });
+                    let keyed = first.text == "turn" && track::is_key(&value);
                     let kind = match first.text {
+                        _ if keyed => {
+                            let keys: Vec<Token> =
+                                std::iter::once(value).chain(more.drain(..)).collect();
+                            Turning::Keyed(Track::parse(&keys, false, count)?)
+                        }
                         "swing" => Turning::Swing,
                         "bend" => Turning::Bend,
                         _ => Turning::Still,
                     };
-                    let most = usize::from(kind != Turning::Still);
+                    let most = usize::from(matches!(kind, Turning::Swing | Turning::Bend));
                     if let Some(extra) = more.get(most) {
                         return Err(
                             extra.error(ErrorCode::Syntax, format!("Unexpected `{}`", extra.text))
@@ -466,15 +689,86 @@ impl<'a> Parser<'a, '_> {
                     swings.push(Swing {
                         parts,
                         pixels: names().skip(1).filter_map(block).collect(),
-                        degrees: number(value)?,
+                        degrees: if keyed { 0.0 } else { number(value)? },
                         later,
                         kind,
                         at: at.transpose()?,
                     });
                 }
-                "move" if known => {
+                "move" if (known || part.text == "all") && track::is_key(&value) => {
+                    let track = Track::parse(&tokens[2..], true, count)?;
+                    moves.push((part, Going::Keyed(track)));
+                }
+                "move" if known || part.text == "all" => {
                     let later = tokens.get(3).map_or(Ok(0.0), |&t| number(t))?;
-                    moves.push((part, point(value)?, later));
+                    moves.push((part, Going::Drift(point(value)?, later)));
+                }
+                "stretch" if part.text == "all" && track::is_key(&value) => {
+                    if stretch.is_some() {
+                        return Err(first.error(ErrorCode::Syntax, "`stretch` is given twice"));
+                    }
+                    let track = Track::parse(&tokens[2..], true, count)?;
+                    let fits = |v: f64| (0.1..=8.0).contains(&v);
+                    if let Some(i) = track.values().position(|v| !fits(v.0) || !fits(v.1)) {
+                        return Err(tokens[2 + i].error(
+                            ErrorCode::InvalidArgument,
+                            "A figure is stretched 0.1 to 8 times its size",
+                        ));
+                    }
+                    stretch = Some(track);
+                }
+                "stretch" => {
+                    return Err(part.error(
+                        ErrorCode::Syntax,
+                        "Expected `stretch all FRAME:WIDE,TALL ...`, such as `stretch all 1:1,1 3:1.2,0.8 5:1,1`",
+                    ));
+                }
+                "hold" => {
+                    let (from, to) = span(part)?;
+                    let ticks = whole_number(value, 1, 3600)? as u32;
+                    times[from as usize - 1..to as usize].fill(ticks);
+                }
+                "use" => {
+                    let (from, to) = span(part)?;
+                    super::check_sprite_name(value)?;
+                    others[from as usize - 1..to as usize].fill(Some(value));
+                }
+                "trail" => {
+                    let (from, to) = span(value)?;
+                    // Its options, without the parts, which are no name.
+                    let mut line = child.line.clone();
+                    line.tokens.splice(1..3, [first]);
+                    let children = Vec::new();
+                    let mut words = Header::new(&Node { line, children }, "trail")?;
+                    let ramp = words
+                        .option("ramp")
+                        .ok_or_else(|| value.end_error("A trail needs `ramp=NAME`".to_owned()))?;
+                    let (rim, outline) = (words.option("rim"), words.option("outline"));
+                    let fade = words.option("fade");
+                    let fade = fade.map_or(Ok(3), |t| whole_number(t, 0, 32))? as u32;
+                    let at = words.option("at").map(point).transpose()?;
+                    words.finish("trail", "`ramp=`, `rim=`, `outline=`, `fade=` or `at=`")?;
+                    // Of all the parts, the point farthest from where it is held.
+                    let parts = group(part)?;
+                    let held = at.unwrap_or_else(|| figure.parts[parts[0]].shape.pivot());
+                    let mut best = (parts[0], held);
+                    for &i in &parts {
+                        for p in figure.parts[i].shape.points() {
+                            if figure::away(p, held) > figure::away(best.1, held) {
+                                best = (i, p);
+                            }
+                        }
+                    }
+                    trails.push(Trail {
+                        part: best.0,
+                        blade: (figure::lerp(held, best.1, 0.4), best.1),
+                        from,
+                        to,
+                        fade,
+                        ramp,
+                        rim,
+                        outline,
+                    });
                 }
                 "hide" | "show" if known => {
                     let (from, to) = value
@@ -497,7 +791,7 @@ impl<'a> Parser<'a, '_> {
                     return Err(first.error(
                         ErrorCode::Syntax,
                         format!(
-                            "Unknown motion line `{other}`; expected `swing`, `bend`, `turn`, `move`, `hide` or `show`"
+                            "Unknown motion line `{other}`; expected `swing`, `bend`, `turn`, `move`, `stretch`, `hide`, `show`, `hold`, `use` or `trail`"
                         ),
                     ));
                 }
@@ -507,7 +801,17 @@ impl<'a> Parser<'a, '_> {
             self.floats.push(name.text.to_owned());
         }
         let size = (figure.width as f64, figure.height as f64);
+        let ground = match feet.is_empty() {
+            true => (0..figure.parts.len()).collect(),
+            false => feet.clone(),
+        };
+        let ground = ground.into_iter().map(|i| figure.parts[i].shape.lowest());
+        let ground = ground.fold(f64::MIN, f64::max).max(0.0);
         let motion = Rc::new(Motion {
+            stretch,
+            ground,
+            once,
+            trails,
             figure,
             frames: count,
             bend: Bend {
@@ -537,7 +841,10 @@ impl<'a> Parser<'a, '_> {
                 body: Body::Moved(motion.clone(), i),
             });
         }
-        self.generated_animation(name, &names, ticks);
+        for (name, other) in names.iter_mut().zip(others) {
+            *name = other.unwrap_or(*name);
+        }
+        self.generated_animation(name, &names, &times, !once);
         Ok(())
     }
 
@@ -550,37 +857,7 @@ impl<'a> Parser<'a, '_> {
     ) -> Option<(Sprite, usize)> {
         let palette = self.sprite_palette(name, def.palette, palettes)?;
         let mut errors = Vec::new();
-        let key = |t: Token| -> Parsed<char> {
-            if let Some((name, step)) = t.text.split_once('@').filter(|(n, _)| !n.is_empty()) {
-                // `RAMP@N`: a shade by its place, from the darkest, or back from the last.
-                let ramp = palette.ramp(name).ok_or_else(|| {
-                    t.error(
-                        ErrorCode::UnknownName,
-                        format!("Palette `{}` has no ramp `{name}`", palette.name),
-                    )
-                })?;
-                let step = Token {
-                    text: step,
-                    pos: t.at(name.chars().count() + 1),
-                };
-                let n = whole_number(step, -256, 256)?;
-                let last = ramp.keys.len() as i64 - 1;
-                let n = if n < 0 { last + 1 + n } else { n };
-                return Ok(ramp.keys[n.clamp(0, last) as usize]);
-            }
-            let mut chars = t.text.chars();
-            match (chars.next(), chars.next()) {
-                (Some(k), None) if palette.color(k).is_some() => Ok(k),
-                (Some(k), None) => Err(t.error(
-                    ErrorCode::UnknownName,
-                    format!("Key `{k}` is not in palette `{}`", palette.name),
-                )),
-                _ => Err(t.error(
-                    ErrorCode::Syntax,
-                    format!("Expected one palette key, not `{}`", t.text),
-                )),
-            }
-        };
+        let key = |t: Token| effect::key_of(palette, t);
         let outline = |t: Token| match t.text {
             "auto" => Ok(Outline::Auto),
             "none" => Ok(Outline::None),
@@ -593,10 +870,8 @@ impl<'a> Parser<'a, '_> {
                 Outline::Auto
             }
         };
-        let bend = motion.map_or(Bend::default(), |(m, i)| Bend {
-            phase: 360.0 * i as f64 / m.frames as f64,
-            ..m.bend
-        });
+        let now = motion.map(|(m, i)| m.moment(i as f64));
+        let now = motion.map(|m| m.0).zip(now);
         // The last line about a frame decides; without one, what the figure says.
         let shown = |name: Token, hidden: bool| {
             let line = motion.and_then(|(m, i)| {
@@ -607,52 +882,13 @@ impl<'a> Parser<'a, '_> {
             });
             line.unwrap_or(!hidden)
         };
-        let turns = motion.map_or(Vec::new(), |(m, _)| m.turns(bend.phase));
-        // What keeps the lowest foot on the ground.
-        let down = motion.map_or(0.0, |(m, _)| {
-            let lowest =
-                |f: &dyn Fn(usize) -> f64| m.feet.iter().map(|&i| f(i)).fold(f64::MIN, f64::max);
-            let still = lowest(&|i| def.parts[i].shape.lowest());
-            let now = lowest(&|i| {
-                let shape = &def.parts[i].shape;
-                shape.map(|q| m.carried(i, &turns, q)).lowest()
-            });
-            if m.feet.is_empty() { 0.0 } else { still - now }
-        });
         let mirror = motion.is_some_and(|(m, _)| m.mirror) != def.mirror;
         let middle = def.width as f64 / 2.0;
-        // How far a part or a block has gone from its place.
-        let gone = |name: Token| {
-            let moves = motion.iter().flat_map(|(m, _)| &m.moves);
-            moves
-                .filter(|m| m.0.text == name.text)
-                .fold((0.0, 0.0), |sum, (_, far, later)| {
-                    let part = crate::rig::sin_cos(bend.phase - later).0;
-                    (sum.0 + far.0 * part, sum.1 + far.1 * part)
-                })
-        };
         let mut parts: Vec<Part> = Vec::new();
         let mut work = 0u64;
         for (id, p) in def.parts.iter().enumerate() {
             let make = || -> Parsed<Part> {
-                let ramp = |t: Token| -> Parsed<Vec<char>> {
-                    palette.ramp(t.text).map(|r| r.keys.clone()).ok_or_else(|| {
-                        let names: Vec<_> = palette.ramps.iter().map(|r| r.name.as_str()).collect();
-                        t.error(
-                            ErrorCode::UnknownName,
-                            format!(
-                                "Palette `{}` has no ramp `{}`; it has: {}",
-                                palette.name,
-                                t.text,
-                                if names.is_empty() {
-                                    "none".to_owned()
-                                } else {
-                                    names.join(", ")
-                                }
-                            ),
-                        )
-                    })
-                };
+                let ramp = |t: Token| effect::ramp_of(palette, t);
                 let paint = match p.paint {
                     PaintDef::Key(t) => Paint::Key(key(t)?),
                     PaintDef::Ramp(t) => Paint::Ramp(ramp(t)?),
@@ -676,12 +912,10 @@ impl<'a> Parser<'a, '_> {
                             })?,
                     ),
                 };
-                let mut shape = p.shape.clone();
-                if let Some((m, _)) = motion {
-                    shape = shape.map(|q| m.carried(id, &turns, q));
-                    let by = gone(p.name);
-                    shape = shape.map(|q| bend.point((q.0 + by.0, q.1 + by.1 + down)));
-                }
+                let shape = match &now {
+                    Some((m, now)) => m.shaped(id, now),
+                    None => p.shape.clone(),
+                };
                 Ok(Part {
                     shape,
                     paint,
@@ -700,6 +934,12 @@ impl<'a> Parser<'a, '_> {
             match make() {
                 Ok(_) if !shown(p.name, p.hidden) => {}
                 Ok(part) => {
+                    let loose = |q: &PartDef| q.drag.is_some();
+                    if p.within.is_some() || loose(p) {
+                        // Told again for each of the moments that it trails behind.
+                        let turns = motion.map_or(0, |(m, _)| (m.swings.len() + 1) as u64);
+                        work += 2 * turns * turns * STEPS as u64;
+                    }
                     work += part.shape.cost(def.width, def.height)
                         * if p.mirror.is_some() { 2 } else { 1 };
                     let seen = |shape: Shape| {
@@ -738,19 +978,31 @@ impl<'a> Parser<'a, '_> {
                     Err(e) => errors.push(e),
                 }
             }
-            let at = gone(block.name);
-            let mut at = (at.0 + block.at.0 as f64, at.1 + block.at.1 as f64 + down);
-            if let Some((m, _)) = motion {
+            let mut at = (block.at.0 as f64 + 0.5, block.at.1 as f64 + 0.5);
+            if let Some((m, now)) = &now {
+                let by = m.gone(block.name.text, now.phase, now.frame);
+                let from = (
+                    by.0 + block.at.0 as f64,
+                    by.1 + block.at.1 as f64 + now.down,
+                );
                 let wide = block.rows.iter().map(|r| r.text.chars().count()).max();
                 let half = (
                     wide.unwrap_or(0) as f64 / 2.0,
                     block.rows.len() as f64 / 2.0,
                 );
                 let middle = (block.at.0 as f64 + half.0, block.at.1 as f64 + half.1);
-                let to = m.carried_pixels(id, &turns, middle);
-                at = (at.0 + to.0 - middle.0, at.1 + to.1 - middle.1);
+                let to = m.carried_pixels(id, &now.turns, middle);
+                at = (from.0 + to.0 - middle.0, from.1 + to.1 - middle.1);
+                let bend = Bend {
+                    phase: now.phase,
+                    ..m.bend
+                };
+                at = bend.point((at.0 + 0.5, at.1 + 0.5));
+                // It keeps its size: only its middle is stretched away.
+                let half = (half.0 - 0.5, half.1 - 0.5);
+                let to = m.whole((at.0 + half.0, at.1 + half.1), now);
+                at = (to.0 - half.0, to.1 - half.1);
             }
-            let at = bend.point((at.0 + 0.5, at.1 + 0.5));
             let at = (at.0.floor() as i64, at.1.floor() as i64);
             for (dy, row) in block.rows.iter().enumerate() {
                 for (dx, k) in row.text.chars().enumerate() {
@@ -815,6 +1067,39 @@ impl<'a> Parser<'a, '_> {
                 ..Layer::new(Some("pixels".into()), top)
             });
         }
+        for trail in motion.iter().flat_map(|(m, _)| &m.trails).rev() {
+            let Some((m, i)) = motion else { continue };
+            let air = self.trail_air(trail, m, i + 1, palette, mirror);
+            match air {
+                Ok(Some(air)) => {
+                    let keys = air.cells.iter().map(|k| k.unwrap_or(EMPTY)).collect();
+                    let mark = self.trail.mark(trail.ramp.pos, 0);
+                    let marks = match self.trail.on {
+                        true => air.cells.iter().map(|k| k.map_or(0, |_| mark)).collect(),
+                        false => Vec::new(),
+                    };
+                    layers.insert(
+                        0,
+                        Layer {
+                            marks: Marks(marks),
+                            ..Layer::new(Some("trail".into()), keys)
+                        },
+                    );
+                }
+                Ok(None) => {}
+                Err(e) => {
+                    self.errors.push(e);
+                    return None;
+                }
+            }
+        }
+        if layers.len() > self.limits.max_layers {
+            self.errors.push(name.error(
+                ErrorCode::LimitExceeded,
+                format!("More than the limit of {} layers", self.limits.max_layers),
+            ));
+            return None;
+        }
         let sprite = Sprite {
             name: name.text.to_owned(),
             width: def.width,
@@ -824,6 +1109,77 @@ impl<'a> Parser<'a, '_> {
             slice: None,
         };
         Some((sprite, 0))
+    }
+
+    /// What a blade has left in the air at a frame, counted from 1.
+    fn trail_air(
+        &mut self,
+        trail: &Trail,
+        motion: &Motion,
+        frame: u32,
+        palette: &Palette,
+        mirror: bool,
+    ) -> Parsed<Option<Air>> {
+        let ramp = effect::ramp_of(palette, trail.ramp)?;
+        for &k in &ramp {
+            self.palette_uses.insert((palette.name.clone(), k));
+        }
+        let rim = trail.rim.map(|t| effect::key_of(palette, t)).transpose()?;
+        let edge = match trail.outline.map(|t| t.text) {
+            Some("none") => None,
+            None | Some("auto") => Some(ramp[0]),
+            Some(_) => trail
+                .outline
+                .map(|t| effect::key_of(palette, t))
+                .transpose()?,
+        };
+        if frame < trail.from || frame > trail.to + trail.fade {
+            return Ok(None);
+        }
+        let figure = &motion.figure;
+        // From just before it was drawn, so that its first frame has some.
+        let from = trail.from as f64 - 1.5;
+        let last = frame.min(trail.to) as f64 - 1.0;
+        let samples = 24 * (last - from).ceil().max(1.0) as usize;
+        let turns = motion.swings.len() as u64 + 1;
+        let canvas = figure.width as u64 * figure.height as u64;
+        if !self.charge(trail.ramp, canvas * 4 + samples as u64 * turns * turns / 4) {
+            return Ok(None);
+        }
+        let name = figure.parts[trail.part].name.text;
+        let line = (0..=samples).map(|i| {
+            let now = motion.moment(from + (last - from) * i as f64 / samples as f64);
+            let by = motion.gone(name, now.phase, now.frame);
+            let place = |p| {
+                let p = motion.place(trail.part, by, p, &now);
+                // Where it would go under the ground, it goes along it.
+                let deep = (p.1 - motion.ground + 1.0).max(0.0);
+                (p.0, p.1 - deep * 0.85)
+            };
+            (place(trail.blade.0), place(trail.blade.1))
+        });
+        let strip = Strip {
+            line: line.collect(),
+            worn: frame.saturating_sub(trail.to) as f64 / (trail.fade + 1) as f64,
+            pointed: false,
+        };
+        if !self.charge(trail.ramp, strip.work()) {
+            return Ok(None);
+        }
+        let mut air = Air::new(figure.width, figure.height);
+        let look = Look {
+            ramp: &ramp,
+            rim,
+            seed: trail.from,
+        };
+        air.strip(&look, &strip);
+        if mirror {
+            air.mirror();
+        }
+        if let Some(edge) = edge {
+            air.outline(edge);
+        }
+        Ok(Some(air))
     }
 }
 
@@ -1116,6 +1472,7 @@ pub(super) fn part<'a>(node: &Node<'a>) -> Parsed<PartDef<'a>> {
     let outline = header.option("outline");
     let shadow = header.option("shadow").map(yes_no).transpose()?;
     let within = header.option("in");
+    let drag = header.option("drag").map(drag).transpose()?;
     let hidden = header
         .option("hide")
         .map(yes_no)
@@ -1123,7 +1480,7 @@ pub(super) fn part<'a>(node: &Node<'a>) -> Parsed<PartDef<'a>> {
         .unwrap_or(false);
     header.finish(
         kind.text,
-        "the options of its shape, `ramp=`, `key=`, `tone=`, `mirror=`, `belly=`, `stripes=`, `spots=`, `scales=`, `rim=`, `edge=`, `outline=`, `shadow=`, `in=` or `hide=`",
+        "the options of its shape, `ramp=`, `key=`, `tone=`, `mirror=`, `belly=`, `stripes=`, `spots=`, `scales=`, `rim=`, `edge=`, `outline=`, `shadow=`, `in=`, `drag=` or `hide=`",
     )?;
     Ok(PartDef {
         name,
@@ -1139,7 +1496,24 @@ pub(super) fn part<'a>(node: &Node<'a>) -> Parsed<PartDef<'a>> {
         shadow: shadow.unwrap_or(true),
         within,
         hidden,
+        drag,
     })
+}
+
+/// `drag=LAG[,FALL]`.
+fn drag(t: Token) -> Parsed<(f64, f64)> {
+    let (lag, fall) = if t.text.contains(',') {
+        point(t)?
+    } else {
+        (number(t)?, 0.0)
+    };
+    if !(0.0..=16.0).contains(&lag) || !(0.0..=1.0).contains(&fall) {
+        return Err(t.error(
+            ErrorCode::InvalidArgument,
+            "Expected `drag=LAG[,FALL]`: up to 16 frames late, and 0 to 1 of hanging down",
+        ));
+    }
+    Ok((lag, fall))
 }
 
 /// `pixels NAME at=X,Y`, then rows of keys.

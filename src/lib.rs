@@ -202,6 +202,7 @@ mod export;
 mod figure;
 mod font;
 mod from_image;
+mod fx;
 mod image;
 mod iso;
 mod json;
